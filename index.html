@@ -814,10 +814,10 @@ function payoutForecast(){
 let divYear=null;
 function dividendYearData(year){
  const hs=holdings(),plan=Array(13).fill(0);hs.forEach(h=>{for(let m=1;m<=12;m++)plan[m]+=won(h.plan[m],h.quoteCurrency)});
- const act=Array.from({length:13},()=>({gross:0,tax:0,net:0,conf:0})),bySym={};
+ const act=Array.from({length:13},()=>({gross:0,tax:0,net:0,conf:0,self:0,spouse:0})),bySym={};
  db.dividends.forEach(d=>{const dt=String(d.date||'');if(dt.slice(0,4)!==String(year))return;const m=parseInt(dt.slice(5,7),10);if(!(m>=1&&m<=12))return;
   const g=won(d.gross,d.currency),t=won(d.tax,d.currency);
-  if(d.status==='CONFIRMED')act[m].conf+=g;else{act[m].gross+=g;act[m].tax+=t;act[m].net+=g-t;const k=String(d.symbol||'').toUpperCase();bySym[k]=(bySym[k]||0)+g-t}});
+  if(d.status==='CONFIRMED')act[m].conf+=g;else{act[m].gross+=g;act[m].tax+=t;act[m].net+=g-t;if(d.owner==='배우자')act[m].spouse+=g-t;else act[m].self+=g-t;const k=String(d.symbol||'').toUpperCase();bySym[k]=(bySym[k]||0)+g-t}});
  return {plan,act,bySym,hs};
 }
 function drawDivChart(D,future){
@@ -827,9 +827,13 @@ function drawDivChart(D,future){
  for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
  let bars='';for(let m=1;m<=12;m++){const cx=L+step*(m-.5),bw=Math.min(16,step*.34),py=T+ph-D.plan[m]/max*ph,ay=T+ph-D.act[m].net/max*ph;
   bars+=`<rect x="${cx-bw-1}" y="${py}" width="${bw}" height="${T+ph-py}" rx="3" fill="#cfdcff"><title>${m}월 계획 ${fmt(D.plan[m])}</title></rect>`;
-  if(!future(m)||D.act[m].net>0)bars+=`<rect x="${cx+1}" y="${ay}" width="${bw}" height="${T+ph-ay}" rx="3" fill="#4c75ff"><title>${m}월 실적(세후) ${fmt(D.act[m].net)}</title></rect>`;
+  if(!future(m)||D.act[m].net>0){
+   const hS=D.act[m].self/max*ph,hP=D.act[m].spouse/max*ph,yS=T+ph-hS,yP=yS-hP,x=cx+1;
+   if(hS>0)bars+=`<rect x="${x}" y="${yS}" width="${bw}" height="${hS}" fill="#4c75ff"><title>${m}월 본인 실적(세후) ${fmt(D.act[m].self)}</title></rect>`;
+   if(hP>0)bars+=`<rect x="${x}" y="${yP}" width="${bw}" height="${hP}" fill="#f5a54a"><title>${m}월 배우자 실적(세후) ${fmt(D.act[m].spouse)}</title></rect>`;
+   if(D.act[m].net>0)bars+=`<text x="${x+bw/2}" y="${yP-4}" text-anchor="middle" font-size="9" fill="#44506a">${compactWon(D.act[m].net).replace('₩','')}</text>`}
   bars+=`<text x="${cx}" y="${H-18}" text-anchor="middle" font-size="11" fill="#68758a">${m}월</text>`}
- return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세전)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세전)</span></div>`;
+ return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세후·전체)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세후) 본인</span><span><i class="legend-dot" style="background:#f5a54a"></i>실적(세후) 배우자</span></div>`;
 }
 function renderDivPlan(){
  const sel=document.getElementById('divYear');if(!sel)return;
