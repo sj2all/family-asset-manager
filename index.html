@@ -260,6 +260,12 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <p class="muted" style="font-size:12px">계좌 등록 화면에 표시할 계좌 종류를 직접 추가·삭제할 수 있습니다. 이미 계좌에서 사용 중인 종류는 삭제할 수 없습니다.</p><form id="accountTypeForm"><label>새 계좌 종류<input name="typeName" placeholder="예: 개인형 DC, 연금보험" required></label><button>계좌 종류 추가</button></form><div id="accountTypesList" style="margin-top:12px"></div></div>
 <div class="card section"><h2>투자 분류 관리</h2><p class="muted" style="font-size:12px">종목을 묶어 볼 분류를 관리합니다. 예: 나스닥, SCHD, 개별주, TSLA. 기존 분류를 삭제하면 해당 종목은 미분류로 표시됩니다.</p><form id="categoryForm"><label>새 투자 분류<input name="categoryName" placeholder="예: 나스닥" required></label><button>분류 추가</button></form><div id="categoriesList" style="margin-top:12px"></div></div>
 <div class="card section"><h2>데이터 관리</h2><p>데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><button class="ghost" onclick="exportData()">JSON 백업 다운로드</button> <button class="danger" onclick="resetData()">전체 데이터 초기화</button></div>
+<div class="card section"><h2>비밀번호 변경</h2><form id="pwForm" autocomplete="off" action="javascript:void(0)" onsubmit="return false">
+<label>현재 비밀번호<input name="cur" type="password" autocomplete="current-password" required></label>
+<label>새 비밀번호 (10자 이상)<input name="np" type="password" autocomplete="new-password" minlength="10" required></label>
+<label>새 비밀번호 확인<input name="np2" type="password" autocomplete="new-password" minlength="10" required></label>
+<button class="wide">비밀번호 변경</button><p id="pwMsg" class="muted wide" style="font-size:13px;margin:0"></p></form>
+<p class="muted" style="font-size:12px;line-height:1.6">변경하면 안전을 위해 자동으로 로그아웃되며, 새 비밀번호로 다시 로그인하면 됩니다. 비밀번호를 잊어버린 경우에는 Supabase 대시보드 → Authentication → Users에서 해당 사용자의 비밀번호를 재설정하세요.</p></div>
 <div class="notice"><b>시세 유의사항</b><br>Supabase Edge Function(quotes)이 Yahoo Finance 공개 시세를 대신 조회합니다. 공식 거래소 실시간 시세가 아니며 지연·제한·오류가 발생할 수 있습니다. 한국 종목은 약 15~20분 지연될 수 있습니다. 투자 판단 전 증권사 화면에서 가격을 확인하세요.</div>
 </section>
 <footer>봄밤가족 자산 현황 · Supabase 클라우드 개인용 · 모든 금액은 별도 표시가 없는 한 원화 환산 기준입니다.</footer>
@@ -742,12 +748,30 @@ let loginFails=0,lockUntil=0,idleTimer=null;const IDLE_MS=30*60*1000;
 function wipeLocal(){try{localStorage.removeItem(KEY)}catch(e){}}
 function armIdle(){clearTimeout(idleTimer);if(!currentUser)return;idleTimer=setTimeout(()=>signOutNow('idle'),IDLE_MS)}
 ['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,armIdle,{passive:true}));
+document.getElementById('pwForm').addEventListener('submit',async e=>{
+ e.preventDefault();const f=e.target,msg=document.getElementById('pwMsg'),btn=f.querySelector('button'),cur=f.cur.value,np=f.np.value,np2=f.np2.value;
+ const bad=m=>{msg.style.color='#bd3343';msg.textContent=m};
+ if(!supabaseClient||!currentUser||!currentUser.email)return bad('로그인 상태에서만 변경할 수 있습니다.');
+ if(np.length<10)return bad('새 비밀번호는 10자 이상이어야 합니다.');
+ if(np!==np2)return bad('새 비밀번호 확인이 일치하지 않습니다.');
+ if(np===cur)return bad('현재 비밀번호와 다른 비밀번호를 입력하세요.');
+ if(/^(.)\1+$/.test(np)||/^(password|12345678|qwertyuiop)/i.test(np))return bad('너무 단순한 비밀번호입니다.');
+ btn.disabled=true;msg.style.color='';msg.textContent='확인 중…';
+ try{
+  const chk=await supabaseClient.auth.signInWithPassword({email:currentUser.email,password:cur});
+  if(chk&&chk.error)return bad('현재 비밀번호가 올바르지 않습니다.');
+  const r=await supabaseClient.auth.updateUser({password:np});
+  if(r&&r.error)return bad('변경하지 못했습니다: '+(r.error.message||'알 수 없는 오류'));
+  f.reset();signOutNow('pw');
+ }catch(err){console.error(err);bad('변경 중 오류가 발생했습니다. 잠시 후 다시 시도하세요.')}
+ finally{btn.disabled=false}
+});
 async function signOutNow(reason){
  clearTimeout(idleTimer);
  try{if(supabaseClient)await supabaseClient.auth.signOut()}catch(e){console.error(e)}
  wipeLocal();db=structuredClone(blank);currentUser=null;cloudReady=false;
  document.getElementById('appMain').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden');
- const n=document.getElementById('loginNotice');if(n){n.textContent=reason==='idle'?'30분 동안 사용하지 않아 자동 로그아웃되었습니다.':'';n.classList.toggle('hidden',reason!=='idle')}
+ const n=document.getElementById('loginNotice');if(n){n.textContent=reason==='idle'?'30분 동안 사용하지 않아 자동 로그아웃되었습니다.':reason==='pw'?'비밀번호가 변경되었습니다. 새 비밀번호로 다시 로그인하세요.':'';n.classList.toggle('hidden',reason!=='idle'&&reason!=='pw')}
 }
 
 /* ---------- 데이터 안전장치: 업그레이드 전 백업 · 빈 데이터 덮어쓰기 방지 ---------- */
