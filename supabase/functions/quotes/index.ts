@@ -80,6 +80,32 @@ async function fetchChart(sym: string) {
   throw new Error(lastErr);
 }
 
+// 배당 이력(배당락일·금액) 파싱: Yahoo chart 응답의 events.dividends
+export function parseDividends(data: any) {
+  const r = data?.chart?.result?.[0];
+  if (!r) throw new Error(data?.chart?.error?.description || "결과 없음");
+  const raw = r.events?.dividends || {};
+  const events = Object.entries(raw)
+    .map(([k, v]: [string, any]) => ({ t: Number(v?.date ?? k), amount: Number(v?.amount) }))
+    .filter((e) => Number.isFinite(e.t) && e.t > 0 && Number.isFinite(e.amount) && e.amount > 0)
+    .sort((a, b) => a.t - b.t);
+  return { currency: r.meta?.currency || null, events };
+}
+
+async function fetchDividends(sym: string) {
+  let lastErr = "배당 조회 실패";
+  for (const host of HOSTS) {
+    try {
+      const res = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?range=2y&interval=1mo&events=div`, {
+        headers: { "User-Agent": UA, "Accept": "application/json" },
+      });
+      if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+      return parseDividends(await res.json());
+    } catch (e) { lastErr = (e as Error).message || String(e); }
+  }
+  throw new Error(lastErr);
+}
+
 export async function quoteOne(symbol: string, market: string) {
   let lastErr = "심볼을 찾을 수 없음";
   for (const c of candidates(symbol, market)) {
@@ -122,9 +148,19 @@ Deno.serve(async (req: Request) => {
 
   const quotes: Record<string, unknown> = {};
   const errors: Record<string, string> = {};
+  const wantDiv = new Set<string>((Array.isArray(body.divs) ? body.divs : []).map((x: any) => String(x).trim().toUpperCase()));
+  const dividends: Record<string, unknown> = {};
+  const divErrors: Record<string, string> = {};
   const jobs = list.map(async ({ symbol, market }) => {
-    try { quotes[symbol.toUpperCase()] = await quoteOne(symbol, market); }
-    catch (e) { errors[symbol.toUpperCase()] = (e as Error).message; }
+    const key = symbol.toUpperCase();
+    try {
+      const q: any = await quoteOne(symbol, market);
+      quotes[key] = q;
+      if (wantDiv.has(key)) {
+        try { dividends[key] = await fetchDividends(q.resolved); }
+        catch (e) { divErrors[key] = (e as Error).message; }
+      }
+    } catch (e) { errors[key] = (e as Error).message; }
   });
 
   let fx: unknown = null;
@@ -137,5 +173,5 @@ Deno.serve(async (req: Request) => {
     })());
   }
   await Promise.all(jobs);
-  return json({ quotes, errors, fx });
+  return json({ quotes, errors, fx, dividends, divErrors });
 });

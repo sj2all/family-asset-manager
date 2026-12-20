@@ -427,6 +427,8 @@ function normalizeDb(){
  if(!Array.isArray(db.otherAssets))db.otherAssets=[];
  if(!db.targets||typeof db.targets!=='object'||Array.isArray(db.targets))db.targets={};
  if(!db.quotes||typeof db.quotes!=='object')db.quotes={};
+ if(!db.divAuto||typeof db.divAuto!=='object'||Array.isArray(db.divAuto))db.divAuto={};
+ if(!db.divPolicy||typeof db.divPolicy!=='object'||Array.isArray(db.divPolicy))db.divPolicy={};
  if(!['auto','manual'].includes(db.fxMode))db.fxMode='auto';
  if(!(num(db.fx)>0))db.fx=1350;
  db.goal=num(db.goal);
@@ -461,7 +463,7 @@ function holdings(){
   if(hasQuote){price=num(q.price);source='quote';const p=Number(q.prevClose);prev=Number.isFinite(p)&&p>0?p:null}
   else if(manual){price=num(sec.manualPrice);source='manual'}
   const cur=hasQuote?(q.currency||h.currency):h.currency;
-  const value=h.qty*price,annualDps=num(sec.annualDps),plan=secPlan(sec,h.qty,price),annual=plan.reduce((a,b)=>a+b,0);
+  const value=h.qty*price,annualDps=num(sec.annualDps),plan=secPlan(effDiv(h.symbol,sec).s,h.qty,price),annual=plan.reduce((a,b)=>a+b,0);
   const wonValue=won(value,cur),wonCost=won(h.cost,h.currency),wonProfit=wonValue-wonCost;
   return {...h,name:sec.name||h.name,market:sec.market||h.market,category:sec.category||'미분류',price,source,hasQuote,quoteCurrency:cur,quoteTime:hasQuote?(q.time||q.fetchedAt):null,
    avg,value,profit:value-h.cost,annualDps,annual,plan,
@@ -568,13 +570,16 @@ async function refreshQuotes(){
  const st=document.getElementById('quoteStatus');
  if(quoting)return;
  if(!supabaseClient||!currentUser){st.textContent='로그인 후 시세를 조회할 수 있습니다';return}
- const items=heldItems();quoting=true;st.textContent='시세 조회 중…';
+ const items=heldItems(),stale=Date.now()-7*864e5,divs=items.map(i=>i.symbol).filter(x=>{const a=db.divAuto[x];return !a||!a.fetchedAt||new Date(a.fetchedAt).getTime()<stale});quoting=true;st.textContent='시세 조회 중…';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:items,fx:true}});
+  const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:items,fx:true,divs}});
   if(error)throw error;
   if(!data||typeof data!=='object'||typeof data.quotes!=='object')throw new Error('시세 함수 응답 형식이 올바르지 않습니다.');
   const now=new Date().toISOString();let ok=0;
   items.forEach(it=>{const q=data.quotes[it.symbol];if(q&&Number.isFinite(Number(q.price))&&Number(q.price)>0){db.quotes[it.symbol]={price:Number(q.price),prevClose:Number.isFinite(Number(q.prevClose))?Number(q.prevClose):null,currency:q.currency||undefined,name:q.name||undefined,time:q.time||now,resolved:q.resolved,fetchedAt:now};ok++}});
+  if(data.dividends&&typeof data.dividends==='object')Object.entries(data.dividends).forEach(([k,d])=>{
+   if(!/^[A-Z0-9.\-=^]{1,15}$/.test(k)||!d||!Array.isArray(d.events))return;
+   db.divAuto[k]={fetchedAt:now,currency:typeof d.currency==='string'?d.currency.slice(0,5):null,events:d.events.map(e=>({t:Number(e.t),amount:Number(e.amount)})).filter(e=>Number.isFinite(e.t)&&e.t>0&&e.amount>0).slice(-60)}});
   if(data.fx&&num(data.fx.USDKRW)>0)db.fxAuto={rate:num(data.fx.USDKRW),time:data.fx.time||now,fetchedAt:now};
   db.updated=now;quoteState={ok,total:items.length,errors:data.errors||{},fatal:'',at:now};
   st.textContent=`시세 ${ok}/${items.length} · USD/KRW ${currentFx().toLocaleString('ko-KR',{maximumFractionDigits:1})}${db.fxMode==='manual'?'(수동)':''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
@@ -749,6 +754,33 @@ function recordCount(x){return ['trades','openingBalances','securities','cash','
 function downloadPreUpgrade(){if(!preUpgradeRaw)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([preUpgradeRaw],{type:'application/json'}));a.download='family-assets-before-upgrade-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function dismissUpgrade(){document.getElementById('upgradeBanner').classList.add('hidden');preUpgradeRaw=null}
 
+/* ---------- 종목별 배당 자동 추정 (Yahoo 배당 이력 → 주기·지급월·연 배당금) ---------- */
+// 우선순위: 사용자가 종목 단위로 저장한 수동 설정(divPolicy) > 예전에 입력한 값(legacy) > 자동 추정. 정책은 소유자·계좌와 무관하게 종목 단위.
+const FREQ_LABEL={monthly:'매월',quarterly:'분기',semiannual:'반기',annual:'연 1회'};
+function autoDiv(sym){
+ const a=db.divAuto&&db.divAuto[sym];if(!a||!Array.isArray(a.events))return null;
+ const cut=Date.now()/1000-360*86400;
+ const ev=a.events.map(e=>({t:Number(e&&e.t),amount:Number(e&&e.amount)})).filter(e=>Number.isFinite(e.t)&&e.amount>0&&e.t>cut);
+ if(!ev.length)return {none:true,count:0,fetchedAt:a.fetchedAt};
+ const weights={},days=[];let dps=0;
+ ev.forEach(e=>{const d=new Date(e.t*1000),m=d.getUTCMonth()+1;weights[m]=(weights[m]||0)+e.amount;dps+=e.amount;days.push(d.getUTCDate())});
+ days.sort((x,y)=>x-y);const n=ev.length;
+ return {count:n,freq:n>=10?'monthly':n>=3?'quarterly':n===2?'semiannual':'annual',dps,weights,months:Object.keys(weights).map(Number).sort((x,y)=>x-y),payDay:days[days>>1]||15,currency:a.currency,fetchedAt:a.fetchedAt};
+}
+function legacyConfigured(sec){return !!sec&&(sec.isDividend!==undefined||num(sec.annualDps)>0||num(sec.divYieldPct)>0||!!sec.monthYield)}
+function effDiv(sym,sec){
+ const p=db.divPolicy&&db.divPolicy[sym],a=autoDiv(sym);
+ if(p&&!p.auto)return {src:'manual',s:Object.assign({},sec||{},p),a};
+ if(!p&&legacyConfigured(sec)){
+  const hasMonths=(sec.payoutWeights&&Object.keys(sec.payoutWeights).length)||sec.payoutMonths||(sec.divMode==='monthly'&&sec.monthYield);
+  if(!hasMonths&&a&&!a.none)return {src:'legacy',s:Object.assign({},sec,{payoutWeights:a.weights,payDay:sec.payDay||a.payDay}),a};
+  return {src:'legacy',s:sec,a};
+ }
+ if(a&&!a.none)return {src:'auto',s:{isDividend:true,divBasis:'dps',annualDps:a.dps,payoutWeights:a.weights,payDay:a.payDay},a};
+ if(a&&a.none)return {src:'auto',s:{isDividend:false},a};
+ return {src:'none',s:sec||{},a};
+}
+
 /* ---------- 배당 계획 모델 ---------- */
 // 보안 시세 단위(현재가 통화) 기준 월별(1~12) 예상 배당액. 기존 '연간 주당 배당금' 입력은 그대로 존중한다.
 function secPlan(sec,qty,price){
@@ -766,7 +798,7 @@ function payoutForecast(){
  const out=[],now=new Date();
  holdings().forEach(h=>{const sec=db.securities.find(s=>s.accountId===h.accountId&&String(s.symbol).toUpperCase()===h.symbol)||{};
   for(let i=0;i<12;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1),amt=h.plan[d.getMonth()+1];if(!(amt>0))continue;
-   const day=Math.min(Math.max(1,num(sec.payDay)||15),new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
+   const day=Math.min(Math.max(1,num(effDiv(h.symbol,sec).s.payDay)||15),new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
    out.push({date:ymKey(d.getFullYear(),d.getMonth()+1)+'-'+String(day).padStart(2,'0'),owner:h.owner,account:accountName(h.accountId),name:h.name,symbol:h.symbol,amount:amt,currency:h.currency,krw:won(amt,h.currency)})}});
  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
@@ -809,13 +841,13 @@ function renderDivPlan(){
   `<tr><td><b>${divYear<cy?'연간':'현재 월까지'}</b></td><td class="num">${fmt(cPlan)}</td><td class="num">${fmt(cG)}</td><td></td><td></td><td></td><td class="num ${cls(cG-cPlan)}"><b>${sgn(cG-cPlan)}</b></td><td class="num"><b>${rate(cG,cPlan)}</b></td></tr>`;
  document.getElementById('divPlanChart').innerHTML=drawDivChart(D,future);
  // 종목별
- const sym={};D.hs.forEach(h=>{const s=sym[h.symbol]||(sym[h.symbol]={symbol:h.symbol,name:h.name,accountId:h.accountId,held:true,plan:Array(13).fill(0),value:0,annual:0,off:true,any:false});
+ const sym={};D.hs.forEach(h=>{const s=sym[h.symbol]||(sym[h.symbol]={src:effDiv(h.symbol,db.securities.find(x=>x.accountId===h.accountId&&String(x.symbol).toUpperCase()===h.symbol)||{}).src,symbol:h.symbol,name:h.name,accountId:h.accountId,held:true,plan:Array(13).fill(0),value:0,annual:0,off:true,any:false});
   const sec=db.securities.find(x=>x.accountId===h.accountId&&String(x.symbol).toUpperCase()===h.symbol)||{};
-  for(let m=1;m<=12;m++){s.plan[m]+=won(h.plan[m],h.quoteCurrency);s.annual+=won(h.plan[m],h.quoteCurrency)}s.value+=h.wonValue;if(sec.isDividend!==false)s.off=false;if(h.annual>0)s.any=true});
+  for(let m=1;m<=12;m++){s.plan[m]+=won(h.plan[m],h.quoteCurrency);s.annual+=won(h.plan[m],h.quoteCurrency)}s.value+=h.wonValue;if(effDiv(h.symbol,sec).s.isDividend!==false)s.off=false;if(h.annual>0)s.any=true});
  Object.keys(D.bySym).forEach(k=>{if(!sym[k])sym[k]={symbol:k,name:k,held:false,plan:Array(13).fill(0),value:0,annual:0,off:false,any:false}});
  const list=Object.values(sym).sort((a,b)=>b.annual-a.annual||(D.bySym[b.symbol]||0)-(D.bySym[a.symbol]||0));
  document.getElementById('divSymTable').innerHTML=list.map(s=>{const act=D.bySym[s.symbol]||0,diff=act-s.annual,yld=s.value>0?s.annual/s.value*100:0;
-  const kind=s.off?'<span class="pill" style="background:#eef0f4;color:#667085">비배당</span>':s.any?'<span class="pill">배당주</span>':'<span class="pill" style="background:#fff6e5;color:#8a5a00">미설정</span>';
+  const kind=s.off?'<span class="pill" style="background:#eef0f4;color:#667085">비배당</span>':s.any?`<span class="pill">배당주</span><small>${({auto:'자동',manual:'수동',legacy:'수동'})[s.src]||''}</small>`:'<span class="pill" style="background:#fff6e5;color:#8a5a00">미설정</span>';
   return `<tr class="${s.held?'clickable':''}" ${s.held?`data-a="${esc(s.accountId)}" data-s="${esc(s.symbol)}"`:''}><td><b>${esc(s.name)}</b><small>${esc(s.symbol)}</small></td><td>${kind}</td><td class="num">${s.any?yld.toFixed(2)+'%':'—'}</td><td>${s.any?planMonthsText(s.plan):'—'}</td><td class="num">${s.annual>0?fmt(s.annual):'—'}</td><td class="num">${act>0?fmt(act):'—'}</td><td class="num ${s.annual>0||act>0?cls(diff):''}">${s.annual>0||act>0?sgn(diff):'—'}</td><td class="num">${s.annual>0?(act/s.annual*100).toFixed(0)+'%':'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">보유 종목이 없습니다.</td></tr>';
 }
 function renderDivTable(){
@@ -835,6 +867,8 @@ function editDividend(id){
 function divplanHTML(v){
  const cells=Array.from({length:12},(_,i)=>{const m=i+1;return `<label class="mc"><span>${m}월</span><input type="number" step="0.01" min="0" name="dv_m${m}" value="${v.cells[m]??''}" placeholder="–"></label>`}).join('');
  return `<div class="dvbox" data-base="${v.base}" data-cur="${esc(v.cur)}">
+<label class="dvon"><input type="checkbox" name="dv_auto" ${v.auto?'checked':''}> <b>자동</b> — 배당 이력에서 주기·지급월·금액을 추정 (안 되는 종목만 직접 입력)</label>
+<div class="dvhint">${esc(v.autoText||'')}</div>
 <label class="dvon"><input type="checkbox" name="dv_on" ${v.on?'checked':''}> 배당주 (배당금을 받는 종목)</label>
 <div class="dvbody">
 <div class="dvmode"><span>입력 방식</span><label><input type="radio" name="dv_mode" value="annual" ${v.mode==='annual'?'checked':''}> 연 배당률 + 월별 지급 비중</label><label><input type="radio" name="dv_mode" value="monthly" ${v.mode==='monthly'?'checked':''}> 월별 배당률 직접 입력</label></div>
@@ -850,7 +884,8 @@ function initDivPlan(f){
  const cellVals=()=>{const o={};for(let m=1;m<=12;m++){const v=num(g('dv_m'+m).value);if(v>0)o[m]=v}return o};
  const refresh=()=>{
   const on=g('dv_on').checked,md=mode(),cv=cellVals(),sum=Object.values(cv).reduce((a,b)=>a+b,0);
-  box.querySelector('.dvbody').classList.toggle('off',!on);
+  const au=g('dv_auto').checked;box.querySelectorAll('.dvbody input,.dvbody button,[name=dv_on]').forEach(x=>{x.disabled=au});
+  box.querySelector('.dvbody').classList.toggle('off',!on||au);
   g('dv_yield').readOnly=md==='monthly';
   if(md==='monthly')g('dv_yield').value=sum?Math.round(sum*10000)/10000:'';
   document.getElementById('dvHint').textContent=md==='monthly'?'아래 칸에 배당금을 받는 달의 배당률(%)을 입력하세요. 연 배당률은 합계로 자동 계산됩니다.':'아래 칸은 연 배당금 중 그 달에 받는 비중(%)입니다. 비워둔 달은 받지 않으며, 합이 100%가 아니어도 자동으로 환산합니다.';
@@ -866,7 +901,7 @@ function initDivPlan(f){
 }
 function collectDivPlan(f){
  const g=n=>f.elements[n],cells={};for(let m=1;m<=12;m++){const v=num(g('dv_m'+m).value);if(v>0)cells[m]=v}
- return {on:g('dv_on').checked,mode:f.querySelector('[name=dv_mode]:checked')?.value||'annual',yieldPct:num(g('dv_yield').value),payDay:num(g('dv_day').value)||15,cells};
+ return {auto:g('dv_auto').checked,on:g('dv_on').checked,mode:f.querySelector('[name=dv_mode]:checked')?.value||'annual',yieldPct:num(g('dv_yield').value),payDay:num(g('dv_day').value)||15,cells};
 }
 
 /* ---------- 수정 창 (divplan 지원 버전) ---------- */
@@ -909,30 +944,34 @@ function editHolding(accountId,symbol){
  let sec=db.securities.find(s=>s.accountId===accountId&&String(s.symbol).toUpperCase()===symbol);
  const ops=db.openingBalances.filter(b=>b.accountId===accountId&&String(b.symbol).toUpperCase()===symbol),trs=db.trades.filter(t=>t.accountId===accountId&&String(t.symbol).toUpperCase()===symbol);
  const direct=ops.length===1&&trs.length===0?ops[0]:null;
- const s0=sec||{};
- const legacy=s0.divBasis!=='yield'&&num(s0.annualDps)>0&&!(num(s0.divYieldPct)>0);
- const origYield=legacy?Math.round(num(s0.annualDps)/h.price*10000)/100:num(s0.divYieldPct);
- const on=s0.isDividend!==undefined?s0.isDividend!==false:(num(s0.annualDps)>0||num(s0.divYieldPct)>0||!!s0.monthYield);
- const mode=s0.divMode==='monthly'?'monthly':'annual';
+ const s0=sec||{},ed=effDiv(symbol,s0),pol=db.divPolicy[symbol],auto=pol?!!pol.auto:!legacyConfigured(s0),e0=ed.s,a0=ed.a;
+ let autoText;
+ if(!a0)autoText='아직 자동 조회 결과가 없습니다. 시세 새로고침 후에도 없으면 시세 함수를 최신 버전으로 다시 배포했는지 확인하세요. 자동이 안 되면 체크를 해제하고 직접 입력하세요.';
+ else if(a0.none)autoText='최근 12개월 배당 이력이 없어 비배당으로 처리합니다. 배당주라면 체크를 해제하고 직접 입력하세요.';
+ else autoText=`최근 12개월 ${a0.count}회 · ${FREQ_LABEL[a0.freq]} · ${a0.months.join('·')}월 · 주당 연 ${a0.dps.toFixed(4)} ${a0.currency||h.quoteCurrency} · 배당락일 기준 추정이라 실제 지급일과 다를 수 있습니다.`;
+ const legacy=ed.src!=='auto'&&e0.divBasis!=='yield'&&num(e0.annualDps)>0&&!(num(e0.divYieldPct)>0);
+ const origYield=ed.src==='auto'?(e0.annualDps>0&&h.price>0?Math.round(num(e0.annualDps)/h.price*10000)/100:0):legacy?Math.round(num(e0.annualDps)/h.price*10000)/100:num(e0.divYieldPct);
+ const on=e0.isDividend!==undefined?e0.isDividend!==false:(num(e0.annualDps)>0||num(e0.divYieldPct)>0||!!e0.monthYield);
+ const mode=e0.divMode==='monthly'?'monthly':'annual';
  let cells={};
- if(mode==='monthly'&&s0.monthYield){Object.entries(s0.monthYield).forEach(([m,v])=>{if(num(v)>0)cells[m]=num(v)})}
+ if(mode==='monthly'&&e0.monthYield){Object.entries(e0.monthYield).forEach(([m,v])=>{if(num(v)>0)cells[m]=num(v)})}
  else{const plan=h.plan;const act=[];for(let m=1;m<=12;m++)if(plan[m]>0)act.push(m);
-  if(s0.payoutWeights&&Object.keys(s0.payoutWeights).length)Object.entries(s0.payoutWeights).forEach(([m,v])=>{if(num(v)>0)cells[m]=num(v)});
-  else{const ms=String(s0.payoutMonths||'').split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>=1&&x<=12);const use=ms.length?ms:(on?[1,2,3,4,5,6,7,8,9,10,11,12]:[]);use.forEach(m=>{cells[m]=Math.round(10000/use.length)/100})}}
+  if(e0.payoutWeights&&Object.keys(e0.payoutWeights).length){const ws=Object.entries(e0.payoutWeights).filter(([,v])=>num(v)>0),tw=ws.reduce((x,[,v])=>x+num(v),0);ws.forEach(([m,v])=>{cells[m]=Math.round(num(v)/tw*10000)/100})}
+  else{const ms=String(e0.payoutMonths||'').split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>=1&&x<=12);const use=ms.length?ms:(on?[1,2,3,4,5,6,7,8,9,10,11,12]:[]);use.forEach(m=>{cells[m]=Math.round(10000/use.length)/100})}}
  const vals={owner:h.owner,account:accountName(accountId),symbol,currency:h.currency,name:h.name,market:h.market,category:h.category==='미분류'?'':h.category,manualPrice:s0.manualPrice||'',quantity:direct?direct.quantity:h.qty,price:direct?direct.price:h.avg,
-  div:{on,mode,yieldPct:origYield||'',payDay:num(s0.payDay)||15,cells,base:h.qty*h.price,cur:h.quoteCurrency}};
+  div:{auto,autoText,on,mode,yieldPct:origYield||'',payDay:num(e0.payDay)||15,cells,base:h.qty*h.price,cur:h.quoteCurrency}};
  const fields=[{k:'owner',label:'소유자',type:'ro'},{k:'account',label:'계좌',type:'ro'},{k:'symbol',label:'티커 (변경 불가)',type:'ro'},
   {k:'name',label:'종목명',type:'text',req:1},{k:'market',label:'시장',type:'select',opts:MARKETS},{k:'category',label:'투자 분류',type:'category'}];
  if(direct)fields.push({k:'quantity',label:'보유 수량',type:'number',step:'0.000001',min:'0.000001',req:1},{k:'price',label:`평균 매입단가 (${h.currency})`,type:'number',step:'0.0001',min:'0',req:1});
  fields.push({k:'currency',label:'통화',type:'ro'},{k:'manualPrice',label:`수동 현재가 (${h.currency}) — 시세 조회가 안 될 때만`,type:'number',step:'0.0001',min:'0'},{k:'div',label:'배당 설정',type:'divplan'});
  openEditor({title:`${h.name} 수정`,values:vals,
-  note:direct?'수량·평균단가는 이 종목의 기초 잔고(직접 등록)를 수정합니다. 배당 설정은 같은 종목의 다른 계좌에도 함께 적용됩니다.':'이 종목은 매수·매도 거래로 수량이 계산됩니다. 수량·평균단가는 매수·매도 탭의 거래 이력에서 수정하세요. 배당 설정은 같은 종목의 다른 계좌에도 함께 적용됩니다.',
+  note:direct?'수량·평균단가는 이 종목의 기초 잔고(직접 등록)를 수정합니다. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.':'이 종목은 매수·매도 거래로 수량이 계산됩니다. 수량·평균단가는 매수·매도 탭의 거래 이력에서 수정하세요. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.',
   fields,onSave:v=>{
    const p=v.div;
    if(direct&&!(v.quantity>0))return '수량은 0보다 커야 합니다.';
-   if(p.on&&p.yieldPct>100)return '연 배당률은 0~100% 사이로 입력하세요.';
-   if(p.on&&Object.values(p.cells).some(x=>x>100))return '월별 값은 100%를 넘을 수 없습니다.';
-   if(p.on&&p.mode==='monthly'&&!Object.keys(p.cells).length)return '월별 배당률을 한 달 이상 입력하세요.';
+   if(!p.auto&&p.on&&p.yieldPct>100)return '연 배당률은 0~100% 사이로 입력하세요.';
+   if(!p.auto&&p.on&&Object.values(p.cells).some(x=>x>100))return '월별 값은 100%를 넘을 수 없습니다.';
+   if(!p.auto&&p.on&&p.mode==='monthly'&&!Object.keys(p.cells).length)return '월별 배당률을 한 달 이상 입력하세요.';
    if(direct){direct.quantity=v.quantity;direct.price=v.price;direct.name=v.name;direct.market=v.market;direct.category=v.category||'미분류'}
    if(!sec){sec={owner:h.owner,accountId,symbol,currency:h.currency,annualDps:0};db.securities.push(sec)}
    Object.assign(sec,{name:v.name,market:v.market,category:v.category||'미분류',manualPrice:v.manualPrice>0?v.manualPrice:0});
@@ -948,9 +987,8 @@ function editHolding(accountId,symbol){
      else{upd.payoutWeights=null;upd.payoutMonths='1,2,3,4,5,6,7,8,9,10,11,12'}
     }
    }
-   Object.assign(sec,upd);
-   // 배당 정책은 종목 단위이므로 같은 종목의 다른 계좌에도 반영 (수량·단가·기존 주당배당 입력은 건드리지 않음)
-   db.securities.forEach(o=>{if(o!==sec&&String(o.symbol).toUpperCase()===symbol)Object.assign(o,upd)});
+   // 배당 정책은 종목 단위(소유자·계좌 무관)로 저장. 예전에 입력한 주당 배당금 등 기존 값은 건드리지 않는다.
+   db.divPolicy[symbol]=p.auto?{auto:true}:upd;
   }});
 }
 
