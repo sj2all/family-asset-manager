@@ -90,7 +90,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 <div class="grid">
  <div class="card metric"><small>가족 총자산</small><strong id="totalAssets">₩0</strong><div class="sub">주식 평가액 + 현금</div></div>
  <div class="card metric"><small>주식 평가금액</small><strong id="stockValue">₩0</strong><div class="sub" id="stockProfit">평가손익 ₩0</div><div class="muted" style="font-size:11px">시세가 없으면 수동 현재가 → 매입단가 순으로 평가</div></div>
- <div class="card metric"><small>연간 예상 배당</small><strong id="annualDiv">₩0</strong><div class="sub" id="monthlyDiv">월평균 ₩0</div></div>
+ <div class="card metric"><small>연간 예상 배당 (세후)</small><strong id="annualDiv">₩0</strong><div class="sub" id="monthlyDiv">월평균 ₩0</div></div>
  <div class="card metric"><small>누적 실제 배당</small><strong id="receivedDiv">₩0</strong><div class="sub">세후 실제 수령 기준</div></div>
 </div>
 <div class="grid" style="margin-top:12px">
@@ -112,6 +112,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 <label>계좌 종류<select name="type"><option>일반 위탁</option><option>ISA</option><option>연금저축</option><option>IRP</option><option>해외주식</option><option>기타</option></select></label>
 <label>계좌 별칭<input name="name" placeholder="키움 일반 1" required></label>
 <label>계좌번호 / 식별정보<input name="number" placeholder="끝 4자리 등"></label>
+<label>배당세율 (%)<input name="divTaxPct" type="number" step="0.1" min="0" max="100" placeholder="비우면 미국 15 · 한국 15.4 (ISA·연금은 0)"></label>
 <button class="wide">계좌 등록</button></form></div>
 <div class="card section"><h2>기존 데이터 계좌 이동</h2>
  <p class="muted" style="font-size:12px;line-height:1.6">기존 통합 계좌에 입력한 보유 종목·매수/매도 내역·배당·현금을 실제 계좌로 옮길 수 있습니다. 소유자가 같은 계좌끼리만 이동되며, 원본 계좌는 삭제되지 않습니다.</p>
@@ -124,7 +125,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
  </form>
  <p class="muted" style="font-size:11px;margin-bottom:0">동일 종목 설정이 대상 계좌에 이미 있으면 대상 계좌의 설정을 유지하고, 원본 설정은 정리합니다. 현금은 같은 통화끼리 합산됩니다. 거래 및 배당 이력은 그대로 보존됩니다.</p>
 </div>
-<div class="card"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
+<div class="card"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th>배당세율</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
 </section>
 <section id="growth" class="hidden">
 <div class="grid section">
@@ -146,7 +147,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
  <div class="card"><h2>연도별 배당 성장</h2><div id="yearDividendBars" class="barlist"></div></div>
  <div class="card"><h2>월별 배당 수령 패턴</h2><div id="monthDividendBars" class="barlist"></div></div>
 </div>
-<div class="card section"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><p class="muted" style="font-size:12px">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다.</p><div class="tablewrap"><table><thead><tr><th>예상 지급일</th><th>소유자</th><th>종목</th><th class="num">예상 세전 배당</th><th>통화 환산</th></tr></thead><tbody id="payoutCalendar"></tbody></table></div></div>
+<div class="card section"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><p class="muted" style="font-size:12px">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다.</p><div class="tablewrap"><table><thead><tr><th>예상 지급일</th><th>소유자</th><th>종목</th><th class="num">예상 세후 배당</th><th>통화 환산</th></tr></thead><tbody id="payoutCalendar"></tbody></table></div></div>
 </section>
 <section id="holdings" class="hidden">
 <div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
@@ -198,17 +199,17 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 </section>
 <section id="dividends" class="hidden">
 <div class="grid section">
-<div class="card metric"><small>연간 예상 배당 (세전)</small><strong id="divExpected">₩0</strong></div>
+<div class="card metric"><small>연간 예상 배당 (세후)</small><strong id="divExpected">₩0</strong></div>
 <div class="card metric"><small>확정 배당</small><strong id="divConfirmed">₩0</strong></div>
 <div class="card metric"><small>실제 수령 (세후)</small><strong id="divActual">₩0</strong></div>
 <div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">₩0</strong></div>
 </div>
 <div class="card section"><div class="row"><h2>월별 배당 계획 vs 실적</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="divYear" style="width:auto"></select></label></div>
-<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 세전 금액입니다(보유자산 탭에서 종목을 클릭해 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세전) − 계획입니다.</p>
+<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 계좌관리 탭에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
 <div id="divPlanChart" class="chart-wrap"></div>
-<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>월</th><th class="num">계획 (세전)</th><th class="num">실적 (세전)</th><th class="num">세금</th><th class="num">실적 (세후)</th><th class="num">확정 (미수령)</th><th class="num">계획 대비 차이</th><th class="num">달성률</th></tr></thead><tbody id="divPlanTable"></tbody><tfoot id="divPlanFoot"></tfoot></table></div></div>
-<div class="card section"><h2>종목별 배당 계획 · 실적</h2><p class="muted" style="font-size:12px">줄을 클릭하면 해당 종목의 배당 설정(배당주 여부, 연 배당률, 지급 월)을 수정할 수 있습니다. 금액은 선택한 연도 · 원화 환산 · 세전 기준입니다.</p>
-<div class="tablewrap"><table><thead><tr><th>종목</th><th>구분</th><th class="num">연 배당률</th><th>지급 월</th><th class="num">연 계획</th><th class="num">실적 (세전)</th><th class="num">차이</th><th class="num">달성률</th></tr></thead><tbody id="divSymTable"></tbody></table></div></div>
+<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>월</th><th class="num">계획 (세후)</th><th class="num">실적 (세전)</th><th class="num">세금</th><th class="num">실적 (세후)</th><th class="num">확정 (미수령)</th><th class="num">계획 대비 차이</th><th class="num">달성률</th></tr></thead><tbody id="divPlanTable"></tbody><tfoot id="divPlanFoot"></tfoot></table></div></div>
+<div class="card section"><h2>종목별 배당 계획 · 실적</h2><p class="muted" style="font-size:12px">줄을 클릭하면 해당 종목의 배당 설정(배당주 여부, 연 배당률, 지급 월)을 수정할 수 있습니다. 금액은 선택한 연도 · 원화 환산 · 세후 기준(계획·실적 모두)입니다.</p>
+<div class="tablewrap"><table><thead><tr><th>종목</th><th>구분</th><th class="num">연 배당률</th><th>지급 월</th><th class="num">연 계획</th><th class="num">실적 (세후)</th><th class="num">차이</th><th class="num">달성률</th></tr></thead><tbody id="divSymTable"></tbody></table></div></div>
 <div class="card section"><h2>배당 실적 입력</h2><form id="divForm">
 <label>배당 지급일<input name="date" type="date" required></label>
 <label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
@@ -341,7 +342,7 @@ function render(){
  document.getElementById('tradesTable').innerHTML=db.trades.slice().reverse().map(t=>{const r=rlz[t.id];return `<tr><td>${t.date}</td><td>${esc(t.owner)}</td><td>${esc(accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}</td><td>${esc(t.name)} (${esc(t.symbol)})</td><td class="num">${t.quantity}</td><td class="num">${t.price}</td><td>${t.currency}</td><td class="num ${r?cls(r.pnl):''}">${r?sgnPx(r.pnl,r.cur):'—'}</td><td><button class="secondary btn-sm" onclick="editTrade(${jsq(t.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('trades',${jsq(t.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">거래 내역이 없습니다.</td></tr>';
 
  document.getElementById('cashTable').innerHTML=db.cash.map(c=>`<tr><td>${esc(c.owner)}</td><td>${esc(accountName(c.accountId))}</td><td>${c.currency}</td><td class="num">${num(c.amount).toLocaleString()}</td><td class="num">${fmt(won(c.amount,c.currency))}</td><td><button class="secondary btn-sm" onclick="editCash(${jsq(c.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('cash',${jsq(c.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">현금 잔액을 등록하세요.</td></tr>';
- renderAccountTypes();renderCategorySelects();refreshSecurityOptions();document.getElementById('accountsTable').innerHTML=db.accounts.map(a=>`<tr><td>${esc(a.owner)}</td><td>${esc(a.institution)}</td><td>${esc(a.type)}</td><td>${esc(a.name)}</td><td>${esc(a.number||'—')}</td><td><button class="secondary btn-sm" onclick="editAccount(${jsq(a.id)})">수정</button> <button class="danger btn-sm" onclick="deleteAccount(${jsq(a.id)})">삭제</button></td></tr>`).join('');renderAccountSelects();renderDividendSymbols();renderMoveAccounts();
+ renderAccountTypes();renderCategorySelects();refreshSecurityOptions();document.getElementById('accountsTable').innerHTML=db.accounts.map(a=>`<tr><td>${esc(a.owner)}</td><td>${esc(a.institution)}</td><td>${esc(a.type)}</td><td>${esc(a.name)}</td><td>${esc(a.number||'—')}</td><td>${taxLabel(a)}</td><td><button class="secondary btn-sm" onclick="editAccount(${jsq(a.id)})">수정</button> <button class="danger btn-sm" onclick="deleteAccount(${jsq(a.id)})">삭제</button></td></tr>`).join('');renderAccountSelects();renderDividendSymbols();renderMoveAccounts();
  document.getElementById('lastUpdated').textContent=db.updated?'시세 갱신: '+new Date(db.updated).toLocaleString('ko-KR'):'';
 }
 function renderAccountTypes(){const sel=document.querySelector('#accountForm [name=type]');if(sel){const cur=sel.value;sel.innerHTML=db.accountTypes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');if(db.accountTypes.includes(cur))sel.value=cur;}const list=document.getElementById('accountTypesList');if(list)list.innerHTML=db.accountTypes.map(t=>{let used=db.accounts.some(a=>a.type===t);return `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(t)} ${used?'<span class="pill">사용 중</span>':''}</span><span><button class="secondary btn-sm" onclick="renameAccountType(this.dataset.type)" data-type="${esc(t)}">이름 변경</button> <button class="danger btn-sm" ${used?'disabled title="사용 중인 계좌 종류"':''} onclick="removeAccountType(this.dataset.type)" data-type="${esc(t)}">삭제</button></span></div>`}).join('');}
@@ -393,7 +394,7 @@ function removeItem(type,id){if(confirm('이 항목을 삭제할까요?')){db[ty
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==b.dataset.tab))});
 function formObj(f){return Object.fromEntries(new FormData(f).entries())}
 document.querySelectorAll('.ownerSelect').forEach(el=>el.addEventListener('change',()=>{renderAccountSelects();if(el.closest('form')?.id==='divForm')renderDividendSymbols();if(el.closest('form')?.id==='tradeForm')refreshSecurityOptions()}));
-document.getElementById('accountForm').onsubmit=e=>{e.preventDefault();let a=formObj(e.target);db.accounts.push({...a,id:uid()});save();e.target.reset();renderAccountTypes()};
+document.getElementById('accountForm').onsubmit=e=>{e.preventDefault();let a=formObj(e.target);if(String(a.divTaxPct).trim()==='')delete a.divTaxPct;else a.divTaxPct=Math.min(100,Math.max(0,num(a.divTaxPct)));db.accounts.push({...a,id:uid()});save();e.target.reset();renderAccountTypes()};
 document.getElementById('accountTypeForm').onsubmit=e=>{e.preventDefault();let t=formObj(e.target).typeName.trim();if(!t)return;if(db.accountTypes.includes(t)){alert('이미 등록된 계좌 종류입니다.');return;}db.accountTypes.push(t);save();e.target.reset();renderAccountTypes()};
 document.getElementById('moveOwner').addEventListener('change',renderMoveAccounts);document.getElementById('moveSource').addEventListener('change',updateMovePreview);document.getElementById('moveTarget').addEventListener('change',updateMovePreview);document.getElementById('moveAccountForm').onsubmit=e=>{e.preventDefault();moveAccountData(document.getElementById('moveSource').value,document.getElementById('moveTarget').value)};
 document.getElementById('tradeForm').date.value=today();
@@ -463,10 +464,10 @@ function holdings(){
   if(hasQuote){price=num(q.price);source='quote';const p=Number(q.prevClose);prev=Number.isFinite(p)&&p>0?p:null}
   else if(manual){price=num(sec.manualPrice);source='manual'}
   const cur=hasQuote?(q.currency||h.currency):h.currency;
-  const value=h.qty*price,annualDps=num(sec.annualDps),plan=secPlan(effDiv(h.symbol,sec).s,h.qty,price),annual=plan.reduce((a,b)=>a+b,0);
+  const value=h.qty*price,annualDps=num(sec.annualDps),planGross=secPlan(effDiv(h.symbol,sec).s,h.qty,price),taxRate=divTaxRate(h.accountId,sec.market||h.market),plan=planGross.map(v=>v*(1-taxRate)),annual=plan.reduce((a,b)=>a+b,0),annualGross=planGross.reduce((a,b)=>a+b,0);
   const wonValue=won(value,cur),wonCost=won(h.cost,h.currency),wonProfit=wonValue-wonCost;
   return {...h,name:sec.name||h.name,market:sec.market||h.market,category:sec.category||'미분류',price,source,hasQuote,quoteCurrency:cur,quoteTime:hasQuote?(q.time||q.fetchedAt):null,
-   avg,value,profit:value-h.cost,annualDps,annual,plan,
+   avg,value,profit:value-h.cost,annualDps,annual,plan,planGross,annualGross,taxRate,
    prev,dayChange:prev?price-prev:null,dayPct:prev?(price/prev-1)*100:null,dayWon:prev?won(h.qty*(price-prev),cur):0,prevWonValue:prev?won(h.qty*prev,cur):0,
    wonValue,wonCost,wonProfit,retPct:wonCost>0?wonProfit/wonCost*100:null,
    localRetPct:(cur===h.currency&&avg>0)?(price/avg-1)*100:null,
@@ -633,9 +634,9 @@ function editCash(id){
 }
 function editAccount(id){
  const a=db.accounts.find(x=>x.id===id);if(!a)return;
- openEditor({title:'계좌 수정',values:a,note:'소유자는 변경할 수 없습니다. 다른 소유자로 옮기려면 새 계좌를 만들고 데이터를 이동하세요.',fields:[
-  {k:'owner',label:'소유자',type:'ro'},{k:'institution',label:'금융사',type:'text',req:1},{k:'type',label:'계좌 종류',type:'select',opts:db.accountTypes},{k:'name',label:'계좌 별칭',type:'text',req:1},{k:'number',label:'계좌번호 / 식별정보',type:'text',wide:1}],
-  onSave:v=>{Object.assign(a,v)}});
+ openEditor({title:'계좌 수정',values:{...a,divTaxPct:a.divTaxPct===undefined?'':a.divTaxPct},note:'소유자는 변경할 수 없습니다. 다른 소유자로 옮기려면 새 계좌를 만들고 데이터를 이동하세요.',fields:[
+  {k:'owner',label:'소유자',type:'ro'},{k:'institution',label:'금융사',type:'text',req:1},{k:'type',label:'계좌 종류',type:'select',opts:db.accountTypes},{k:'name',label:'계좌 별칭',type:'text',req:1},{k:'number',label:'계좌번호 / 식별정보',type:'text',wide:1},{k:'divTaxPct',label:'배당세율 (%) — 비우면 기본값(미국 15 · 한국 15.4)',type:'text',ph:'예: 15.4 / ISA·연금은 0',wide:1}],
+  onSave:v=>{const t=String(v.divTaxPct).trim().replace('%','');if(t!==''&&!(Number.isFinite(Number(t))&&Number(t)>=0&&Number(t)<=100))return '배당세율은 0~100 사이 숫자로 입력하세요.';delete v.divTaxPct;Object.assign(a,v);if(t==='')delete a.divTaxPct;else a.divTaxPct=Number(t)}});
 }
 function editSnapshot(id){
  const s=db.snapshots.find(x=>x.id===id);if(!s)return;
@@ -781,6 +782,12 @@ function effDiv(sym,sec){
  return {src:'none',s:sec||{},a};
 }
 
+/* ---------- 배당 세율 (계좌별, 미지정이면 시장 기본값) ---------- */
+// 계획 금액을 세후로 보여주기 위한 세율. 계좌에 '배당세율(%)'을 지정하면 그 값, 비어 있으면 미국 15% · 한국 15.4%.
+function acctTaxPct(a){const v=a&&a.divTaxPct;return v!==undefined&&v!==null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=100?Number(v):null}
+function divTaxRate(accountId,market){const p=acctTaxPct(db.accounts.find(x=>x.id===accountId));return (p!==null?p:(market==='KR'?15.4:15))/100}
+function taxLabel(a){const p=acctTaxPct(a);return p!==null?p+'%':'<span class="muted">기본(미 15 · 한 15.4)</span>'}
+
 /* ---------- 배당 계획 모델 ---------- */
 // 보안 시세 단위(현재가 통화) 기준 월별(1~12) 예상 배당액. 기존 '연간 주당 배당금' 입력은 그대로 존중한다.
 function secPlan(sec,qty,price){
@@ -810,17 +817,17 @@ function dividendYearData(year){
  const act=Array.from({length:13},()=>({gross:0,tax:0,net:0,conf:0})),bySym={};
  db.dividends.forEach(d=>{const dt=String(d.date||'');if(dt.slice(0,4)!==String(year))return;const m=parseInt(dt.slice(5,7),10);if(!(m>=1&&m<=12))return;
   const g=won(d.gross,d.currency),t=won(d.tax,d.currency);
-  if(d.status==='CONFIRMED')act[m].conf+=g;else{act[m].gross+=g;act[m].tax+=t;act[m].net+=g-t;const k=String(d.symbol||'').toUpperCase();bySym[k]=(bySym[k]||0)+g}});
+  if(d.status==='CONFIRMED')act[m].conf+=g;else{act[m].gross+=g;act[m].tax+=t;act[m].net+=g-t;const k=String(d.symbol||'').toUpperCase();bySym[k]=(bySym[k]||0)+g-t}});
  return {plan,act,bySym,hs};
 }
 function drawDivChart(D,future){
  const W=680,H=230,L=58,R=14,T=22,B=40,pw=W-L-R,ph=H-T-B,step=pw/12;
- const vals=[];for(let m=1;m<=12;m++){vals.push(D.plan[m],D.act[m].gross)}
+ const vals=[];for(let m=1;m<=12;m++){vals.push(D.plan[m],D.act[m].net)}
  const max=Math.max(1,...vals)*1.15;let g='';
  for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
- let bars='';for(let m=1;m<=12;m++){const cx=L+step*(m-.5),bw=Math.min(16,step*.34),py=T+ph-D.plan[m]/max*ph,ay=T+ph-D.act[m].gross/max*ph;
+ let bars='';for(let m=1;m<=12;m++){const cx=L+step*(m-.5),bw=Math.min(16,step*.34),py=T+ph-D.plan[m]/max*ph,ay=T+ph-D.act[m].net/max*ph;
   bars+=`<rect x="${cx-bw-1}" y="${py}" width="${bw}" height="${T+ph-py}" rx="3" fill="#cfdcff"><title>${m}월 계획 ${fmt(D.plan[m])}</title></rect>`;
-  if(!future(m)||D.act[m].gross>0)bars+=`<rect x="${cx+1}" y="${ay}" width="${bw}" height="${T+ph-ay}" rx="3" fill="#4c75ff"><title>${m}월 실적(세전) ${fmt(D.act[m].gross)}</title></rect>`;
+  if(!future(m)||D.act[m].net>0)bars+=`<rect x="${cx+1}" y="${ay}" width="${bw}" height="${T+ph-ay}" rx="3" fill="#4c75ff"><title>${m}월 실적(세후) ${fmt(D.act[m].net)}</title></rect>`;
   bars+=`<text x="${cx}" y="${H-18}" text-anchor="middle" font-size="11" fill="#68758a">${m}월</text>`}
  return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세전)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세전)</span></div>`;
 }
@@ -832,12 +839,12 @@ function renderDivPlan(){
  const D=dividendYearData(divYear),future=m=>divYear>cy||(divYear===cy&&m>cm),upto=m=>divYear<cy||(divYear===cy&&m<=cm);
  let tPlan=0,tG=0,tT=0,tN=0,tC=0,cPlan=0,cG=0;
  const rows=[];for(let m=1;m<=12;m++){const p=D.plan[m],a=D.act[m],has=a.gross>0||a.conf>0,past=divYear<cy||(divYear===cy&&m<cm),showDiff=has||past;
-  tPlan+=p;tG+=a.gross;tT+=a.tax;tN+=a.net;tC+=a.conf;if(upto(m)){cPlan+=p;cG+=a.gross}
-  const diff=a.gross-p;
-  rows.push(`<tr><td>${m}월</td><td class="num">${p>0?fmt(p):'—'}</td><td class="num"><b>${has?fmt(a.gross):(future(m)||p<=0?'—':'₩0')}</b></td><td class="num">${a.tax>0?fmt(a.tax)+(a.gross>0?`<small>${(a.tax/a.gross*100).toFixed(1)}%</small>`:''):'—'}</td><td class="num">${a.net>0?fmt(a.net):'—'}</td><td class="num">${a.conf>0?fmt(a.conf):'—'}</td><td class="num ${showDiff&&(p>0||a.gross>0)?cls(diff):''}">${showDiff&&(p>0||a.gross>0)?sgn(diff):'—'}</td><td class="num">${p>0&&showDiff?(a.gross/p*100).toFixed(0)+'%':'—'}</td></tr>`)}
+  tPlan+=p;tG+=a.gross;tT+=a.tax;tN+=a.net;tC+=a.conf;if(upto(m)){cPlan+=p;cG+=a.net}
+  const diff=a.net-p;
+  rows.push(`<tr><td>${m}월</td><td class="num">${p>0?fmt(p):'—'}</td><td class="num">${has?fmt(a.gross):(future(m)||p<=0?'—':'₩0')}</td><td class="num">${a.tax>0?fmt(a.tax)+(a.gross>0?`<small>${(a.tax/a.gross*100).toFixed(1)}%</small>`:''):'—'}</td><td class="num"><b>${a.net>0?fmt(a.net):(has||future(m)||p<=0?'—':'₩0')}</b></td><td class="num">${a.conf>0?fmt(a.conf):'—'}</td><td class="num ${showDiff&&(p>0||a.gross>0)?cls(diff):''}">${showDiff&&(p>0||a.gross>0)?sgn(diff):'—'}</td><td class="num">${p>0&&showDiff?(a.net/p*100).toFixed(0)+'%':'—'}</td></tr>`)}
  document.getElementById('divPlanTable').innerHTML=rows.join('');
  const rate=(a,p)=>p>0?(a/p*100).toFixed(0)+'%':'—';
- document.getElementById('divPlanFoot').innerHTML=`<tr><td><b>연 합계</b></td><td class="num"><b>${fmt(tPlan)}</b></td><td class="num"><b>${fmt(tG)}</b></td><td class="num">${fmt(tT)}${tG>0?`<small>${(tT/tG*100).toFixed(1)}%</small>`:''}</td><td class="num"><b>${fmt(tN)}</b></td><td class="num">${fmt(tC)}</td><td class="num ${cls(tG-tPlan)}">${sgn(tG-tPlan)}</td><td class="num">${rate(tG,tPlan)}</td></tr>`+
+ document.getElementById('divPlanFoot').innerHTML=`<tr><td><b>연 합계</b></td><td class="num"><b>${fmt(tPlan)}</b></td><td class="num"><b>${fmt(tG)}</b></td><td class="num">${fmt(tT)}${tG>0?`<small>${(tT/tG*100).toFixed(1)}%</small>`:''}</td><td class="num"><b>${fmt(tN)}</b></td><td class="num">${fmt(tC)}</td><td class="num ${cls(tN-tPlan)}">${sgn(tN-tPlan)}</td><td class="num">${rate(tN,tPlan)}</td></tr>`+
   `<tr><td><b>${divYear<cy?'연간':'현재 월까지'}</b></td><td class="num">${fmt(cPlan)}</td><td class="num">${fmt(cG)}</td><td></td><td></td><td></td><td class="num ${cls(cG-cPlan)}"><b>${sgn(cG-cPlan)}</b></td><td class="num"><b>${rate(cG,cPlan)}</b></td></tr>`;
  document.getElementById('divPlanChart').innerHTML=drawDivChart(D,future);
  // 종목별
@@ -890,7 +897,7 @@ function initDivPlan(f){
   if(md==='monthly')g('dv_yield').value=sum?Math.round(sum*10000)/10000:'';
   document.getElementById('dvHint').textContent=md==='monthly'?'아래 칸에 배당금을 받는 달의 배당률(%)을 입력하세요. 연 배당률은 합계로 자동 계산됩니다.':'아래 칸은 연 배당금 중 그 달에 받는 비중(%)입니다. 비워둔 달은 받지 않으며, 합이 100%가 아니어도 자동으로 환산합니다.';
   const y=num(g('dv_yield').value),ann=base*y/100;
-  document.getElementById('dvSum').innerHTML=(md==='annual'?`비중 합계 ${sum.toFixed(2)}%${Object.keys(cv).length?` · ${Object.keys(cv).length}개월 지급`:' · 지급 월 미지정 시 매월로 계산'}`:`월별 배당률 합계 ${sum.toFixed(2)}%`)+(base>0&&y>0?` · 예상 연 배당 약 ${px(ann,cur)}${cur!=='KRW'?` (${fmt(won(ann,cur))})`:''}`:'');
+  document.getElementById('dvSum').innerHTML=(md==='annual'?`비중 합계 ${sum.toFixed(2)}%${Object.keys(cv).length?` · ${Object.keys(cv).length}개월 지급`:' · 지급 월 미지정 시 매월로 계산'}`:`월별 배당률 합계 ${sum.toFixed(2)}%`)+(base>0&&y>0?` · 예상 연 배당(세전) 약 ${px(ann,cur)}${cur!=='KRW'?` (${fmt(won(ann,cur))})`:''}`:'');
  };
  box.addEventListener('input',refresh);box.addEventListener('change',refresh);
  box.querySelectorAll('.dvpresets button').forEach(b=>b.addEventListener('click',()=>{
