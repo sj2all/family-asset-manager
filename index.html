@@ -65,6 +65,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 .dvsum{font-size:12px;color:#344054;margin-top:10px;font-weight:650}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff6e5;color:#8a5a00}
 @media(max-width:560px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dvyield{grid-template-columns:1fr}}
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:#3366ff}th.sorted{color:#3366ff}.sortmark{font-size:10px}.sorthint{font-size:12px;margin:6px 0 4px}.sorthint button{margin-left:8px}
 </style>
 </head>
 <body>
@@ -337,12 +338,12 @@ function render(){
  const recent=[];let now=new Date();for(let i=5;i>=0;i--){let d=new Date(now.getFullYear(),now.getMonth()-i,1);let key=ymKey(d.getFullYear(),d.getMonth()+1);let v=db.dividends.filter(x=>x.status==='RECEIVED'&&x.date?.slice(0,7)===key).reduce((a,x)=>a+won(num(x.gross)-num(x.tax),x.currency),0);recent.push([key.slice(5)+'월',v])}
  let max=Math.max(1,...recent.map(x=>x[1]));document.getElementById('monthlyBars').innerHTML=recent.map(([m,v])=>`<div class="barrow"><span>${m}</span><div class="barbg"><div class="barfill" style="width:${v/max*100}%"></div></div><b style="text-align:right">${Math.round(v).toLocaleString('ko-KR')}원</b></div>`).join('');
  renderHoldings();renderExtras();renderGrowth();renderOthers();renderTargets();syncSettingsForms();renderDivPlan();renderDivTable();
- document.getElementById('openingTable').innerHTML=db.openingBalances.slice().reverse().map(b=>`<tr><td>${esc(b.date)}</td><td>${esc(b.owner)}</td><td>${esc(accountName(b.accountId))}</td><td>${esc(b.name)} (${esc(b.symbol)})</td><td>${esc(b.category||'미분류')}</td><td class="num">${num(b.quantity).toLocaleString('ko-KR')}</td><td class="num">${num(b.price).toLocaleString('ko-KR')} ${esc(b.currency)}</td><td><button class="secondary btn-sm" onclick="editOpening(${jsq(b.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('openingBalances',${jsq(b.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">직접 등록한 기초 잔고가 없습니다.</td></tr>';
+ document.getElementById('openingTable').innerHTML=sortRows('openingTable',db.openingBalances.slice().reverse(),{date:b=>b.date,owner:b=>b.owner,account:b=>accountName(b.accountId),symbol:b=>(b.name||'')+' '+b.symbol,category:b=>b.category||'',qty:b=>num(b.quantity),price:b=>num(b.price)}).map(b=>`<tr><td>${esc(b.date)}</td><td>${esc(b.owner)}</td><td>${esc(accountName(b.accountId))}</td><td>${esc(b.name)} (${esc(b.symbol)})</td><td>${esc(b.category||'미분류')}</td><td class="num">${num(b.quantity).toLocaleString('ko-KR')}</td><td class="num">${num(b.price).toLocaleString('ko-KR')} ${esc(b.currency)}</td><td><button class="secondary btn-sm" onclick="editOpening(${jsq(b.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('openingBalances',${jsq(b.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">직접 등록한 기초 잔고가 없습니다.</td></tr>';
  const rlz=replay().realized;
- document.getElementById('tradesTable').innerHTML=db.trades.slice().reverse().map(t=>{const r=rlz[t.id];return `<tr><td>${t.date}</td><td>${esc(t.owner)}</td><td>${esc(accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}</td><td>${esc(t.name)} (${esc(t.symbol)})</td><td class="num">${t.quantity}</td><td class="num">${t.price}</td><td>${t.currency}</td><td class="num ${r?cls(r.pnl):''}">${r?sgnPx(r.pnl,r.cur):'—'}</td><td><button class="secondary btn-sm" onclick="editTrade(${jsq(t.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('trades',${jsq(t.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">거래 내역이 없습니다.</td></tr>';
+ document.getElementById('tradesTable').innerHTML=sortRows('tradesTable',db.trades.slice().reverse(),{date:t=>t.date,owner:t=>t.owner,account:t=>accountName(t.accountId),side:t=>t.side,symbol:t=>(t.name||'')+' '+t.symbol,qty:t=>num(t.quantity),price:t=>num(t.price),cur:t=>t.currency,pnl:t=>rlz[t.id]?rlz[t.id].pnl:-Infinity}).map(t=>{const r=rlz[t.id];return `<tr><td>${t.date}</td><td>${esc(t.owner)}</td><td>${esc(accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}</td><td>${esc(t.name)} (${esc(t.symbol)})</td><td class="num">${t.quantity}</td><td class="num">${t.price}</td><td>${t.currency}</td><td class="num ${r?cls(r.pnl):''}">${r?sgnPx(r.pnl,r.cur):'—'}</td><td><button class="secondary btn-sm" onclick="editTrade(${jsq(t.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('trades',${jsq(t.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">거래 내역이 없습니다.</td></tr>';
 
- document.getElementById('cashTable').innerHTML=db.cash.map(c=>`<tr><td>${esc(c.owner)}</td><td>${esc(accountName(c.accountId))}</td><td>${c.currency}</td><td class="num">${num(c.amount).toLocaleString()}</td><td class="num">${fmt(won(c.amount,c.currency))}</td><td><button class="secondary btn-sm" onclick="editCash(${jsq(c.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('cash',${jsq(c.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">현금 잔액을 등록하세요.</td></tr>';
- renderAccountTypes();renderCategorySelects();refreshSecurityOptions();document.getElementById('accountsTable').innerHTML=db.accounts.map(a=>`<tr><td>${esc(a.owner)}</td><td>${esc(a.institution)}</td><td>${esc(a.type)}</td><td>${esc(a.name)}</td><td>${esc(a.number||'—')}</td><td>${taxLabel(a)}</td><td><button class="secondary btn-sm" onclick="editAccount(${jsq(a.id)})">수정</button> <button class="danger btn-sm" onclick="deleteAccount(${jsq(a.id)})">삭제</button></td></tr>`).join('');renderAccountSelects();renderDividendSymbols();renderMoveAccounts();
+ document.getElementById('cashTable').innerHTML=sortRows('cashTable',db.cash.slice(),{owner:c=>c.owner,account:c=>accountName(c.accountId),cur:c=>c.currency,amount:c=>num(c.amount),won:c=>won(c.amount,c.currency)}).map(c=>`<tr><td>${esc(c.owner)}</td><td>${esc(accountName(c.accountId))}</td><td>${c.currency}</td><td class="num">${num(c.amount).toLocaleString()}</td><td class="num">${fmt(won(c.amount,c.currency))}</td><td><button class="secondary btn-sm" onclick="editCash(${jsq(c.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('cash',${jsq(c.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">현금 잔액을 등록하세요.</td></tr>';
+ renderAccountTypes();renderCategorySelects();refreshSecurityOptions();document.getElementById('accountsTable').innerHTML=sortRows('accountsTable',db.accounts.slice(),{owner:a=>a.owner,inst:a=>a.institution,type:a=>a.type,name:a=>a.name,number:a=>a.number||'',tax:a=>acctTaxPct(a)===null?-1:acctTaxPct(a)}).map(a=>`<tr><td>${esc(a.owner)}</td><td>${esc(a.institution)}</td><td>${esc(a.type)}</td><td>${esc(a.name)}</td><td>${esc(a.number||'—')}</td><td>${taxLabel(a)}</td><td><button class="secondary btn-sm" onclick="editAccount(${jsq(a.id)})">수정</button> <button class="danger btn-sm" onclick="deleteAccount(${jsq(a.id)})">삭제</button></td></tr>`).join('');renderAccountSelects();renderDividendSymbols();renderMoveAccounts();
  document.getElementById('lastUpdated').textContent=db.updated?'시세 갱신: '+new Date(db.updated).toLocaleString('ko-KR'):'';
 }
 function renderAccountTypes(){const sel=document.querySelector('#accountForm [name=type]');if(sel){const cur=sel.value;sel.innerHTML=db.accountTypes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');if(db.accountTypes.includes(cur))sel.value=cur;}const list=document.getElementById('accountTypesList');if(list)list.innerHTML=db.accountTypes.map(t=>{let used=db.accounts.some(a=>a.type===t);return `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(t)} ${used?'<span class="pill">사용 중</span>':''}</span><span><button class="secondary btn-sm" onclick="renameAccountType(this.dataset.type)" data-type="${esc(t)}">이름 변경</button> <button class="danger btn-sm" ${used?'disabled title="사용 중인 계좌 종류"':''} onclick="removeAccountType(this.dataset.type)" data-type="${esc(t)}">삭제</button></span></div>`}).join('');}
@@ -545,7 +546,7 @@ function syncOtherTypes(){const k=document.querySelector('#otherForm [name=kind]
 function renderOthers(){
  const o=otherTotals();setT('othAssets',fmt(o.assets));setT('othDebts',fmt(o.debts));setT('othNet',fmt(o.assets-o.debts));
  const list=[...db.otherAssets].sort((a,b)=>(a.kind===b.kind?0:a.kind==='ASSET'?-1:1)||won(b.amount,b.currency)-won(a.amount,a.currency));
- document.getElementById('othersTable').innerHTML=list.map(x=>`<tr><td>${x.kind==='LIABILITY'?'<span class="pill" style="background:#fff0f1;color:#bd3343">부채</span>':'<span class="pill">자산</span>'}</td><td>${esc(x.owner)}</td><td>${esc(x.type)}</td><td>${esc(x.name)}${x.note?`<small>${esc(x.note)}</small>`:''}</td><td class="num">${num(x.amount).toLocaleString('ko-KR')} ${esc(x.currency)}</td><td class="num ${x.kind==='LIABILITY'?'negative':''}">${x.kind==='LIABILITY'?'-':''}${fmt(won(x.amount,x.currency))}</td><td>${esc(x.updated||'')}</td><td><button class="secondary btn-sm" onclick="editOther(${jsq(x.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('otherAssets',${jsq(x.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">부동산·예금·대출 등을 등록하면 순자산에 반영됩니다.</td></tr>';
+ document.getElementById('othersTable').innerHTML=sortRows('othersTable',list,{kind:x=>x.kind,owner:x=>x.owner,type:x=>x.type,name:x=>x.name,amount:x=>num(x.amount),won:x=>won(x.amount,x.currency)*(x.kind==='LIABILITY'?-1:1),updated:x=>x.updated||''}).map(x=>`<tr><td>${x.kind==='LIABILITY'?'<span class="pill" style="background:#fff0f1;color:#bd3343">부채</span>':'<span class="pill">자산</span>'}</td><td>${esc(x.owner)}</td><td>${esc(x.type)}</td><td>${esc(x.name)}${x.note?`<small>${esc(x.note)}</small>`:''}</td><td class="num">${num(x.amount).toLocaleString('ko-KR')} ${esc(x.currency)}</td><td class="num ${x.kind==='LIABILITY'?'negative':''}">${x.kind==='LIABILITY'?'-':''}${fmt(won(x.amount,x.currency))}</td><td>${esc(x.updated||'')}</td><td><button class="secondary btn-sm" onclick="editOther(${jsq(x.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('otherAssets',${jsq(x.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">부동산·예금·대출 등을 등록하면 순자산에 반영됩니다.</td></tr>';
 }
 
 /* ---------- 설정: 목표 비중 · 표시 ---------- */
@@ -862,7 +863,7 @@ function renderDivPlan(){
   return `<tr class="${s.held?'clickable':''}" ${s.held?`data-a="${esc(s.accountId)}" data-s="${esc(s.symbol)}"`:''}><td><b>${esc(s.name)}</b><small>${esc(s.symbol)}</small></td><td>${kind}</td><td class="num">${s.any?yld.toFixed(2)+'%':'—'}</td><td>${s.any?planMonthsText(s.plan):'—'}</td><td class="num">${s.annual>0?fmt(s.annual):'—'}</td><td class="num">${act>0?fmt(act):'—'}</td><td class="num ${s.annual>0||act>0?cls(diff):''}">${s.annual>0||act>0?sgn(diff):'—'}</td><td class="num">${s.annual>0?(act/s.annual*100).toFixed(0)+'%':'—'}</td></tr>`}).join('')||'<tr><td colspan="8" class="empty">보유 종목이 없습니다.</td></tr>';
 }
 function renderDivTable(){
- const rows=db.dividends.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const rows=sortRows('divTable',db.dividends.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))),{date:d=>d.date,owner:d=>d.owner,account:d=>accountName(d.accountId),symbol:d=>d.symbol,status:d=>d.status,gross:d=>num(d.gross),tax:d=>num(d.tax),net:d=>num(d.gross)-num(d.tax)});
  document.getElementById('divTable').innerHTML=rows.map(d=>{const g=num(d.gross),t=num(d.tax);return `<tr><td>${esc(d.date)}</td><td>${esc(d.owner)}</td><td>${esc(accountName(d.accountId))}</td><td>${esc(d.symbol)}</td><td>${d.status==='CONFIRMED'?'확정':'실제 수령'}</td><td class="num">${g.toLocaleString()} ${esc(d.currency)}</td><td class="num">${t.toLocaleString()}${g>0?`<small>${(t/g*100).toFixed(1)}%</small>`:''}</td><td class="num"><b>${(g-t).toLocaleString()}</b></td><td><button class="secondary btn-sm" onclick="editDividend(${jsq(d.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('dividends',${jsq(d.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="9" class="empty">배당 내역이 없습니다.</td></tr>';
 }
 function editDividend(id){
@@ -1100,6 +1101,40 @@ document.getElementById('historyForm').onsubmit=e=>{
 document.querySelector('#historyForm [name=year]').value=new Date().getFullYear();
 document.querySelector('#historyForm [name=month]').value=String(new Date().getMonth()+1);
 
+/* ---------- 이력 표 정렬: 머리글 클릭 (여러 기준 누적, 마지막 클릭이 1순위) ---------- */
+const sortStacks={};
+const SORT_COLS={
+ tradesTable:['date','owner','account','side','symbol','qty','price','cur','pnl',null],
+ openingTable:['date','owner','account','symbol','category','qty','price',null],
+ divTable:['date','owner','account','symbol','status','gross','tax','net',null],
+ cashTable:['owner','account','cur','amount','won',null],
+ accountsTable:['owner','inst','type','name','number','tax',null],
+ othersTable:['kind','owner','type','name','amount','won','updated',null]};
+const SORT_FIRST_DESC=new Set(['date','qty','price','pnl','gross','tax','net','amount','won','updated']);
+function sortRows(id,rows,fns){
+ const st=sortStacks[id];if(!st||!st.length)return rows;
+ const idx=new Map(rows.map((r,i)=>[r,i]));
+ return rows.slice().sort((a,b)=>{for(const {k,dir} of st){const f=fns[k];if(!f)continue;let x=f(a),y=f(b),c;
+  if(typeof x==='number'&&typeof y==='number')c=x-y;else c=String(x??'').localeCompare(String(y??''),'ko');
+  if(c)return c*dir}return idx.get(a)-idx.get(b)})}
+function paintSortHeads(id){
+ const t=document.getElementById(id)?.closest('table');if(!t)return;const keys=SORT_COLS[id],st=sortStacks[id]||[];
+ [...t.querySelectorAll('thead th')].forEach((th,i)=>{const k=keys[i];if(!k)return;const p=st.findIndex(x=>x.k===k);
+  th.querySelector('.sortmark')?.remove();if(p>=0){const m=document.createElement('span');m.className='sortmark';m.textContent=(st[p].dir>0?' ▲':' ▼')+(st.length>1?(p+1):'');th.appendChild(m)}
+  th.classList.toggle('sorted',p===0)});
+ const h=t.closest('.tablewrap')?.previousElementSibling;if(h&&h.classList.contains('sorthint'))h.querySelector('button').style.display=st.length?'':'none';
+}
+function initSort(id){
+ const tb=document.getElementById(id);if(!tb)return;const t=tb.closest('table'),keys=SORT_COLS[id];
+ [...t.querySelectorAll('thead th')].forEach((th,i)=>{const k=keys[i];if(!k)return;th.classList.add('sortable');th.title='클릭하면 정렬 · 여러 열을 차례로 누르면 이전 기준이 보조 정렬로 유지됩니다';
+  th.addEventListener('click',()=>{const st=sortStacks[id]||(sortStacks[id]=[]),p=st.findIndex(x=>x.k===k);
+   if(p===0)st[0].dir*=-1;else{if(p>0)st.splice(p,1);st.unshift({k,dir:SORT_FIRST_DESC.has(k)?-1:1});if(st.length>4)st.pop()}
+   render();paintSortHeads(id)})});
+ const wrap=t.closest('.tablewrap'),hint=document.createElement('div');hint.className='sorthint muted';
+ hint.innerHTML='머리글을 클릭해 정렬하세요 (예: 계좌 → 날짜 → 종목 순으로 누르면 종목 기준 안에서 날짜·계좌순) <button type="button" class="secondary btn-sm" style="display:none">정렬 초기화</button>';
+ hint.querySelector('button').onclick=()=>{sortStacks[id]=[];render();paintSortHeads(id)};
+ wrap.parentNode.insertBefore(hint,wrap);paintSortHeads(id)}
+Object.keys(SORT_COLS).forEach(initSort);
 bootCloud();
 </script>
 </body></html>
