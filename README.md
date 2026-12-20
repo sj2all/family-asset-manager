@@ -1,4 +1,4 @@
-# Family Asset Manager — Supabase + GitHub Pages
+# 봄밤가족 자산 현황 — Supabase + GitHub Pages (v3)
 
 ## 구성
 - GitHub Pages: 정적 웹 호스팅
@@ -31,7 +31,7 @@ supabase functions deploy quotes --no-verify-jwt --project-ref YOUR_PROJECT_REF
 
 ## 3) GitHub Pages 배포
 1. GitHub에서 새 repository를 생성합니다 (예: `family-asset-manager`).
-2. 이 폴더 안의 파일과 `supabase` 폴더를 저장소 루트에 업로드합니다. `index.html`은 루트에 있어야 합니다.
+2. 이 폴더 안의 파일과 `vendor` 폴더, `supabase` 폴더를 저장소 루트에 업로드합니다. `index.html`은 루트에 있어야 합니다. **`vendor/` 폴더가 없으면 로그인이 되지 않습니다.** 이미 쓰고 있는 `config.js`(본인 키)는 덮어쓰지 말고 그대로 두세요.
 3. Repository → Settings → Pages → Build and deployment에서 Deploy from a branch를 선택합니다.
 4. Branch `main`, folder `/ (root)`를 선택하고 Save합니다.
 5. 배포 완료 후 `https://YOUR_GITHUB_ID.github.io/family-asset-manager/`로 접속합니다. 사용자명에 따라 주소가 달라집니다.
@@ -41,6 +41,23 @@ supabase functions deploy quotes --no-verify-jwt --project-ref YOUR_PROJECT_REF
 2. 새 GitHub Pages 사이트에 관리자 로그인합니다.
 3. `백업 복원`에서 JSON 파일을 선택합니다.
 4. 클라우드 저장 완료 표시를 확인한 뒤 로그아웃하고 다른 기기에서 로그인해 데이터가 보이는지 확인합니다.
+
+## v3 변경점 요약
+- 기존에 입력한 숫자는 그대로 유지됩니다. DB 스키마 변경 없음(`schema.sql` 재실행 불필요). 처음 v3로 열면 업그레이드 직전 데이터 백업을 내려받을 수 있는 안내가 표시됩니다.
+- 배당: 종목 클릭 → 배당주 여부, 연 배당률(%), 월별/특정 월 지급, 월별 %를 설정. 대시보드와 배당 탭에서 월별 계획과 실적을 나란히 비교합니다. 배당 실적은 세전/세후만 입력하면 세금이 자동 계산됩니다(저장 형식은 기존과 동일한 gross/tax).
+- 예상 배당은 **현재 보유 수량·현재가** 기준 시뮬레이션입니다. 과거 시점의 수량으로 재계산하지 않습니다.
+- 성장 분석: 본인+배우자 누적 막대, 과거 총액 이력(연/월) 직접 입력. 이후는 기존 스냅샷 방식.
+- 대시보드: 소유자별 합계(손익 색상), 종목 기준 합산(평균단가 가중).
+
+## 보안 강화 내용 / 권장 설정
+- 로그인 폼이 URL에 값을 싣지 않으며, URL에 이메일·비밀번호가 보이면 즉시 지우고 경고합니다. (이미 URL·방문 기록에 노출된 적이 있다면 Supabase 비밀번호를 바꾸세요.)
+- Supabase JS를 외부 CDN 대신 `vendor/`에서 직접 제공(공급망 위험 감소) + CSP(허용 출처 제한), referrer 차단, noindex, 프레임 삽입 차단.
+- 모든 인라인 이벤트 인자 이스케이프, 백업 가져오기 시 데이터 검증·5MB 제한·확인창.
+- 로그인 5회 실패 시 잠시 잠금, 30분 무조작 시 자동 로그아웃(로컬 캐시 삭제).
+- 빈 데이터로 클라우드를 덮어쓰는 저장은 차단됩니다.
+- 시세 함수: 심볼 형식 검증, 요청 크기 제한, 로그인 사용자만 호출 가능.
+- 권장: Authentication에서 **회원가입 비활성화**, 강한 비밀번호 + MFA, 저장소는 가능하면 Private(Pages 유료 플랜 필요), 백업 파일은 안전한 곳에 보관.
+- 주의: CSP의 `connect-src`는 `*.supabase.co`만 허용합니다. 커스텀 도메인을 쓰면 `index.html`의 CSP 메타를 수정하세요.
 
 ## 데이터 저장 방식
 현재 버전은 한 명의 로그인 사용자에 대해 앱 전체 데이터를 JSONB 한 행으로 저장합니다. 개인용 단독 관리자 앱에 맞춘 단순한 구조이며, 기존 화면을 바꾸지 않고 데이터 이전을 쉽게 하기 위한 선택입니다. 향후 여러 사용자가 필요해지면 정규화된 테이블 구조로 분리할 수 있습니다. 저장은 입력 후 약 0.45초 debounce 방식이며, 상단 상태 표시에서 저장 결과를 확인합니다.
@@ -69,6 +86,7 @@ supabase functions deploy quotes --no-verify-jwt --project-ref YOUR_PROJECT_REF
 
 ## 파일
 - `index.html`: 앱 UI 및 클라이언트 코드
+- `vendor/supabase-js-2.120.1.js`: 로그인/DB 라이브러리(자체 호스팅, 반드시 업로드)
 - `config.js`: Supabase 공개 연결 설정
 - `supabase/schema.sql`: 테이블, RLS 정책 및 권한 (기존과 동일, 다시 실행할 필요 없음)
 - `supabase/functions/quotes/index.ts`: 시세·환율 조회 Edge Function (2단계에서 배포)

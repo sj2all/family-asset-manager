@@ -109,10 +109,15 @@ Deno.serve(async (req: Request) => {
   }
 
   let body: any = {};
-  try { body = await req.json(); } catch (_e) { /* empty */ }
+  try {
+    const raw = await req.text();
+    if (raw.length > 20000) return json({ error: "요청이 너무 큽니다." }, 413);
+    body = JSON.parse(raw);
+  } catch (_e) { /* empty */ }
   const list: { symbol: string; market: string }[] = (Array.isArray(body.symbols) ? body.symbols : [])
     .map((x: any) => (typeof x === "string" ? { symbol: x, market: "US" } : { symbol: String(x?.symbol || ""), market: x?.market === "KR" ? "KR" : "US" }))
-    .filter((x: any) => x.symbol)
+    .map((x: any) => ({ ...x, symbol: x.symbol.trim().toUpperCase() }))
+    .filter((x: any) => /^[A-Z0-9.\-=^]{1,15}$/.test(x.symbol))
     .slice(0, MAX_SYMBOLS);
 
   const quotes: Record<string, unknown> = {};
