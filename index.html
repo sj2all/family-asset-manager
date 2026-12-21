@@ -285,6 +285,40 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <div class="wide tablewrap"><table class="compact"><thead><tr><th>분류</th><th class="num">현재 평가액</th><th class="num">현재 배당률</th><th>연 주가 상승률 (%)</th><th>배당률 (%)</th><th>배당 성장률 (%)</th></tr></thead><tbody id="simCats"></tbody></table></div>
 <div class="wide row" style="justify-content:flex-end;gap:8px"><button type="button" class="ghost" onclick="resetSim()">기본값으로</button><button type="button" onclick="runSimFromForm()">계산하기</button></div>
 </form></div>
+<div class="card section"><h2>지출 계획 · 배당 사용 vs 매도 사용</h2>
+<p class="muted" style="font-size:13px;margin:4px 0 12px">시기별 지출을 넣으면 그 돈을 <b>배당으로 쓸 때</b>와 <b>주식을 팔아 쓸 때</b>를 같은 가정으로 나란히 계산하고, 수천 가지 미래를 돌려 끝까지 버틸 확률을 보여 드려요. 수익률·배당률·물가·환율·적립 가정은 위 '기본 가정'을 함께 써요.</p>
+<form id="planForm" onsubmit="return false" style="display:block">
+<h3 style="font-size:14px;margin:0 0 6px">시기별 지출 (연간, 현재 가치)</h3>
+<div class="tablewrap"><table class="compact"><thead><tr><th>이름</th><th>시작 연도</th><th>끝 연도</th><th>연 지출 (원)</th><th>연 상승률 (%)</th><th></th></tr></thead><tbody id="planPhases"></tbody></table></div>
+<p class="muted" style="font-size:12px;margin:6px 0 0">금액은 2026년 돈 가치로 넣고, 해마다 상승률만큼 늘어나요. 상승률을 비우면 물가 가정을 따라요. 처음 들어 있는 세 줄은 예시라 실제 금액으로 바꾸거나 나눠 주세요. 교육비는 학년도가 시작하는 연도에 넣으면 돼요. 음수로 넣으면 수입(연금 등)으로 계산해요.</p>
+<div class="row" style="justify-content:flex-start;gap:8px;margin:8px 0 14px"><button type="button" class="secondary" onclick="planAddPhase()">+ 구간 추가</button></div>
+<div class="simin">
+<label>계산 마지막 연도<input name="endYear" type="number" min="2027" max="2100" step="1"></label>
+<label>미래 경우의 수<select name="paths"><option value="1000">1,000가지 (빠름)</option><option value="2000">2,000가지</option><option value="5000">5,000가지 (정밀)</option></select></label>
+<label>목표 성공 확률 (%)<input name="target" type="number" min="50" max="99" step="1"></label>
+<label>하락장 배당 감소율 (%)<input name="divCut" type="number" min="0" max="90" step="1"></label>
+<label>종합과세 추가 세율 (%)<input name="finExtra" type="number" min="0" max="40" step="0.5"></label>
+<label class="chk"><input type="checkbox" name="cover"> 배당 사용: 부족분은 주식을 팔아 채우기</label>
+<label class="chk"><input type="checkbox" name="harvest"> 해마다 공제 한도(250만)까지 이익 실현해 취득가 올리기</label>
+</div>
+<h3 style="font-size:14px;margin:14px 0 6px">분류별 위험과 전략별 비중</h3>
+<div class="tablewrap"><table class="compact"><thead><tr><th>분류</th><th class="num">현재 비중</th><th>연 변동성 (%)</th><th>시장 연동 (−1~1)</th><th>배당 사용 비중 (%)</th><th>매도 사용 비중 (%)</th></tr></thead><tbody id="planCats"></tbody></table></div>
+<p class="muted" style="font-size:12px;margin:6px 0 0">비중을 비우면 지금 구성 그대로예요. 같은 구성이면 두 방식의 차이는 주로 세금과 원금을 건드리는지 여부예요. 배당형과 성장형을 비교하려면 두 비중 칸을 각각 채워 보세요. 처음 비중을 맞출 때 생기는 세금도 계산해요.</p>
+<div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="ghost" onclick="planReset()">기본 예시로</button><button type="button" onclick="planSave()">저장하고 계산하기</button></div>
+</form>
+<details style="margin-top:12px;font-size:13px"><summary style="cursor:pointer;font-weight:650">계산 방식 보기</summary>
+<ul style="margin:8px 0 0;padding-left:18px;line-height:1.6">
+<li><b>확률 예측:</b> 시장을 평온한 시기와 위기 시기가 번갈아 오는 모형(국면 전환 모형)으로 매달 흉내 내요. 위기는 몇 달씩 이어지고 하락 폭이 커서, 2008년 같은 연속 하락과 '은퇴 초반 하락' 위험이 들어가요.</li>
+<li><b>분류별 움직임:</b> 각 분류는 시장과 함께 움직이는 정도(시장 연동)와 자기만의 출렁임(연 변동성)을 가져요. 평균 수익률은 위 '기본 가정'의 주가 상승률과 같게 맞췄어요.</li>
+<li><b>환율·물가:</b> 달러 환율은 연 9% 정도 출렁이고 주가가 떨어질 때 오르는 편으로 넣었어요. 물가는 평균 주변에서 해마다 조금씩 달라지고, 지출도 그만큼 늘어요.</li>
+<li><b>배당:</b> 배당 성장률을 따라 늘다가, 주가가 15% 넘게 떨어진 해에는 위의 감소율만큼 줄어요.</li>
+<li><b>세금:</b> 배당은 지금 계좌의 원천징수율, 해외주식 매도는 소유자별 250만 공제 후 22%, 국내상장 해외 ETF 매매차익은 15.4%예요. 소유자별 금융소득이 2,000만을 넘으면 넘는 금액에 추가 세율을 다음 해에 내요. ISA·연금 계좌는 세금 없이 계산해요. 기준 금액은 세금 탭 설정을 따라요.</li>
+<li><b>순서:</b> 해마다 배당을 받고 주가가 움직인 뒤 연말에 지출해요. 배당 사용은 배당 → 현금 순서로 쓰고 남는 배당은 다시 투자해요. 매도 사용은 배당을 모두 재투자하고 현금 → 매도 순서로 써요. 매도는 지금 비중대로 나눠 팔아요.</li>
+<li><b>안전 지출:</b> 마지막 구간(부부 생활) 지출을 얼마까지 늘려도 목표 확률로 버티는지 찾은 값이에요. 부동산 같은 기타 자산과 국민연금은 넣지 않았어요.</li>
+</ul></details>
+</div>
+<div id="planOut"></div>
+<h2 style="margin:22px 0 10px;font-size:18px">단순 인출 시뮬레이션</h2>
 <div id="simCards" class="grid section"></div>
 <div class="card section"><div class="row"><h2>연도별 자산 전망</h2><span class="muted" style="font-size:12px" id="simLegendNote"></span></div><div id="simChart" class="chart-wrap"></div></div>
 <div class="card section"><h2>연도별 상세</h2><div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">적립</th><th class="num">배당 (세후)</th><th class="num">인출</th><th class="num">매도</th><th class="num">양도세</th><th class="num">연말 금융자산</th><th class="num">본인 금융소득</th><th class="num">배우자 금융소득</th></tr></thead><tbody id="simTable"></tbody></table></div><p class="muted" style="font-size:12px">노란색은 건보료 기준, 빨간색은 종합과세 기준을 넘는 해입니다. 기준 금액은 세금 탭 설정을 따릅니다. 목표 비중 비교는 리밸런싱할 때 생기는 세금을 넣지 않습니다.</p></div>
@@ -548,6 +582,7 @@ function normalizeDb(){
  if(!['auto','manual'].includes(db.fxMode))db.fxMode='auto';
  ['taxKind','taxCfg','divSkip','fxHist'].forEach(k=>{if(!db[k]||typeof db[k]!=='object'||Array.isArray(db[k]))db[k]={}});
  if(db.sim!==undefined&&(!db.sim||typeof db.sim!=='object'||Array.isArray(db.sim)))delete db.sim;
+ if(db.plan!==undefined&&(!db.plan||typeof db.plan!=='object'||Array.isArray(db.plan)||(db.plan.phases!==undefined&&!Array.isArray(db.plan.phases))))delete db.plan;
  if(!(num(db.fx)>0))db.fx=1350;
  db.goal=num(db.goal);
 }
@@ -1719,7 +1754,206 @@ function renderSim(){
  document.getElementById('simLegendNote').textContent=`${y0}년부터 ${p.years}년 · 해마다 연말 기준 · 명목 금액`;
  const finCell=v=>{v=num(v);return `<td class="num ${v>=cfg.finThreshold?'over':v>=cfg.hiThreshold?'warn':''}">${v>0?compactWon(v):'—'}</td>`};
  document.getElementById('simTable').innerHTML=a.rows.map(r=>`<tr><td>${r.y}${p.crashYear===r.y?'<small>하락장</small>':''}${a.depleted===r.y?'<small class="negative">부족 시작</small>':''}</td><td class="num">${r.contrib?compactWon(r.contrib):'—'}</td><td class="num">${compactWon(r.divNet)}</td><td class="num">${r.wd?compactWon(r.wd):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt>0?'negative':''}">${r.cgt?compactWon(r.cgt):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td>${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')||'<tr><td colspan="9" class="empty">보유 자산을 등록하면 계산돼요.</td></tr>';
+ renderPlan();
 }
+
+/* ---------- 지출 계획 · 배당 사용 vs 매도 사용 (몬테카를로) ---------- */
+const PLAN_DEFAULT={endYear:2060,cover:false,harvest:true,finExtra:11,divCut:15,paths:2000,target:90,table:'B',cats:{},phases:[
+ {name:'자녀 교육비 (예시)',start:2027,end:2034,amount:90000000,growth:3},
+ {name:'가족 생활비 (학비 제외, 예시)',start:2027,end:2035,amount:50000000,growth:''},
+ {name:'부부 생활비 (예시)',start:2036,end:0,amount:40000000,growth:''}]};
+const PLAN_RISK_HINT=[[/커버드콜/i,12,.85],[/나스닥|NASDAQ|QQQ/i,22,.9],[/SCHD|배당/i,15,.9],[/TSLA|테슬라/i,55,.6],[/S&P|SPY|VOO/i,16,.95],[/채권|국채|BOND/i,6,.1]];
+function planRiskDefault(name){for(const [re,v,r] of PLAN_RISK_HINT)if(re.test(name))return {vol:v,rho:r};return {vol:17,rho:.85}}
+function planParams(){const d=structuredClone(PLAN_DEFAULT),s=db.plan&&typeof db.plan==='object'?db.plan:{};const p={...d,...s};p.cats={...(s.cats||{})};p.phases=Array.isArray(s.phases)?s.phases:d.phases;return p}
+function planRng(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+/* 공통 준비: 분류별 출발값·가정 */
+function planSetup(sp,pl,st){
+ const cfg=taxCfg(),y0=new Date().getFullYear()+1,names=Object.keys(st.cats).filter(n=>st.cats[n].value>0);
+ const endYear=Math.max(y0,Math.min(y0+70,Math.round(num(pl.endYear))||y0+33)),Y=endYear-y0+1;
+ const C=names.map(n=>{const x=st.cats[n],d=simCatDefault(n),u=sp.cats[n]||{},r=planRiskDefault(n),q=pl.cats[n]||{};
+  return {name:n,V0:x.value,B0:Math.min(x.basis,x.value*5),g:num(u.g??d.g)/100,yl:Math.max(0,num(u.y??Math.round(x.yield*100)/100))/100,dg:num(u.dg??d.dg)/100,
+   taxRate:x.taxRate,usd:x.usdShare,owner:x.owner,ov:x.overseas,fund:x.fund,vol:Math.max(0,num(q.vol??r.vol))/100,rho:Math.min(1,Math.max(-1,num(q.rho??r.rho))),wA:q.wA,wB:q.wB}});
+ const tot=C.reduce((a,c)=>a+c.V0,0),cur=C.map(c=>tot>0?c.V0/tot:0);
+ const W=k=>{const raw=C.map(c=>c[k]);if(!raw.some(v=>v!==undefined&&v!==''&&num(v)>0))return {w:cur,custom:false};const s=raw.reduce((a,v)=>a+Math.max(0,num(v)),0);return {w:raw.map(v=>Math.max(0,num(v))/s),custom:true}};
+ const A=W('wA'),B=W('wB');
+ const phases=(pl.phases||[]).map(f=>({name:String(f.name||''),start:Math.round(num(f.start)),end:Math.round(num(f.end))||endYear,amount:num(f.amount),growth:f.growth===''||f.growth===undefined||f.growth===null?null:num(f.growth)/100})).filter(f=>f.start&&f.amount);
+ const lastStart=phases.length?Math.max(...phases.map(f=>f.start)):0;
+ const firstStart=phases.length?Math.min(...phases.map(f=>f.start)):0;
+ return {cfg,y0,Y,endYear,C,cur,wA:A.w,wB:B.w,customA:A.custom,customB:B.custom,cash0:st.cash,phases,lastStart,firstStart,
+  infl:num(sp.inflation)/100,cashRate:num(sp.cashRate)/100,fxChg:num(sp.fxChange)/100,monthly:num(sp.monthly),contribEnd:Math.round(num(sp.contribEnd)),
+  finExtra:num(pl.finExtra)/100,divCut:Math.min(.9,Math.max(0,num(pl.divCut)/100)),harvest:!!pl.harvest,cover:!!pl.cover};
+}
+/* 기본 가정(변동 없음) 수익 경로 */
+function planDetPath(S){const n=S.C.length,Y=S.Y,pr=new Float64Array(Y*n),dm=new Float64Array(Y*n),fx=new Float64Array(Y),inf=new Float64Array(Y);
+ for(let t=0;t<Y;t++){fx[t]=1+S.fxChg;inf[t]=S.infl;for(let j=0;j<n;j++){pr[t*n+j]=1+S.C[j].g;dm[t*n+j]=1+S.C[j].dg}}return {pr,dm,fx,inf}}
+/* 몬테카를로 수익 경로: 국면 전환(평온/위기) 시장 + 두꺼운 꼬리 충격 */
+function planGenPaths(S,P,seed,opt){
+ opt=opt||{};const n=S.C.length,Y=S.Y,rnd=planRng(seed||20261221);
+ let spare=null;const nrm=()=>{if(spare!==null){const v=spare;spare=null;return v}let u=0;while(!u)u=rnd();const r=Math.sqrt(-2*Math.log(u)),a=2*Math.PI*rnd();spare=r*Math.sin(a);return r*Math.cos(a)};
+ /* 월간 국면 전환 모형 (Hardy RSLN-2, S&P500 추정치를 평균 0·분산 1로 표준화): 평온 국면과 위기 국면이 번갈아 오며 위기는 몇 달씩 이어짐 */
+ const MU=[.0711,-.678],SD=[.843,1.802],P12=.0398,P21=.3798;
+ const ZA=new Float64Array(P*Y),EI=new Float64Array(P*Y*n),EF=new Float64Array(P*Y),EN=new Float64Array(P*Y),ED=new Float64Array(P*Y*n);
+ let s1=0,s2=0;
+ for(let p=0;p<P;p++){let reg=rnd()<P12/(P12+P21)?1:0;
+  for(let t=0;t<Y;t++){let zm=0;const k=p*Y+t;
+   for(let m=0;m<12;m++){zm+=MU[reg]+SD[reg]*nrm();reg=reg===0?(rnd()<P12?1:0):(rnd()<P21?0:1)}
+   ZA[k]=zm;s1+=zm;s2+=zm*zm;
+   for(let j=0;j<n;j++){EI[k*n+j]=nrm();ED[k*n+j]=nrm()}
+   EF[k]=nrm();EN[k]=nrm()}}
+ const N=P*Y,mean=s1/N,sd=Math.sqrt(Math.max(1e-9,s2/N-mean*mean));for(let k=0;k<N;k++)ZA[k]=(ZA[k]-mean)/sd;
+ const vs=opt.volScale??1,fxVol=.09*vs,infSd=.01*vs,dpsSd=.04*vs;
+ /* 기대 수익률이 입력값과 같아지도록 분류별 상수 보정 */
+ const mu=S.C.map((c,j)=>{const v=c.vol*vs,a=c.rho,b=Math.sqrt(Math.max(0,1-a*a));let s=0;for(let k=0;k<N;k++)s+=Math.exp(v*(a*ZA[k]+b*EI[k*n+j]));return Math.log(1+c.g)-Math.log(s/N)});
+ let sf=0;for(let k=0;k<N;k++)sf+=Math.exp(fxVol*(-.4*ZA[k]+.9165*EF[k]));const muF=Math.log(1+S.fxChg)-Math.log(sf/N);
+ const pr=new Float64Array(N*n),dm=new Float64Array(N*n),fx=new Float64Array(N),inf=new Float64Array(N);
+ for(let p=0;p<P;p++){let ip=S.infl;for(let t=0;t<Y;t++){const k=p*Y+t;
+  ip=S.infl+.6*(ip-S.infl)+infSd*EN[k];if(ip<-.02)ip=-.02;inf[k]=ip;fx[k]=Math.exp(muF+fxVol*(-.4*ZA[k]+.9165*EF[k]));
+  for(let j=0;j<n;j++){const c=S.C[j],v=c.vol*vs,b=Math.sqrt(Math.max(0,1-c.rho*c.rho)),r=Math.exp(mu[j]+v*(c.rho*ZA[k]+b*EI[k*n+j]));pr[k*n+j]=r;
+   let d=(1+c.dg)*Math.exp(dpsSd*ED[k*n+j]-dpsSd*dpsSd/2);if(c.vol>=.08&&r<.85)d*=1-S.divCut;dm[k*n+j]=d}}}
+ return {P,pr,dm,fx,inf};
+}
+/* 한 경로의 현금흐름: strat 'A' 배당 사용 / 'B' 매도 사용 */
+function planCash(S,strat,R,p,opt){
+ opt=opt||{};const n=S.C.length,Y=S.Y,cfg=S.cfg,C=S.C,off=p*Y,w=strat==='A'?S.wA:S.wB,custom=strat==='A'?S.customA:S.customB,scale=opt.scale??1,rows=opt.rows?[]:null;
+ const V=new Float64Array(n),B=new Float64Array(n),yl=new Float64Array(n),dn=new Float64Array(n);
+ for(let j=0;j<n;j++){V[j]=C[j].V0;B[j]=C[j].B0;yl[j]=C[j].yl}
+ let cash=S.cash0,pend=0,cpi=1,expCpi=1,fail=null,failLast=false,spendT=0,shortT=0,taxT=0,divT=0,switchTax=0,covered=0;
+ const owners=['본인','배우자'],ded=cfg.cgtDeduction,cg=cfg.cgtRate/100,er=cfg.etfRate/100;
+ /* 매도 S원: 비율대로 팔고 세금 계산 */
+ const saleTax=(amt,tot)=>{const og={},fg={};let ft=0;for(let j=0;j<n;j++){if(V[j]<=0)continue;const s=amt*V[j]/tot,gain=s*(1-B[j]/V[j]);for(const o in C[j].ov)og[o]=(og[o]||0)+gain*C[j].ov[o];if(gain>0)for(const o in C[j].fund){const x=gain*C[j].fund[o];fg[o]=(fg[o]||0)+x;ft+=x*er}}
+  let t=ft;for(const o in og)t+=Math.max(0,og[o]-ded)*cg;return {tax:t,og,fg}};
+ const doSell=(need,fin)=>{const tot=V.reduce((a,b)=>a+b,0);if(tot<=0)return {sold:0,tax:0,got:0,og:{}};let s=need;
+  for(let it=0;it<40;it++){const ns=need+saleTax(Math.min(s,tot),tot).tax;if(Math.abs(ns-s)<.5){s=ns;break}s=ns}
+  s=Math.min(s,tot);const tx=saleTax(s,tot);for(const o in tx.fg)fin[o]=(fin[o]||0)+tx.fg[o];
+  for(let j=0;j<n;j++){if(V[j]<=0)continue;const q=s/tot;B[j]-=B[j]*q;V[j]-=V[j]*q}return {sold:s,tax:tx.tax,got:s-tx.tax,og:tx.og}};
+ const invest=amt=>{for(let j=0;j<n;j++){V[j]+=amt*w[j];B[j]+=amt*w[j]}};
+ /* 전략 비중으로 처음 한 번 맞추기 (세금 포함) */
+ if(custom){const tot=V.reduce((a,b)=>a+b,0);if(tot>0){let proceeds=0;const og={},fin0={};
+  for(let j=0;j<n;j++){const tgt=tot*w[j];if(V[j]>tgt+1){const s=V[j]-tgt,gain=s*(1-B[j]/V[j]);for(const o in C[j].ov)og[o]=(og[o]||0)+gain*C[j].ov[o];if(gain>0)for(const o in C[j].fund){switchTax+=gain*C[j].fund[o]*er}B[j]-=B[j]*s/V[j];V[j]=tgt;proceeds+=s}}
+  for(const o in og)switchTax+=Math.max(0,og[o]-ded)*cg;const net=proceeds-switchTax,under=C.map((c,j)=>Math.max(0,tot*w[j]-V[j])),us=under.reduce((a,b)=>a+b,0);
+  if(us>0)for(let j=0;j<n;j++){const a=net*under[j]/us;V[j]+=a;B[j]+=a}taxT+=switchTax}}
+ for(let t=0;t<Y;t++){const y=S.y0+t,k=off+t;
+  const infl=R.inf[k];cpi*=1+infl;expCpi*=1+S.infl;const ratio=cpi/expCpi;
+  let E=0;for(const f of S.phases){if(y<f.start||y>f.end)continue;const m=f.start===S.lastStart?scale:1;E+=m*f.amount*(f.growth===null?cpi:Math.pow(1+f.growth,t+1)*ratio)}
+  const contribOn=S.contribEnd?y<=S.contribEnd:(S.firstStart?y<S.firstStart:true),contrib=contribOn?S.monthly*12:0;
+  const fin={};let dGross=0,dNet=0;
+  for(let j=0;j<n;j++){const g=V[j]*yl[j];dGross+=g;dn[j]=g*(1-C[j].taxRate);dNet+=dn[j];for(const o in C[j].owner)fin[o]=(fin[o]||0)+g*C[j].owner[o]}
+  divT+=dNet;
+  for(let j=0;j<n;j++){const r=R.pr[k*n+j];V[j]*=r*(1+C[j].usd*(R.fx[k]-1));yl[j]*=R.dm[k*n+j]/r}
+  cash*=1+S.cashRate;
+  let need,sold=0,cgt=0,og={},short=0;
+  if(strat==='A')need=E+pend-dNet-contrib;else{for(let j=0;j<n;j++){V[j]+=dn[j];B[j]+=dn[j]}need=E+pend-contrib}
+  const paidPend=pend;pend=0;
+  if(need<0){invest(-need);need=0}
+  if(need>0){const fc=Math.min(cash,need);cash-=fc;need-=fc}
+  if(need>0&&(strat==='B'||S.cover)){const r=doSell(need,fin);sold=r.sold;cgt=r.tax;og=r.og;need=Math.max(0,need-r.got)}
+  if(need>.5){short=need}
+  /* 해마다 공제 한도까지 이익 실현 후 재매수 (취득가 올리기) */
+  if(S.harvest){for(const o of owners){const left=Math.max(0,ded-Math.max(0,og[o]||0));if(left<=0)continue;let U=0;for(let j=0;j<n;j++){const gj=(V[j]-B[j])*(C[j].ov[o]||0);if(gj>0)U+=gj}if(U<=0)continue;const raise=Math.min(left,U);for(let j=0;j<n;j++){const gj=(V[j]-B[j])*(C[j].ov[o]||0);if(gj>0)B[j]+=raise*gj/U}}}
+  let extra=0;for(const o in fin)extra+=Math.max(0,fin[o]-cfg.finThreshold)*S.finExtra;pend=extra;
+  for(let j=0;j<n;j++){if(V[j]<0)V[j]=0;if(B[j]<0)B[j]=0}
+  const end=V.reduce((a,b)=>a+b,0)+cash;
+  spendT+=E/cpi;shortT+=short/cpi;covered+=(E-Math.min(E,short))/cpi;taxT+=cgt+paidPend;
+  if(short>0&&fail===null)fail=y;if(short>0&&y>=S.lastStart)failLast=true;
+  if(opt.quick&&failLast)return {failLast:true};
+  if(opt.ends)opt.ends[t]=end/cpi;
+  if(rows)rows.push({y,E,contrib,divNet:dNet,divGross:dGross,sold,cgt,extraTax:paidPend,short,end,real:end/cpi,fin,cash});
+ }
+ return {fail,failLast,spendT,shortT,taxT,divT,switchTax,coverPct:spendT>0?covered/spendT*100:100,rows};
+}
+function planPct(a,q){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y),i=(s.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo)}
+/* 몬테카를로 실행 */
+function planMonteCarlo(S,P,opt){
+ opt=opt||{};const R=planGenPaths(S,P,opt.seed,opt),Y=S.Y,out={};
+ for(const strat of ['A','B']){const ends=new Float64Array(P*Y),fails=[],res=[];
+  for(let p=0;p<P;p++){const e=new Float64Array(Y);const r=planCash(S,strat,R,p,{ends:e});ends.set(e,p*Y);res.push(r);if(r.fail!==null)fails.push(r.fail)}
+  const band=[];for(let t=0;t<Y;t++){const col=[];for(let p=0;p<P;p++)col.push(ends[p*Y+t]);band.push({y:S.y0+t,p10:planPct(col,.1),p25:planPct(col,.25),p50:planPct(col,.5),p75:planPct(col,.75),p90:planPct(col,.9)})}
+  const okBy=yr=>res.filter(r=>r.fail===null||r.fail>yr).length/P*100;
+  out[strat]={band,success:okBy(S.endYear),okBy,failYears:fails.sort((a,b)=>a-b),failLast:res.filter(r=>r.failLast).length/P*100,
+   tax:planPct(res.map(r=>r.taxT),.5),short:planPct(res.map(r=>r.shortT),.5),cover:planPct(res.map(r=>r.coverPct),.5),coverP10:planPct(res.map(r=>r.coverPct),.1),endP50:band.at(-1).p50,endP10:band.at(-1).p10,endP90:band.at(-1).p90};
+  /* 안전 지출: 마지막 구간 지출을 몇 배까지 늘려도 목표 확률로 유지되는지 (이분 탐색) */
+  if(S.lastStart&&opt.safe!==false){const Q=Math.min(P,400),tgt=(opt.target??90)/100,allow=Math.floor(Q*(1-tgt)+1e-9),last=S.phases.filter(f=>f.start===S.lastStart).reduce((a,f)=>a+f.amount,0);
+   const ok=m=>{let bad=0;for(let p=0;p<Q;p++){if(planCash(S,strat,R,p,{scale:m,quick:true}).failLast&&++bad>allow)return false}return true};
+   let lo=0,hi=1;if(!ok(0)){out[strat].safe=0}else{while(ok(hi)&&hi<64){lo=hi;hi*=2}for(let i=0;i<10;i++){const m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}out[strat].safe=last*lo}}
+ }
+ return out;
+}
+/* ---------- 화면 ---------- */
+let planMC=null,planMCTimer=null,planTblStrat=null;
+function planKey(S,pl){return JSON.stringify({c:S.C.map(c=>[c.name,+c.V0.toPrecision(3),+c.B0.toPrecision(3),c.g,c.yl,c.dg,c.vol,c.rho,c.taxRate.toFixed(3)]),w:[S.wA,S.wB],cash:+S.cash0.toPrecision(3),ph:S.phases,e:S.endYear,o:[S.infl,S.cashRate,S.fxChg,S.monthly,S.contribEnd,S.finExtra,S.divCut,S.harvest,S.cover,pl.paths,pl.target],t:S.cfg})}
+function renderPlanInputs(st,pl){
+ const f=document.getElementById('planForm');if(!f||f.contains(document.activeElement))return;
+ ['endYear','finExtra','divCut','target'].forEach(k=>f.elements[k].value=pl[k]);f.elements.paths.value=String(pl.paths);f.elements.cover.checked=!!pl.cover;f.elements.harvest.checked=!!pl.harvest;
+ document.getElementById('planPhases').innerHTML=pl.phases.map((p,i)=>`<tr data-i="${i}"><td><input data-f="name" value="${esc(p.name)}" style="min-width:210px"></td><td><input data-f="start" type="number" min="2000" max="2120" value="${esc(p.start)}" style="width:76px"></td><td><input data-f="end" type="number" min="0" max="2120" value="${p.end?esc(p.end):''}" placeholder="끝까지" style="width:76px"></td><td><input data-f="amount" type="number" step="1000000" value="${esc(p.amount)}" style="width:120px"><small>${compactWon(num(p.amount))}</small></td><td><input data-f="growth" type="number" step="0.1" value="${p.growth===''||p.growth==null?'':esc(p.growth)}" placeholder="물가" style="width:70px"></td><td><button type="button" class="ghost" data-del="${i}" title="구간 삭제">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">지출 구간을 추가해 주세요.</td></tr>';
+ const tot=Object.values(st.cats).reduce((a,c)=>a+Math.max(0,c.value),0);
+ document.getElementById('planCats').innerHTML=Object.values(st.cats).filter(x=>x.value>0).sort((a,b)=>b.value-a.value).map(x=>{const d=planRiskDefault(x.name),q=pl.cats[x.name]||{};return `<tr><td><b>${esc(x.name)}</b></td><td class="num">${tot>0?(x.value/tot*100).toFixed(1):0}%</td><td><input type="number" step="1" min="0" max="150" data-cat="${esc(x.name)}" data-f="vol" value="${q.vol??d.vol}" style="width:74px"></td><td><input type="number" step="0.05" min="-1" max="1" data-cat="${esc(x.name)}" data-f="rho" value="${q.rho??d.rho}" style="width:74px"></td><td><input type="number" step="1" min="0" max="100" data-cat="${esc(x.name)}" data-f="wA" value="${q.wA??''}" placeholder="현재" style="width:74px"></td><td><input type="number" step="1" min="0" max="100" data-cat="${esc(x.name)}" data-f="wB" value="${q.wB??''}" placeholder="현재" style="width:74px"></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">보유 종목을 등록하면 분류별 위험을 넣을 수 있어요.</td></tr>';
+}
+function readPlanForm(){
+ const f=document.getElementById('planForm'),n=k=>num(f.elements[k].value),cats={},phases=[];
+ f.querySelectorAll('#planPhases tr[data-i]').forEach(tr=>{const g=k=>tr.querySelector(`[data-f="${k}"]`).value;const gr=g('growth').trim();phases.push({name:g('name').trim()||'지출',start:Math.round(num(g('start'))),end:Math.round(num(g('end'))),amount:num(g('amount')),growth:gr===''?'':num(gr)})});
+ f.querySelectorAll('#planCats input[data-cat]').forEach(i=>{const c=cats[i.dataset.cat]||(cats[i.dataset.cat]={});if(i.value!=='')c[i.dataset.f]=num(i.value)});
+ const y0=new Date().getFullYear()+1;
+ return {endYear:Math.min(y0+70,Math.max(y0,Math.round(n('endYear'))||PLAN_DEFAULT.endYear)),finExtra:Math.max(0,n('finExtra')),divCut:Math.min(90,Math.max(0,n('divCut'))),paths:[1000,2000,5000].includes(n('paths'))?n('paths'):2000,target:Math.min(99,Math.max(50,n('target')||90)),cover:f.elements.cover.checked,harvest:f.elements.harvest.checked,table:planParams().table,cats,phases};
+}
+function planSave(){db.plan=readPlanForm();document.activeElement?.blur();planMC=null;save();showToast('지출 계획을 저장했어요')}
+function planAddPhase(){const pl=readPlanForm(),y=new Date().getFullYear()+1;pl.phases.push({name:'새 지출',start:y,end:0,amount:10000000,growth:''});db.plan=pl;save()}
+function planReset(){if(!confirm('지출 계획을 기본 예시로 되돌릴까요?'))return;db.plan=structuredClone(PLAN_DEFAULT);planMC=null;save()}
+function planSetTable(s){planTblStrat=s;renderPlan()}
+function drawFan(R,det,max,col,S){
+ const band=R.band,W=520,H=230,L=58,Rr=12,T=14,B=30,pw=W-L-Rr,ph=H-T-B,n=band.length;if(!n)return '';
+ const X=i=>L+(n>1?pw*i/(n-1):pw/2),Yv=v=>T+ph-Math.max(0,Math.min(v,max))/max*ph;let g='';
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-Rr}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
+ band.forEach((b,i)=>{if(n<=20||i%Math.ceil(n/10)===0||i===n-1)g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="10" fill="#68758a">${String(b.y).slice(2)}</text>`});
+ const area=(lo,hi,op)=>`<polygon fill="${col}" fill-opacity="${op}" points="${band.map((b,i)=>X(i)+','+Yv(b[hi])).join(' ')} ${band.map((b,i)=>X(i)+','+Yv(b[lo])).reverse().join(' ')}"/>`;
+ const ln=(arr,c,dash,wd)=>`<polyline fill="none" stroke="${c}" stroke-width="${wd||2.5}" ${dash?'stroke-dasharray="6 5"':''} points="${arr.map((v,i)=>X(i)+','+Yv(v)).join(' ')}"/>`;
+ let mk='';const li=band.findIndex(b=>S.lastStart&&b.y>=S.lastStart);if(li>0)mk=`<line x1="${X(li)}" y1="${T}" x2="${X(li)}" y2="${T+ph}" stroke="#f59e0b" stroke-dasharray="3 4"/><text x="${X(li)+4}" y="${T+10}" font-size="10" fill="#b45309">마지막 구간</text>`;
+ const tips=band.map((b,i)=>`<rect x="${X(i)-pw/n/2}" y="${T}" width="${pw/n}" height="${ph}" fill="transparent"><title>${b.y}년 말 (현재 가치)\n나쁜 경우 10%: ${fmt(b.p10)}\n중간: ${fmt(b.p50)}\n좋은 경우 10%: ${fmt(b.p90)}${det?'\n기본 가정: '+fmt(det[i]):''}</title></rect>`).join('');
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="확률 자산 전망">${g}${area('p10','p90',.13)}${area('p25','p75',.2)}${mk}${det?ln(det,'#7a8699',true,1.6):''}${ln(band.map(b=>b.p50),col)}${tips}</svg>`;
+}
+function planRunMC(force){
+ const sec=document.getElementById('sim');if(!sec||(!force&&sec.classList.contains('hidden')))return;
+ const st=simState(),sp=simParams(),pl=planParams(),S=planSetup(sp,pl,st);if(!S.C.length&&!(S.cash0>0))return;
+ const key=planKey(S,pl);if(planMC&&planMC.key===key)return;
+ const box=document.getElementById('planMcNote');if(box)box.textContent=`${pl.paths.toLocaleString('ko-KR')}가지 미래를 계산하는 중…`;
+ clearTimeout(planMCTimer);planMCTimer=setTimeout(()=>{const t0=performance.now();const res=planMonteCarlo(S,pl.paths,{target:pl.target});planMC={key,res,ms:performance.now()-t0,S};renderPlan()},30);
+}
+function renderPlan(){
+ const host=document.getElementById('planOut');if(!host)return;
+ const st=simState(),sp=simParams(),pl=planParams();renderPlanInputs(st,pl);
+ const S=planSetup(sp,pl,st);
+ if(!S.C.length&&!(S.cash0>0)){host.innerHTML='<div class="card section"><div class="empty">보유 자산을 등록하면 계산돼요.</div></div>';return}
+ const R0=planDetPath(S),det={A:planCash(S,'A',R0,0,{rows:true}),B:planCash(S,'B',R0,0,{rows:true})};
+ const key=planKey(S,pl),mc=planMC&&planMC.key===key?planMC.res:null;
+ const strat=planTblStrat||pl.table||'B',cfg=S.cfg,lastY=S.lastStart?S.lastStart-1:null;
+ const nm={A:'배당 사용',B:'매도 사용'},col={A:'#e07b39',B:'#315efb'};
+ const card=s=>{const d=det[s],m=mc&&mc[s],dl=d.rows.at(-1);
+  const pctTxt=v=>`${Math.round(v)}%`;
+  let head=m?`<strong>${pctTxt(m.success)}</strong><div class="sub">${S.endYear}년까지 지출을 다 채울 확률${s==='A'&&!S.cover?' (배당·현금만으로)':''}</div>`:`<strong>${d.fail?d.fail+'년 부족':'끝까지 유지'}</strong><div class="sub">기본 가정 기준 · 확률 계산 중</div>`;
+  let lines=[];
+  if(m){if(lastY&&lastY<S.endYear)lines.push(`<span>${lastY}년까지 유지</span><b>${pctTxt(m.okBy(lastY))}</b>`);
+   lines.push(`<span>${S.endYear}년 말 자산 (중간)</span><b>${compactWon(m.endP50)}</b>`,`<span>나쁜 경우 10%</span><b>${compactWon(m.endP10)}</b>`);
+   if(s==='A'&&!S.cover)lines.push(`<span>배당·현금으로 채운 비율 (중간)</span><b>${m.cover.toFixed(0)}%</b>`,`<span>못 채운 지출 합계 (중간)</span><b class="negative">${compactWon(m.short)}</b>`);
+   else if(m.failYears.length){lines.push(`<span>바닥나는 경우 이른 해</span><b class="negative">${planPct(m.failYears,.1).toFixed(0)}년 (10%) · ${planPct(m.failYears,.5).toFixed(0)}년 (중간)</b>`)}
+   lines.push(`<span>세금 합계 (중간, 현재 가치)</span><b>${compactWon(m.tax)}</b>`);
+   if(m.safe!==undefined)lines.push(`<span>마지막 구간 안전 지출 (${pl.target}%)</span><b>${m.safe>0?'연 '+compactWon(m.safe):'<span class="negative">앞 구간에서 부족</span>'}</b>`)}
+  lines.push(`<span>기본 가정 ${S.endYear}년 말 (현재 가치)</span><b>${compactWon(dl?dl.real:0)}</b>`);
+  if(d.switchTax>0)lines.push(`<span>처음 비중 맞출 때 세금</span><b class="negative">${compactWon(d.switchTax)}</b>`);
+  return `<div class="card"><div class="row"><h2 style="margin:0"><i class="legend-dot" style="background:${col[s]}"></i> ${nm[s]}</h2><small class="muted">${s==='A'?(S.cover?'배당 → 현금 → 부족분 매도':'배당 → 현금, 원금 유지'):'배당 재투자 → 현금 → 매도'}</small></div><div class="metric" style="margin-top:8px">${head}</div><div class="kv" style="margin-top:10px">${lines.join('')}</div></div>`};
+ let max=1;for(const s of ['A','B']){if(mc)mc[s].band.forEach(b=>max=Math.max(max,b.p90));det[s].rows.forEach(r=>max=Math.max(max,r.real))}max*=1.08;
+ const chart=s=>`<div class="card"><h3 style="font-size:14px;margin:0 0 6px">${nm[s]} · 연말 금융자산 (현재 가치)</h3>${mc?drawFan(mc[s],det[s].rows.map(r=>r.real),max,col[s],S):'<div class="empty">확률 계산 중…</div>'}</div>`;
+ const rowsT=det[strat].rows,finCell=v=>{v=num(v);return `<td class="num ${v>=cfg.finThreshold?'over':v>=cfg.hiThreshold?'warn':''}">${v>0?compactWon(v):'—'}</td>`};
+ const phaseNames=y=>S.phases.filter(f=>y>=f.start&&y<=f.end).length;
+ host.innerHTML=`<div class="grid section" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${card('A')}${card('B')}</div>
+<div class="grid section" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">${chart('A')}${chart('B')}</div>
+<div class="chart-legend" style="margin:-6px 0 14px"><span><i class="legend-dot" style="background:#9fb3ff"></i>진한 띠: 가운데 50% · 옅은 띠: 가운데 80%</span><span>실선: 중간값</span><span>회색 점선: 기본 가정 (변동 없음)</span></div>
+<p class="muted" id="planMcNote" style="font-size:12px;margin:0 0 14px">${mc?`${pl.paths.toLocaleString('ko-KR')}가지 미래로 계산했어요 (${Math.max(1,Math.round(planMC.ms)).toLocaleString('ko-KR')}ms). 두 방식은 같은 시장 흐름을 써서 차이가 방식 때문인지 바로 비교돼요.`:'확률 계산 중…'}</p>
+<div class="card section"><div class="row"><h2>연도별 현금흐름 (기본 가정)</h2><div class="row" style="gap:6px"><button type="button" class="${strat==='A'?'':'ghost'}" onclick="planSetTable('A')">배당 사용</button><button type="button" class="${strat==='B'?'':'ghost'}" onclick="planSetTable('B')">매도 사용</button></div></div>
+<div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">지출</th><th class="num">적립</th><th class="num">배당 (세후)</th><th class="num">매도</th><th class="num">세금</th><th class="num">못 채운 지출</th><th class="num">연말 금융자산</th><th class="num">현재 가치</th><th class="num">본인 금융소득</th><th class="num">배우자 금융소득</th></tr></thead><tbody>${rowsT.map(r=>`<tr><td>${r.y}${S.lastStart===r.y?'<small>마지막 구간</small>':''}</td><td class="num">${r.E?compactWon(r.E):'—'}</td><td class="num">${r.contrib?compactWon(r.contrib):'—'}</td><td class="num">${compactWon(r.divNet)}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt+r.extraTax>0?'negative':''}">${r.cgt+r.extraTax?compactWon(r.cgt+r.extraTax):'—'}</td><td class="num ${r.short?'negative':''}">${r.short?compactWon(r.short):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td><td class="num">${compactWon(r.real)}</td>${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')}</tbody></table></div>
+<p class="muted" style="font-size:12px">세금은 해외주식 양도세·국내상장 해외 ETF 매매차익 세금과, 금융소득이 종합과세 기준을 넘을 때 다음 해에 내는 추가 세금을 합친 값이에요. 노란색은 건보료 기준, 빨간색은 종합과세 기준을 넘는 해입니다.</p></div>`;
+ if(!mc)planRunMC(false);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#planPhases button[data-del]');if(!b)return;const pl=readPlanForm();pl.phases.splice(Number(b.dataset.del),1);db.plan=pl;save()});
+document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventListener('click',()=>setTimeout(()=>planRunMC(false),60)));
 
 function renderV4(){renderDivCheck();renderTax();renderSim()}
 
