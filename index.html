@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="format-detection" content="telephone=no">
 <title>봄밤가족 자산 현황</title>
 <style>
@@ -70,7 +70,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;border-radius:28px;padding:14px 22px;font-size:15px;box-shadow:0 8px 24px #315efb55}
 dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height:94vh;box-shadow:0 20px 60px #0005;color:var(--ink)}dialog.qd::backdrop{background:#101a3288}
 #quickForm{display:block;padding:20px}#quickForm h2{margin:0 0 12px;font-size:18px}
-#quickForm .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#quickForm .qgrid .wide{grid-column:1/-1}
+#quickForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#quickForm .qgrid>label{min-width:0}#quickForm .qgrid .wide{grid-column:1/-1}
 #qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
 .qsms{margin:0 0 12px}.qsms textarea{width:100%;box-sizing:border-box;border:1px dashed #b9c4d8;border-radius:10px;padding:10px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:52px;background:#fbfcfe;color:var(--ink)}
 .qsms .inl{margin-top:6px;justify-content:space-between;flex-wrap:wrap;gap:6px}.qsms .inl button{font-size:12px;padding:6px 10px}
@@ -86,7 +86,8 @@ dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height
 .simin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:800px){.simin{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .simin label.chk{flex-direction:row;align-items:center;gap:8px}.simin label.chk input{width:auto}
 td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
-@media(max-width:480px){#quickForm .qgrid{grid-template-columns:1fr 1fr}.fab{right:12px}}
+@media(max-width:480px){#quickForm .qgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fab{right:12px}}
+input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;padding-top:0;padding-bottom:0}input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0;line-height:44px}input[type=date]::-webkit-datetime-edit{padding:0}input[type=checkbox],input[type=radio]{height:auto}
 .tablewrap th:first-child,.tablewrap td:first-child{position:sticky;left:0;z-index:2;background:var(--card);box-shadow:1px 0 0 var(--line)}
 .tablewrap th:first-child{background:#fafbfe;z-index:3}.tablewrap tfoot td:first-child{background:#fafbfe}tr.totalrow td:first-child{background:#f3f6fc}td.subhead:first-child{background:#fafbfe}.clickable:hover td:first-child{background:#f6f8fe}
 @media(max-width:800px){.tabs{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}.tablewrap td:first-child{max-width:42vw;white-space:normal;min-width:110px}}
@@ -100,6 +101,7 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <form id="loginForm" method="post" action="javascript:void(0)" onsubmit="return false" autocomplete="on" style="display:grid;grid-template-columns:1fr;gap:12px"><label>이메일<input name="email" type="email" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">로그인</button></form><p id="loginError" style="color:#bd3343;font-size:12px"></p>
 </section>
 <main id="appMain" class="hidden">
+<div id="newVerBanner" class="notice banner hidden"><span><b>새 버전이 나왔어요.</b> 새로고침하면 바로 적용돼요.</span><button class="btn-sm" onclick="location.reload()">새로고침</button></div>
 <div id="upgradeBanner" class="notice banner hidden"><span><b>데이터 구조가 업그레이드되었습니다.</b> 기존에 입력한 숫자는 그대로 유지됩니다. 만약을 위해 업그레이드 이전 상태의 백업 파일을 받아 두세요.</span><span><button class="secondary btn-sm" onclick="downloadPreUpgrade()">업그레이드 전 백업 받기</button> <button class="ghost btn-sm" onclick="dismissUpgrade()">닫기</button></span></div>
 <div class="toolbar">
   <button class="ghost" onclick="exportData()">백업 내보내기</button>
@@ -246,7 +248,7 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <label>종목 선택<select name="symbol" id="dividendSymbol" required><option value="">등록된 종목을 선택하세요</option></select></label>
 <label>구분<select name="status"><option value="RECEIVED">실제 수령</option><option value="CONFIRMED">확정 (미수령)</option></select></label>
 <label>세후 배당금 (실수령)<input name="net" type="number" step="0.01" min="0" required></label>
-<label>세전 배당금 <span class="muted">비우면 계좌 세율로 자동</span><input name="gross" type="number" step="0.01" min="0"></label>
+<label><span>세전 배당금 <span class="muted">비우면 계좌 세율로 자동</span></span><input name="gross" type="number" step="0.01" min="0"></label>
 <label>원천징수세금 (자동 계산)<input name="taxView" readonly tabindex="-1" placeholder="세전 − 세후"></label>
 <label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
 <button class="wide">배당 실적 저장</button></form></div>
@@ -391,12 +393,12 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 </div>
 <label>날짜<input name="date" type="date" required></label>
 <label class="qt">수량<span class="inl"><input name="qty" type="number" step="any" min="0" inputmode="decimal"><button type="button" class="secondary" id="qAll">전량</button></span></label>
-<label class="qt">단가 <span id="qCur"></span><input name="price" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qt"><span>단가 <span id="qCur"></span></span><input name="price" type="number" step="any" min="0" inputmode="decimal"></label>
 <label class="qt">또는 총 금액<input name="amount" type="number" step="any" min="0" inputmode="decimal" placeholder="체결금액"></label>
 <label class="qt">수수료<input name="fee" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
 <label class="qt qfx">환율 (원/달러)<input name="fx" type="number" step="any" min="0" inputmode="decimal"></label>
 <label class="qd1">받은 금액 (세후)<input name="net" type="number" step="any" min="0" inputmode="decimal"></label>
-<label class="qd1">세전 금액 <span class="muted">비우면 자동</span><input name="gross" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qd1"><span>세전 금액 <span class="muted">비우면 자동</span></span><input name="gross" type="number" step="any" min="0" inputmode="decimal"></label>
 <label class="qd1">구분<select name="status"><option value="RECEIVED">받음</option><option value="CONFIRMED">확정 (아직 안 받음)</option></select></label>
 <label class="qd1 qfx">환율 (원/달러)<input name="dfx" type="number" step="any" min="0" inputmode="decimal"></label>
 </div>
@@ -1422,14 +1424,15 @@ function smsField(t,labels){for(const l of labels){const m=t.match(new RegExp('(
 // 금액이 하나뿐이라 세전=세후, 세금 0원(연금 계좌)으로 본다.
 function parseMiraeSms(t,now){
  if(!/미래에셋/.test(t))return null;
- const am=t.match(/([\d,]+(?:\.\d+)?)\s*원\s*(?:(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*)?(?:[가-힣]+\s*)?배당/);
+ let am=t.match(/([\d,]+(?:\.\d+)?)\s*원\s*(?:(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*)?(?:[가-힣]+\s*)?(?:배당|분배)/);
+ if(!am){const m2=t.match(/(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*([\d,]+(?:\.\d+)?)\s*원\s*(?:[가-힣]+\s*)?(?:배당|분배)/);if(m2){am=[m2[0],m2[4],m2[1],m2[2],m2[3]];am.index=m2.index}}
  if(!am)return null;const amt=smsNum(am[1]);if(!(amt>0))return null;
  const ac=t.match(/(?:^|[\n\/]|\s)(개인형\s*IRP|연금저축|DC|DB|IRP|ISA)?\s*계좌\s*(?:번호)?\s*[:：]?\s*(\d[\d*\-]*[\d*])/i);
  const mask=ac?ac[2]:'',label=ac&&ac[1]?ac[1].replace(/\s+/g,'').toUpperCase():'';
  let name='';
  if(ac&&ac.index+ac[0].length<=am.index)name=t.slice(ac.index+ac[0].length,am.index);
  else{const lines=t.split('\n'),i=lines.findIndex(l=>l.includes(am[0]));if(i>0)name=lines[i-1]}
- name=name.replace(/[\n\/]+/g,' ').replace(/\s+/g,' ').trim();
+ name=name.replace(/[\n\/]+/g,' ').replace(/\s+/g,' ').replace(/\s*20\d{2}\s*[.\-\/]\s*\d{1,2}\s*[.\-\/]\s*\d{1,2}\s*$/,'').trim();
  const ok=(y,mo,d)=>{if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return '';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1)return '';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
  let date=am[2]?ok(+am[2],+am[3],+am[4]):'';
  if(!date){const m=t.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);if(m)date=ok(+m[1],+m[2],+m[3])}
@@ -1437,8 +1440,8 @@ function parseMiraeSms(t,now){
 }
 // 문자 한 통을 읽어 배당 정보로 바꾼다. 배당 문자가 아니면 null. now는 'YYYY-MM-DD'(오늘).
 function parseDivSms(text,now){
- const t=String(text||'').replace(/\r/g,'').replace(/\u00a0/g,' ');
- if(!/배당/.test(t))return null;
+ const t=String(text||'').normalize('NFKC').replace(/[\u200b-\u200d\u2060\ufeff]/g,'').replace(/\r/g,'').replace(/\u00a0/g,' ');
+ if(!/배당|분배/.test(t))return null;
  const mi=parseMiraeSms(t,now);if(mi)return mi;
  const amtTxt=smsField(t,['배당\\s*입금','배당\\s*금액','배당금\\s*입금','배당금']);
  const usd=/USD|달러/i.test(amtTxt)||/해외\s*주식/.test(t);const currency=usd?'USD':'KRW';
@@ -1534,7 +1537,7 @@ function smsApply(){
  if(!sec)h+=`<br><span class="bad">'${esc(p.name||p.code)}' 종목을 앱에서 찾지 못했어요. 아래 '종목'에서 직접 골라 주세요.</span>`;
  else if(sec.unknown)h+=`<br><span class="warn">앱에 없는 종목이라 새로 기록돼요. 맞는지 봐 주세요.</span>`;
  else if(!sec.sure)h+=`<br><span class="warn">종목 이름이 정확히 같지 않아 비슷한 종목으로 골랐어요. 맞는지 봐 주세요.</span>`;
- h+=`<label>계좌${m?` <span class="muted">문자 계좌번호 ${m}</span>`:''}<select id="qSmsAcct">${smsAccountOptions(g.accountId)}</select></label><div id="qSmsLive"></div>`;
+ h+=`<label><span>계좌${m?` <span class="muted">문자 계좌번호 ${m}</span>`:''}</span><select id="qSmsAcct">${smsAccountOptions(g.accountId)}</select></label><div id="qSmsLive"></div>`;
  h+=`<label class="chk hidden" id="qSmsRememberBox"><input type="checkbox" id="qSmsRemember" checked> <span>이 계좌에 문자 계좌번호 ${m} 기억하기</span></label>`;
  if(p.pension)h+=`<div class="muted">미래에셋 퇴직연금 문자는 금액이 하나라 세금 0원(세전=세후)으로 넣었어요.</div>`;
  h+=p.dateFromSms?`<div class="muted">날짜는 문자에 적힌 ${smsMd(p.date)}로 넣었어요. 아래 날짜 칸에서 바꿀 수 있어요.</div>`:`<div class="warn">문자에 날짜가 없어 오늘(${smsMd(today())})로 넣었어요. 실제 입금일이 다르면 아래 날짜 칸에서 바꿔 주세요.</div>`;
@@ -2126,6 +2129,11 @@ document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventL
 
 function renderV4(){renderDivCheck();renderTax();renderSim()}
 
+/* ---------- 새 버전 알림: 열어 둔 화면이 옛 버전이면 새로고침 안내 ---------- */
+const APP_VERSION='2026-12-21c';
+async function checkNewVersion(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
+(function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
 bootCloud();
 </script>
 </body></html>
