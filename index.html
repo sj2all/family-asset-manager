@@ -330,7 +330,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <label>구분<select name="kind"><option value="ASSET">자산</option><option value="LIABILITY">부채</option></select></label>
 <label>소유자<select name="owner"><option>본인</option><option>배우자</option><option>공동</option></select></label>
 <label>종류<input name="type" list="otherTypeList" placeholder="부동산 / 예금·적금 / 주택담보대출 …" required></label>
-<label>이름<input name="name" placeholder="예: 광저우 아파트, 신한 적금" required></label>
+<label>이름<input name="name" placeholder="예: 우리집 아파트, 신한 적금" required></label>
 <label>통화<select name="currency"><option>KRW</option><option>USD</option></select></label>
 <label>금액<input name="amount" type="number" step="0.01" min="0" required></label>
 <label class="wide">메모<input name="note" placeholder="선택 (만기일, 금리 등)"></label>
@@ -1563,7 +1563,7 @@ function grossFromNet(net,accountId,market){const r=divTaxRate(accountId,market)
 function smsNorm(s){return String(s??'').replace(/\s+/g,'').toUpperCase()}
 function smsNum(s){const m=String(s??'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?Number(m[0]):NaN}
 function smsField(t,labels){for(const l of labels){const m=t.match(new RegExp('(?:▶|■|·|-|\\n|^)\\s*'+l+'\\s*[:：]\\s*([^\\n▶■]*)'));if(m&&m[1].trim())return m[1].trim()}return ''}
-// 미래에셋 퇴직연금(DC·IRP 등) 배당 입금 문자: '[미래에셋증권] … DC 계좌 123-45-****678 / 종목명 / 337,321원 2026.11.03 배당금입금 …'
+// 미래에셋 퇴직연금(DC·IRP 등) 배당 입금 문자: '[미래에셋증권] … DC 계좌 123-45-****678 / 종목명 / 12,345원 2026.11.03 배당금입금 …'
 // 금액이 하나뿐이라 세전=세후, 세금 0원(연금 계좌)으로 본다.
 function parseMiraeSms(t,now){
  if(!/미래에셋/.test(t))return null;
