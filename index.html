@@ -72,6 +72,9 @@ dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height
 #quickForm{display:block;padding:20px}#quickForm h2{margin:0 0 12px;font-size:18px}
 #quickForm .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#quickForm .qgrid .wide{grid-column:1/-1}
 #qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
+.qsms{margin:0 0 12px}.qsms textarea{width:100%;box-sizing:border-box;border:1px dashed #b9c4d8;border-radius:10px;padding:10px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:52px;background:#fbfcfe;color:var(--ink)}
+.qsms .inl{margin-top:6px;justify-content:space-between;flex-wrap:wrap;gap:6px}.qsms .inl button{font-size:12px;padding:6px 10px}
+.qsmsinfo{font-size:13px;background:#eef4ff;border-radius:10px;padding:10px 12px;margin-top:8px;line-height:1.6}.qsmsinfo label{margin-top:6px}.qsmsinfo .warn{color:#a4511b}.qsmsinfo .bad{color:#bd3343}.qsmsinfo label.chk{flex-direction:row;align-items:center;gap:8px;font-size:13px}.qsmsinfo label.chk input{width:auto}
 .qprev{font-size:13px;background:#f3f6fc;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.7}
 .qactions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .inl{display:flex;gap:6px;align-items:center}.inl input{flex:1}.inl button{padding:8px 10px;font-size:12px;white-space:nowrap}
@@ -134,7 +137,7 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <label>금융사<input name="institution" placeholder="키움증권" required></label>
 <label>계좌 종류<select name="type"><option>일반 위탁</option><option>ISA</option><option>연금저축</option><option>IRP</option><option>해외주식</option><option>기타</option></select></label>
 <label>계좌 별칭<input name="name" placeholder="키움 일반 1" required></label>
-<label>계좌번호 / 식별정보<input name="number" placeholder="끝 4자리 등"></label>
+<label>계좌번호 / 식별정보<input name="number" placeholder="배당 문자에 보이는 그대로 (예: 12**-**34)"></label>
 <label>배당세율 (%)<input name="divTaxPct" type="number" step="0.1" min="0" max="100" placeholder="비우면 미국 15 · 한국 15.4 (ISA·연금은 0)"></label>
 <button class="wide">계좌 등록</button></form></div>
 <div class="card section"><h2>기존 데이터 계좌 이동</h2>
@@ -372,6 +375,9 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <dialog id="editDlg"><form id="editForm"><h2 id="editTitle">수정</h2><div id="editNote" class="notice hidden" style="margin:0 0 12px"></div><div class="fields"></div><p id="editErr"></p><div class="actions"><button type="button" class="ghost" onclick="closeEditor()">취소</button><button type="submit">저장</button></div></form></dialog>
 <dialog id="quickDlg" class="qd"><form id="quickForm" onsubmit="return false">
 <h2>빠른 기록</h2>
+<div class="qsms"><textarea id="qSmsText" rows="2" placeholder="배당 문자를 여기에 붙여넣으면 배당 기록이 자동으로 채워져요 (선택)" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div class="inl"><span><button type="button" class="secondary" id="qSmsPaste">문자 붙여넣기</button> <button type="button" class="ghost" id="qSmsClear">지우기</button></span><span id="qSmsDemo"></span></div>
+<div id="qSmsInfo" class="qsmsinfo hidden"></div></div>
 <div class="seg" id="qKind"><button type="button" data-k="BUY">매수</button><button type="button" data-k="SELL">매도</button><button type="button" data-k="DIV">배당</button></div>
 <div class="qgrid">
 <label class="wide">종목<select name="pick" id="qPick"></select></label>
@@ -1408,6 +1414,129 @@ function divActual(){const acct={},sym={},symOwner={};db.dividends.forEach(d=>{i
 function divWonMap(){return divActual().acct}
 function grossFromNet(net,accountId,market){const r=divTaxRate(accountId,market);return r<1?net/(1-r):net}
 
+/* ---------- 배당 문자 붙여넣기 (키움 배당 문자 읽기) ---------- */
+function smsNorm(s){return String(s??'').replace(/\s+/g,'').toUpperCase()}
+function smsNum(s){const m=String(s??'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?Number(m[0]):NaN}
+function smsField(t,labels){for(const l of labels){const m=t.match(new RegExp('(?:▶|■|·|-|\\n|^)\\s*'+l+'\\s*[:：]\\s*([^\\n▶■]*)'));if(m&&m[1].trim())return m[1].trim()}return ''}
+// 문자 한 통을 읽어 배당 정보로 바꾼다. 배당 문자가 아니면 null. now는 'YYYY-MM-DD'(오늘).
+function parseDivSms(text,now){
+ const t=String(text||'').replace(/\r/g,'').replace(/\u00a0/g,' ');
+ if(!/배당/.test(t))return null;
+ const amtTxt=smsField(t,['배당\\s*입금','배당\\s*금액','배당금\\s*입금','배당금']);
+ const usd=/USD|달러/i.test(amtTxt)||/해외\s*주식/.test(t);const currency=usd?'USD':'KRW';
+ const pick=lbl=>{const m=amtTxt.match(new RegExp('([\\d,]+(?:\\.\\d+)?)\\s*(?:USD|KRW|원)?\\s*\\(\\s*'+lbl+'\\s*\\)','i'));return m?smsNum(m[1]):NaN};
+ let gross=pick('세전'),net=pick('세후');
+ const ftax=smsNum(smsField(t,['외국\\s*납부\\s*세액','원천\\s*징수\\s*세액','세액'])),fee=smsNum(smsField(t,['수수료']));
+ if(!Number.isFinite(gross)&&!Number.isFinite(net)){const v=smsNum(amtTxt);if(Number.isFinite(v))net=v}
+ if(!Number.isFinite(net)&&Number.isFinite(gross)&&Number.isFinite(ftax))net=Math.round((gross-ftax)*1e6)/1e6;
+ if(!Number.isFinite(gross)&&Number.isFinite(net)&&Number.isFinite(ftax))gross=Math.round((net+ftax)*1e6)/1e6;
+ if(!(net>0)&&!(gross>0))return null;
+ const code=(smsField(t,['종목\\s*코드'])||'').replace(/[^0-9A-Za-z.\-]/g,'').toUpperCase();
+ const name=smsField(t,['종목\\s*명']);const mask=smsField(t,['계좌\\s*번호','계좌']).replace(/\s+/g,'');
+ const qty=smsNum(smsField(t,['대상\\s*주식\\s*수량','주식\\s*수량','수량'])),dps=smsNum(smsField(t,['1\\s*주당\\s*배당\\s*금액','주당\\s*배당금']));
+ const td=now||today();let date='',m;
+ const ok=(y,mo,d)=>{if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return '';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1)return '';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+ if((m=t.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/)))date=ok(+m[1],+m[2],+m[3]);
+ if(!date&&((m=t.match(/\]\s*(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/))||(m=t.match(/(?:^|\s)(\d{1,2})\s*\/\s*(\d{1,2})\s*(?:일\s*)?배당/))||(m=t.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)))){
+  let y=Number(td.slice(0,4));date=ok(y,+m[1],+m[2]);if(date&&date>td)date=ok(y-1,+m[1],+m[2]);
+ }
+ const r6=v=>Math.round(v*1e6)/1e6;
+ if(!Number.isFinite(gross))gross=NaN;if(!Number.isFinite(net))net=NaN;
+ const tax=Number.isFinite(gross)&&Number.isFinite(net)?r6(gross-net):(Number.isFinite(ftax)?ftax:NaN);
+ return {currency,market:usd?'US':'KR',code,name,mask,gross,net,tax,fee:Number.isFinite(fee)?fee:0,qty:Number.isFinite(qty)?qty:0,dps:Number.isFinite(dps)?dps:0,date,dateFromSms:!!date};
+}
+// 문자의 종목을 앱의 종목과 맞춘다. 코드가 있으면 코드로, 없으면 종목명(띄어쓰기·대소문자 무시)으로.
+function smsPool(){const out=[],seen=new Set();const add=(o,acc,sym,name,market,currency,category)=>{sym=String(sym||'').toUpperCase();const k=acc+'|'+sym;if(!sym||seen.has(k))return;seen.add(k);out.push({accountId:acc,owner:o,symbol:sym,name:name||sym,market,currency,category})};
+ holdings().forEach(h=>add(h.owner,h.accountId,h.symbol,h.name,h.market,h.quoteCurrency||h.currency,h.category));
+ db.securities.forEach(s=>add(s.owner,s.accountId,s.symbol,s.name,s.market,s.currency,s.category));return out}
+function smsSecurity(p,pool){
+ pool=pool||smsPool();
+ const one=list=>{const syms=[...new Set(list.map(i=>i.symbol))];return syms.length?{...list.find(i=>i.symbol===syms[0]),sure:syms.length===1,others:syms.length-1}:null};
+ if(p.code){const hit=one(pool.filter(i=>i.symbol===p.code));if(hit)return hit;
+  if(!p.name||p.market==='US')return {symbol:p.code,name:p.name||p.code,market:p.market,currency:p.currency,category:'',unknown:true,sure:true}}
+ const n=smsNorm(p.name);if(!n)return null;
+ let hit=one(pool.filter(i=>smsNorm(i.name)===n));if(hit)return hit;
+ const part=pool.filter(i=>{const sn=smsNorm(i.name);return sn.length>=3&&(sn.includes(n)||n.includes(sn))});
+ if(part.length){part.sort((a,b)=>Math.abs(smsNorm(a.name).length-n.length)-Math.abs(smsNorm(b.name).length-n.length));hit=one(part);hit.sure=false;return hit}
+ return null;
+}
+// 계좌 추측: 문자 계좌번호 → 같은 번호가 여러 개면 보유 수량·종목 보유·과거 배당 금액으로 고른다.
+function smsGuessAccount(p,sym,pool){
+ pool=pool||smsPool();const mask=smsNorm(p.mask);
+ const hs=holdings(),qtyOf=id=>{const h=hs.find(x=>x.accountId===id&&x.symbol===sym);return h?h.qty:0};
+ const holds=id=>pool.some(i=>i.accountId===id&&i.symbol===sym);
+ const past=id=>db.dividends.filter(d=>d.accountId===id&&String(d.symbol||'').toUpperCase()===sym);
+ const amt=num(p.gross)||num(p.net);
+ const score=a=>{let s=0;const q=qtyOf(a.id),pd=past(a.id);if(p.qty>0&&q>0&&Math.abs(q-p.qty)<1e-6)s+=8;if(holds(a.id))s+=4;if(pd.length){s+=2;if(amt>0){const near=Math.min(...pd.map(d=>Math.abs(num(d.gross)-amt)/amt));s+=Math.max(0,1-near)}}if(/키움/.test(a.institution||''))s+=.1;return s};
+ let cands=mask?db.accounts.filter(a=>smsNorm(a.number)===mask):[],how='mask';
+ if(!cands.length){cands=sym?db.accounts.filter(a=>holds(a.id)):[];how=cands.length?'holds':'none'}
+ if(!cands.length)return {accountId:'',how,sure:false,cands:[]};
+ const ranked=cands.map(a=>({a,s:score(a),qtyHit:p.qty>0&&Math.abs(qtyOf(a.id)-p.qty)<1e-6})).sort((x,y)=>y.s-x.s);
+ const top=ranked[0];let sure=how==='mask'&&(ranked.length===1||(top.qtyHit&&!ranked[1].qtyHit));
+ return {accountId:top.a.id,how,sure,qtyHit:top.qtyHit,cands:ranked.map(r=>r.a.id)};
+}
+function smsDuplicates(accountId,sym,gross,net){
+ return db.dividends.filter(d=>d.accountId===accountId&&String(d.symbol||'').toUpperCase()===sym&&((gross>0&&Math.abs(num(d.gross)-gross)<=Math.max(0.01,gross*0.001))||(net>0&&Math.abs(num(d.gross)-num(d.tax)-net)<=Math.max(0.01,net*0.001))));
+}
+let qSms=null,qExtra=null,qSmsTimer=null;
+function smsReset(clearText){qSms=null;qExtra=null;const i=document.getElementById('qSmsInfo');if(i){i.classList.add('hidden');i.innerHTML=''}if(clearText){const t=document.getElementById('qSmsText');if(t)t.value=''}}
+function smsMd(d){return Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일'}
+function smsAccountOptions(sel){let h='<option value="">계좌를 골라 주세요</option>';['본인','배우자'].forEach(o=>{const g=db.accounts.filter(a=>a.owner===o);if(g.length)h+=`<optgroup label="${o}">${g.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)} · ${esc(a.institution||'')}${a.number?' · '+esc(a.number):''}</option>`).join('')}</optgroup>`});return h}
+function smsSelect(accountId){
+ // 기록 창의 '종목' 칸을 (계좌, 종목)에 맞춘다. 그 계좌에 없는 종목이면 임시 항목을 만든다.
+ const s=qSms&&qSms.sec;if(!s)return;
+ if(!accountId){qExtra=null;fillQuickPick('__none');return}
+ const acc=db.accounts.find(a=>a.id===accountId),key=accountId+'|'+s.symbol;
+ qExtra=null;if(!quickPickItems().some(i=>i.key===key))qExtra={key,owner:acc?acc.owner:'본인',accountId,symbol:s.symbol,name:s.name||s.symbol,market:s.market,currency:s.currency,quoteCurrency:s.currency,category:s.category||'미분류',h:null,sms:true};
+ fillQuickPick(key);
+}
+function smsApply(){
+ const ta=document.getElementById('qSmsText'),info=document.getElementById('qSmsInfo'),f=qf(),txt=ta.value.trim();
+ if(!txt){smsReset(false);updateQuick();return}
+ const p=parseDivSms(txt,today());
+ if(!p){qSms=null;qExtra=null;info.classList.remove('hidden');info.innerHTML='<span class="bad">배당 문자로 읽지 못했어요.</span> 배당금 입금 안내 문자 전체를 붙여넣어 주세요. 아래 칸에 직접 넣어도 돼요.';return}
+ const pool=smsPool(),sec=smsSecurity(p,pool),g=sec?smsGuessAccount(p,sec.symbol,pool):{accountId:'',how:'none',sure:false,cands:[]};
+ qSms={p,sec,g};
+ if(qKind!=='DIV')setQuickKind('DIV',sec&&g.accountId?g.accountId+'|'+sec.symbol:'__none');
+ if(sec)smsSelect(g.accountId);else fillQuickPick('__none');
+ f.date.value=p.date||today();f.status.value='RECEIVED';f.dfx.value='';
+ f.net.value=Number.isFinite(p.net)?p.net:'';f.gross.value=Number.isFinite(p.gross)?p.gross:'';
+ const cur=p.currency,m=p.mask?esc(p.mask):'';
+ let h=`<b>문자에서 읽은 내용</b><br>${esc(sec?sec.name:(p.name||p.code||'종목 미확인'))}${sec?' ('+esc(sec.symbol)+')':''} · 세전 ${Number.isFinite(p.gross)?px(p.gross,cur):'-'} · 세후 <b>${Number.isFinite(p.net)?px(p.net,cur):'-'}</b>${Number.isFinite(p.tax)&&p.tax>0?' · 세금 '+px(p.tax,cur):''}${p.qty?' · '+qtyFmt(p.qty)+'주':''}`;
+ if(!sec)h+=`<br><span class="bad">'${esc(p.name||p.code)}' 종목을 앱에서 찾지 못했어요. 아래 '종목'에서 직접 골라 주세요.</span>`;
+ else if(sec.unknown)h+=`<br><span class="warn">앱에 없는 종목이라 새로 기록돼요. 맞는지 봐 주세요.</span>`;
+ else if(!sec.sure)h+=`<br><span class="warn">종목 이름이 정확히 같지 않아 비슷한 종목으로 골랐어요. 맞는지 봐 주세요.</span>`;
+ h+=`<label>계좌${m?` <span class="muted">문자 계좌번호 ${m}</span>`:''}<select id="qSmsAcct">${smsAccountOptions(g.accountId)}</select></label><div id="qSmsLive"></div>`;
+ h+=`<label class="chk hidden" id="qSmsRememberBox"><input type="checkbox" id="qSmsRemember" checked> <span>이 계좌에 문자 계좌번호 ${m} 기억하기</span></label>`;
+ h+=p.dateFromSms?`<div class="muted">날짜는 문자에 적힌 ${smsMd(p.date)}로 넣었어요. 아래 날짜 칸에서 바꿀 수 있어요.</div>`:`<div class="warn">문자에 날짜가 없어 오늘(${smsMd(today())})로 넣었어요. 실제 입금일이 다르면 아래 날짜 칸에서 바꿔 주세요.</div>`;
+ info.innerHTML=h;info.classList.remove('hidden');
+ document.getElementById('qSmsAcct').addEventListener('change',e=>{smsSelect(e.target.value);smsLive();updateQuick()});
+ smsLive();updateQuick();
+ if(cur==='USD'&&f.date.value<today())ensureFx([f.date.value]).then(updateQuick);
+}
+function smsLive(){
+ const live=document.getElementById('qSmsLive');if(!live||!qSms)return;
+ const {p,sec,g}=qSms,c=quickCtx(),accId=c?c.accountId:'',sel=document.getElementById('qSmsAcct');
+ if(sel&&sel.value!==accId)sel.value=accId;
+ let h='';
+ if(!accId)h+='<div class="bad">계좌를 골라 주세요.</div>';
+ else if(accId===g.accountId){
+  if(g.how==='mask'&&g.sure)h+=g.cands.length>1?`<div class="muted">같은 계좌번호 계좌가 ${g.cands.length}개라 보유 수량(${qtyFmt(p.qty)}주)이 맞는 계좌로 골랐어요.</div>`:'<div class="muted">문자 계좌번호와 같은 계좌로 골랐어요.</div>';
+  else if(g.how==='mask')h+=`<div class="warn"><b>확인 필요</b> · 같은 계좌번호 계좌가 ${g.cands.length}개(${g.cands.map(id=>esc(accountName(id))).join(', ')})라 이 종목 기록이 있는 쪽으로 골랐어요.</div>`;
+  else if(g.how==='holds')h+=`<div class="warn"><b>확인 필요</b> · ${p.mask?'문자 계좌번호가 등록된 계좌가 없어':'문자에 계좌번호가 없어'} 이 종목이 있는 계좌로 골랐어요.</div>`;
+ }
+ const acc=db.accounts.find(a=>a.id===accId);
+ document.getElementById('qSmsRememberBox').classList.toggle('hidden',!(acc&&p.mask&&!String(acc.number||'').trim()));
+ if(acc&&acc.number&&p.mask&&smsNorm(acc.number)!==smsNorm(p.mask))h+=`<div class="warn">이 계좌에 저장된 번호(${esc(acc.number)})가 문자 계좌번호와 달라요.</div>`;
+ if(accId&&c){const dup=smsDuplicates(accId,c.symbol,num(qf().gross.value),num(qf().net.value));if(dup.length)h+=`<div class="warn"><b>중복일 수 있어요</b> · 같은 계좌·종목·금액 배당이 이미 있어요 (${dup.map(d=>esc(d.date)).join(', ')}). 같은 배당이면 저장하지 마세요.</div>`}
+ live.innerHTML=h;
+}
+function smsOnSave(c){
+ if(!qSms||qKind!=='DIV')return;const p=qSms.p,cb=document.getElementById('qSmsRemember'),box=document.getElementById('qSmsRememberBox');
+ const acc=db.accounts.find(a=>a.id===c.accountId);
+ if(acc&&p.mask&&cb&&cb.checked&&box&&!box.classList.contains('hidden')&&!String(acc.number||'').trim())acc.number=p.mask;
+}
+
 /* ---------- 빠른 기록 창 ---------- */
 let qKind='BUY',qCtx=null,qAmountTyped=false,qLookupTimer=null;
 const QLAST_KEY='fam_quick_last';
@@ -1417,17 +1546,17 @@ function qf(){return document.getElementById('quickForm')}
 function quickPickItems(){
  const hs=holdings().slice().sort((a,b)=>a.owner.localeCompare(b.owner,'ko')||b.wonValue-a.wonValue);
  const items=hs.map(h=>({key:h.accountId+'|'+h.symbol,owner:h.owner,accountId:h.accountId,symbol:h.symbol,name:h.name,market:h.market,currency:h.currency,quoteCurrency:h.quoteCurrency,category:h.category,h}));
- if(qKind==='DIV'){const seen=new Set(items.map(i=>i.key));db.securities.forEach(s=>{const k=s.accountId+'|'+String(s.symbol).toUpperCase();if(seen.has(k))return;seen.add(k);items.push({key:k,owner:s.owner,accountId:s.accountId,symbol:String(s.symbol).toUpperCase(),name:s.name||s.symbol,market:s.market,currency:s.currency,quoteCurrency:s.currency,category:s.category,h:null,sold:true})})}
+ if(qKind==='DIV'){const seen=new Set(items.map(i=>i.key));db.securities.forEach(s=>{const k=s.accountId+'|'+String(s.symbol).toUpperCase();if(seen.has(k))return;seen.add(k);items.push({key:k,owner:s.owner,accountId:s.accountId,symbol:String(s.symbol).toUpperCase(),name:s.name||s.symbol,market:s.market,currency:s.currency,quoteCurrency:s.currency,category:s.category,h:null,sold:true})});if(qExtra&&!seen.has(qExtra.key))items.push(qExtra)}
  return items;
 }
 function fillQuickPick(want){
  const sel=document.getElementById('qPick'),items=quickPickItems();
- const opt=i=>`<option value="${esc(i.key)}">${esc(i.name)} (${esc(i.symbol)}) · ${esc(accountName(i.accountId))}${i.sold?' · 매도함':''}</option>`;
- let html='';['본인','배우자'].forEach(o=>{const g=items.filter(i=>i.owner===o);if(g.length)html+=`<optgroup label="${o}">${g.map(opt).join('')}</optgroup>`});
+ const opt=i=>`<option value="${esc(i.key)}">${esc(i.name)} (${esc(i.symbol)}) · ${esc(accountName(i.accountId))}${i.sms?' · 문자에서':i.sold?' · 매도함':''}</option>`;
+ let html=want==='__none'?'<option value="">종목·계좌를 골라 주세요</option>':'';['본인','배우자'].forEach(o=>{const g=items.filter(i=>i.owner===o);if(g.length)html+=`<optgroup label="${o}">${g.map(opt).join('')}</optgroup>`});
  if(qKind==='BUY')html+='<option value="__new">+ 새 종목 매수</option>';
  sel.innerHTML=html||'<option value="">보유 종목이 없습니다</option>';
  const keys=[...sel.options].map(o=>o.value);
- if(want&&keys.includes(want))sel.value=want;else if(qKind==='BUY'&&!items.length)sel.value='__new';
+ if(want==='__none')sel.value='';else if(want&&keys.includes(want))sel.value=want;else if(qKind==='BUY'&&!items.length)sel.value='__new';
  onQuickPick();
 }
 function fillQuickAccounts(keep){
@@ -1436,7 +1565,7 @@ function fillQuickAccounts(keep){
  if(keep&&accs.some(a=>a.id===keep))f.accountId.value=keep;
 }
 function openQuick(kind,accountId,symbol,preset){
- const f=qf();f.reset();document.getElementById('qErr').textContent='';qAmountTyped=false;
+ const f=qf();f.reset();smsReset(true);document.getElementById('qErr').textContent='';qAmountTyped=false;
  const last=qLast();qKind=kind||last?.kind||'BUY';
  f.date.value=today();renderCategorySelects();
  f.owner.value=last?.owner||'본인';fillQuickAccounts(last?.accountId);
@@ -1465,16 +1594,19 @@ function onQuickPick(){
  if(qCtx&&!qCtx.isNew){
   const h=qCtx.h,cur=qCtx.currency;
   if(qKind!=='DIV'){if(h&&h.price>0)f.price.value=r2(h.price,cur==='KRW'?'KRW':'USD4');}
+  else if(qSms){/* 문자에서 읽은 금액 유지 */}
   else{const m=Number((f.date.value||today()).slice(5,7));let net=h?h.plan[m]:0;if(!(net>0)&&h){const paying=h.plan.filter(x=>x>0);net=paying.length?paying.reduce((a,b)=>a+b,0)/paying.length:0}f.net.value=net>0?r2(net,qCtx.quoteCurrency):'';f.gross.value=''}
  }
  f.querySelectorAll('.qfx').forEach(e=>e.classList.add('hidden'));
+ if(qSms)smsLive();
  updateQuick();
 }
 function updateQuick(){
  const f=qf(),box=document.getElementById('qPrev');qCtx=quickCtx();
- if(!qCtx){box.textContent='종목을 선택하세요.';return}
+ if(!qCtx){box.textContent='종목을 선택하세요.';if(qSms&&qKind==='DIV')smsLive();return}
  const cur=qKind==='DIV'?qCtx.quoteCurrency:qCtx.currency;document.getElementById('qCur').textContent=cur?`(${cur})`:'';
  if(qKind==='DIV'){
+  if(qSms)smsLive();
   const net=num(f.net.value),gross=num(f.gross.value)||grossFromNet(net,qCtx.accountId,qCtx.market),tax=gross-net,fx=cur==='USD'?(fxFor(f.date.value||today())||currentFx()):1;
   const rate=divTaxRate(qCtx.accountId,qCtx.market)*100;
   box.innerHTML=net>0?`세전 <b>${px(gross,cur)}</b> · 세금 ${px(tax,cur)} (${num(f.gross.value)?(gross>0?(tax/gross*100).toFixed(1):0)+'%':'계좌 세율 '+rate.toFixed(1)+'%'})${cur==='USD'?` · 원화 약 ${fmt(net*fx)}<br><small class="muted">${esc(fxLine(f.date.value))}</small>`:''}`:'받은 금액(세후)만 넣으면 세전·세금은 계좌 세율로 자동 계산돼요.';
@@ -1513,7 +1645,7 @@ function saveQuick(more){
  if(qKind==='DIV'){
   const net=num(f.net.value),gross=num(f.gross.value)||grossFromNet(net,c.accountId,c.market);
   const r=addDividend({date:f.date.value||today(),owner:c.owner,accountId:c.accountId,symbol:c.symbol,status:f.status.value,gross:r2(gross,c.quoteCurrency==='KRW'?'KRW':'USD'),net,currency:c.quoteCurrency,fx:num(f.dfx.value)});
-  if(typeof r==='string'){err.textContent=r;return}rec={coll:'dividends',id:r.id};label=`${c.name} 배당 ${px(net,c.quoteCurrency)} 기록`;
+  if(typeof r==='string'){err.textContent=r;return}smsOnSave(c);rec={coll:'dividends',id:r.id};label=`${c.name} 배당 ${px(net,c.quoteCurrency)} 기록`;
  }else{
   const t={date:f.date.value||today(),owner:c.owner,accountId:c.accountId,side:qKind,symbol:c.symbol,name:c.name,market:c.market,category:c.category,quantity:f.qty.value,price:f.price.value,currency:c.currency,fee:f.fee.value,fx:f.fx.value};
   const e=addTrade(t);if(e){err.textContent=e;return}rec={coll:'trades',id:t.id};label=`${c.name} ${qKind==='BUY'?'매수':'매도'} ${qtyFmt(t.quantity)}주 기록`;
@@ -1521,7 +1653,7 @@ function saveQuick(more){
  setQLast({kind:qKind,pick:c.isNew?c.accountId+'|'+c.symbol:document.getElementById('qPick').value,owner:c.owner,accountId:c.accountId});
  save();
  showToast(label,()=>{db[rec.coll]=db[rec.coll].filter(x=>x.id!==rec.id);save()});
- if(more){const keep=c.isNew?c.accountId+'|'+c.symbol:document.getElementById('qPick').value;['qty','price','amount','net','gross'].forEach(n=>f.elements[n].value='');f.fee.value=0;qAmountTyped=false;fillQuickPick(keep)}
+ if(more){const keep=c.isNew?c.accountId+'|'+c.symbol:document.getElementById('qPick').value;smsReset(true);['qty','price','amount','net','gross'].forEach(n=>f.elements[n].value='');f.fee.value=0;qAmountTyped=false;fillQuickPick(keep);f.date.value=today()}
  else closeQuick();
 }
 (function initQuick(){
@@ -1542,6 +1674,13 @@ function saveQuick(more){
  document.getElementById('qSave').addEventListener('click',()=>saveQuick(false));
  document.getElementById('qSaveMore').addEventListener('click',()=>saveQuick(true));
  document.getElementById('quickDlg').addEventListener('click',e=>{if(e.target.id==='quickDlg')closeQuick()});
+ const ta=document.getElementById('qSmsText');
+ ta.addEventListener('input',()=>{clearTimeout(qSmsTimer);qSmsTimer=setTimeout(smsApply,250)});
+ ta.addEventListener('paste',()=>{clearTimeout(qSmsTimer);qSmsTimer=setTimeout(smsApply,30)});
+ const pb=document.getElementById('qSmsPaste');
+ if(!(navigator.clipboard&&navigator.clipboard.readText))pb.classList.add('hidden');
+ else pb.addEventListener('click',async()=>{try{const v=await navigator.clipboard.readText();if(v){ta.value=v;smsApply()}}catch(e){ta.focus()}});
+ document.getElementById('qSmsClear').addEventListener('click',()=>{smsReset(true);if(qKind==='DIV')fillQuickPick('');updateQuick()});
 })();
 
 /* ---------- 받을 배당 체크 (지난달 · 이번 달 예상분 중 미기록) ---------- */
