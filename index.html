@@ -1414,14 +1414,32 @@ function divActual(){const acct={},sym={},symOwner={};db.dividends.forEach(d=>{i
 function divWonMap(){return divActual().acct}
 function grossFromNet(net,accountId,market){const r=divTaxRate(accountId,market);return r<1?net/(1-r):net}
 
-/* ---------- 배당 문자 붙여넣기 (키움 배당 문자 읽기) ---------- */
+/* ---------- 배당 문자 붙여넣기 (키움·미래에셋 배당 문자 읽기) ---------- */
 function smsNorm(s){return String(s??'').replace(/\s+/g,'').toUpperCase()}
 function smsNum(s){const m=String(s??'').replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);return m?Number(m[0]):NaN}
 function smsField(t,labels){for(const l of labels){const m=t.match(new RegExp('(?:▶|■|·|-|\\n|^)\\s*'+l+'\\s*[:：]\\s*([^\\n▶■]*)'));if(m&&m[1].trim())return m[1].trim()}return ''}
+// 미래에셋 퇴직연금(DC·IRP 등) 배당 입금 문자: '[미래에셋증권] … DC 계좌 123-45-****678 / 종목명 / 337,321원 2026.11.03 배당금입금 …'
+// 금액이 하나뿐이라 세전=세후, 세금 0원(연금 계좌)으로 본다.
+function parseMiraeSms(t,now){
+ if(!/미래에셋/.test(t))return null;
+ const am=t.match(/([\d,]+(?:\.\d+)?)\s*원\s*(?:(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})\s*)?(?:[가-힣]+\s*)?배당/);
+ if(!am)return null;const amt=smsNum(am[1]);if(!(amt>0))return null;
+ const ac=t.match(/(?:^|[\n\/]|\s)(개인형\s*IRP|연금저축|DC|DB|IRP|ISA)?\s*계좌\s*(?:번호)?\s*[:：]?\s*(\d[\d*\-]*[\d*])/i);
+ const mask=ac?ac[2]:'',label=ac&&ac[1]?ac[1].replace(/\s+/g,'').toUpperCase():'';
+ let name='';
+ if(ac&&ac.index+ac[0].length<=am.index)name=t.slice(ac.index+ac[0].length,am.index);
+ else{const lines=t.split('\n'),i=lines.findIndex(l=>l.includes(am[0]));if(i>0)name=lines[i-1]}
+ name=name.replace(/[\n\/]+/g,' ').replace(/\s+/g,' ').trim();
+ const ok=(y,mo,d)=>{if(!(mo>=1&&mo<=12&&d>=1&&d<=31))return '';const dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1)return '';return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')};
+ let date=am[2]?ok(+am[2],+am[3],+am[4]):'';
+ if(!date){const m=t.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})/);if(m)date=ok(+m[1],+m[2],+m[3])}
+ return {currency:'KRW',market:'KR',code:'',name,mask,gross:amt,net:amt,tax:0,fee:0,qty:0,dps:0,date,dateFromSms:!!date,broker:'미래에셋',acctLabel:label,pension:true};
+}
 // 문자 한 통을 읽어 배당 정보로 바꾼다. 배당 문자가 아니면 null. now는 'YYYY-MM-DD'(오늘).
 function parseDivSms(text,now){
  const t=String(text||'').replace(/\r/g,'').replace(/\u00a0/g,' ');
  if(!/배당/.test(t))return null;
+ const mi=parseMiraeSms(t,now);if(mi)return mi;
  const amtTxt=smsField(t,['배당\\s*입금','배당\\s*금액','배당금\\s*입금','배당금']);
  const usd=/USD|달러/i.test(amtTxt)||/해외\s*주식/.test(t);const currency=usd?'USD':'KRW';
  const pick=lbl=>{const m=amtTxt.match(new RegExp('([\\d,]+(?:\\.\\d+)?)\\s*(?:USD|KRW|원)?\\s*\\(\\s*'+lbl+'\\s*\\)','i'));return m?smsNum(m[1]):NaN};
@@ -1443,7 +1461,7 @@ function parseDivSms(text,now){
  const r6=v=>Math.round(v*1e6)/1e6;
  if(!Number.isFinite(gross))gross=NaN;if(!Number.isFinite(net))net=NaN;
  const tax=Number.isFinite(gross)&&Number.isFinite(net)?r6(gross-net):(Number.isFinite(ftax)?ftax:NaN);
- return {currency,market:usd?'US':'KR',code,name,mask,gross,net,tax,fee:Number.isFinite(fee)?fee:0,qty:Number.isFinite(qty)?qty:0,dps:Number.isFinite(dps)?dps:0,date,dateFromSms:!!date};
+ return {currency,market:usd?'US':'KR',code,name,mask,gross,net,tax,fee:Number.isFinite(fee)?fee:0,qty:Number.isFinite(qty)?qty:0,dps:Number.isFinite(dps)?dps:0,date,dateFromSms:!!date,broker:/키움/.test(t)?'키움':'',acctLabel:''};
 }
 // 문자의 종목을 앱의 종목과 맞춘다. 코드가 있으면 코드로, 없으면 종목명(띄어쓰기·대소문자 무시)으로.
 function smsPool(){const out=[],seen=new Set();const add=(o,acc,sym,name,market,currency,category)=>{sym=String(sym||'').toUpperCase();const k=acc+'|'+sym;if(!sym||seen.has(k))return;seen.add(k);out.push({accountId:acc,owner:o,symbol:sym,name:name||sym,market,currency,category})};
@@ -1460,19 +1478,29 @@ function smsSecurity(p,pool){
  if(part.length){part.sort((a,b)=>Math.abs(smsNorm(a.name).length-n.length)-Math.abs(smsNorm(b.name).length-n.length));hit=one(part);hit.sure=false;return hit}
  return null;
 }
+// 문자의 계좌 종류(DC·IRP·연금저축·ISA)가 계좌 유형·이름과 맞는지
+function smsTypeMatch(label,a){const s=String((a.type||'')+' '+(a.name||'')).toUpperCase();
+ if(!label)return true;if(label==='DC')return /DC/.test(s);if(label==='DB')return /DB/.test(s);if(/IRP/.test(label))return /IRP/.test(s);
+ if(label==='연금저축')return /연금저축/.test(s);if(label==='ISA')return /ISA/.test(s);return true}
+function smsBrokerMatch(broker,a){const i=String(a.institution||'');if(broker==='미래에셋')return /미래/.test(i);if(broker==='키움')return /키움/.test(i);return false}
 // 계좌 추측: 문자 계좌번호 → 같은 번호가 여러 개면 보유 수량·종목 보유·과거 배당 금액으로 고른다.
+// 번호가 등록된 계좌가 없으면: 같은 증권사·같은 계좌 종류(미래에셋 문자) → 종목이 있는 계좌.
 function smsGuessAccount(p,sym,pool){
  pool=pool||smsPool();const mask=smsNorm(p.mask);
  const hs=holdings(),qtyOf=id=>{const h=hs.find(x=>x.accountId===id&&x.symbol===sym);return h?h.qty:0};
  const holds=id=>pool.some(i=>i.accountId===id&&i.symbol===sym);
  const past=id=>db.dividends.filter(d=>d.accountId===id&&String(d.symbol||'').toUpperCase()===sym);
  const amt=num(p.gross)||num(p.net);
- const score=a=>{let s=0;const q=qtyOf(a.id),pd=past(a.id);if(p.qty>0&&q>0&&Math.abs(q-p.qty)<1e-6)s+=8;if(holds(a.id))s+=4;if(pd.length){s+=2;if(amt>0){const near=Math.min(...pd.map(d=>Math.abs(num(d.gross)-amt)/amt));s+=Math.max(0,1-near)}}if(/키움/.test(a.institution||''))s+=.1;return s};
+ const score=a=>{let s=0;const q=qtyOf(a.id),pd=past(a.id);if(p.qty>0&&q>0&&Math.abs(q-p.qty)<1e-6)s+=8;if(holds(a.id))s+=4;if(pd.length){s+=2;if(amt>0){const near=Math.min(...pd.map(d=>Math.abs(num(d.gross)-amt)/amt));s+=Math.max(0,1-near)}}if(smsBrokerMatch(p.broker||'키움',a))s+=.1;return s};
  let cands=mask?db.accounts.filter(a=>smsNorm(a.number)===mask):[],how='mask';
+ if(!cands.length&&p.broker==='미래에셋'){
+  const bt=db.accounts.filter(a=>smsBrokerMatch(p.broker,a)&&smsTypeMatch(p.acctLabel,a));
+  const bth=bt.filter(a=>holds(a.id));cands=bth.length?bth:bt;if(cands.length)how='type';
+ }
  if(!cands.length){cands=sym?db.accounts.filter(a=>holds(a.id)):[];how=cands.length?'holds':'none'}
  if(!cands.length)return {accountId:'',how,sure:false,cands:[]};
  const ranked=cands.map(a=>({a,s:score(a),qtyHit:p.qty>0&&Math.abs(qtyOf(a.id)-p.qty)<1e-6})).sort((x,y)=>y.s-x.s);
- const top=ranked[0];let sure=how==='mask'&&(ranked.length===1||(top.qtyHit&&!ranked[1].qtyHit));
+ const top=ranked[0];let sure=(how==='mask'&&(ranked.length===1||(top.qtyHit&&!ranked[1].qtyHit)))||(how==='type'&&ranked.length===1);
  return {accountId:top.a.id,how,sure,qtyHit:top.qtyHit,cands:ranked.map(r=>r.a.id)};
 }
 function smsDuplicates(accountId,sym,gross,net){
@@ -1508,6 +1536,7 @@ function smsApply(){
  else if(!sec.sure)h+=`<br><span class="warn">종목 이름이 정확히 같지 않아 비슷한 종목으로 골랐어요. 맞는지 봐 주세요.</span>`;
  h+=`<label>계좌${m?` <span class="muted">문자 계좌번호 ${m}</span>`:''}<select id="qSmsAcct">${smsAccountOptions(g.accountId)}</select></label><div id="qSmsLive"></div>`;
  h+=`<label class="chk hidden" id="qSmsRememberBox"><input type="checkbox" id="qSmsRemember" checked> <span>이 계좌에 문자 계좌번호 ${m} 기억하기</span></label>`;
+ if(p.pension)h+=`<div class="muted">미래에셋 퇴직연금 문자는 금액이 하나라 세금 0원(세전=세후)으로 넣었어요.</div>`;
  h+=p.dateFromSms?`<div class="muted">날짜는 문자에 적힌 ${smsMd(p.date)}로 넣었어요. 아래 날짜 칸에서 바꿀 수 있어요.</div>`:`<div class="warn">문자에 날짜가 없어 오늘(${smsMd(today())})로 넣었어요. 실제 입금일이 다르면 아래 날짜 칸에서 바꿔 주세요.</div>`;
  info.innerHTML=h;info.classList.remove('hidden');
  document.getElementById('qSmsAcct').addEventListener('change',e=>{smsSelect(e.target.value);smsLive();updateQuick()});
@@ -1523,6 +1552,7 @@ function smsLive(){
  else if(accId===g.accountId){
   if(g.how==='mask'&&g.sure)h+=g.cands.length>1?`<div class="muted">같은 계좌번호 계좌가 ${g.cands.length}개라 보유 수량(${qtyFmt(p.qty)}주)이 맞는 계좌로 골랐어요.</div>`:'<div class="muted">문자 계좌번호와 같은 계좌로 골랐어요.</div>';
   else if(g.how==='mask')h+=`<div class="warn"><b>확인 필요</b> · 같은 계좌번호 계좌가 ${g.cands.length}개(${g.cands.map(id=>esc(accountName(id))).join(', ')})라 이 종목 기록이 있는 쪽으로 골랐어요.</div>`;
+  else if(g.how==='type'){const lb=(p.acctLabel?p.acctLabel+' ':'')+'계좌';const why=p.mask?'문자 계좌번호가 등록된 계좌가 없어':'문자에 계좌번호가 없어';h+=g.sure?`<div class="muted">${why} 미래에셋 ${esc(lb)}로 골랐어요.</div>`:`<div class="warn"><b>확인 필요</b> · ${why} 미래에셋 ${esc(lb)} 후보가 ${g.cands.length}개(${g.cands.map(id=>esc(accountName(id))).join(', ')})라 이 종목이 있는 쪽으로 골랐어요.</div>`}
   else if(g.how==='holds')h+=`<div class="warn"><b>확인 필요</b> · ${p.mask?'문자 계좌번호가 등록된 계좌가 없어':'문자에 계좌번호가 없어'} 이 종목이 있는 계좌로 골랐어요.</div>`;
  }
  const acc=db.accounts.find(a=>a.id===accId);
