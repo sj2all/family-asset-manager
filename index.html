@@ -39,6 +39,7 @@ footer{color:var(--muted);font-size:11px;padding:25px 0 45px}
 body.krcolor .positive{color:#d94b58}body.krcolor .negative{color:#2f6fed}
 table.compact th,table.compact td{padding:9px 6px}table.compact{font-size:12.5px}
 td small,.metric .sub2{display:block;color:var(--muted);font-size:11px;font-weight:400;margin-top:2px}
+th small{display:block;color:var(--muted);font-size:10px;font-weight:400;margin-top:1px}
 .btn-sm{padding:6px 10px;font-size:12px;border-radius:7px}
 td.num b{font-weight:650}tfoot td{background:#fafbfe;border-top:2px solid var(--line)}
 .filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0}.filters label{flex-direction:row;align-items:center;gap:7px}.filters select{width:auto}
@@ -124,7 +125,7 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <div class="card section"><div class="row"><h2>소유자별 자산 합계</h2><span class="muted" style="font-size:12px">+ 이익 / − 손실 · 원화 환산</span></div><div class="tablewrap" id="ownerSummary"></div></div>
 <div class="card section"><div class="row"><h2>월별 실제 배당금</h2><span class="muted" style="font-size:12px">최근 6개월</span></div><div id="monthlyBars" class="barlist"></div></div>
 <div class="card section"><div class="row"><h2>투자 유형별 보유 현황</h2><div class="seg"><button id="catBtnCategory" onclick="setCatView('category')">분류별</button><button id="catBtnSymbol" onclick="setCatView('symbol')">종목별</button></div></div><div id="categorySummary" class="piebox"></div><div class="chart-note">부부 합산 · 주식 평가금액 기준입니다. 분류는 종목 '수정'에서 바꿀 수 있습니다.</div></div>
-<div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함</th><th class="num">전일대비</th><th class="num">연 예상배당</th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
+<div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함<small>실제 받은 배당</small></th><th class="num">전일대비</th><th class="num">연 예상배당<small>참고용</small></th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
 </section>
 <section id="accounts" class="hidden">
 <div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 대시보드에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
@@ -175,10 +176,10 @@ td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
 <div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
 <div class="notice">시세는 로그인할 때와 10분마다 자동으로 갱신됩니다. 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div>
 <div id="quoteNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></div>
-<div class="filters" style="margin-top:4px"><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label>
+<div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label>
 <label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
-<span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준</span></div>
-<div class="tablewrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률</th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
+<span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준 · 배당 포함 수익률 = (평가손익 + 실제 받은 세후 배당) ÷ 매입금액, 예상 배당은 넣지 않음</span></div>
+<div class="tablewrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
 <div class="card section" style="margin-top:22px"><h2>보유자산 직접 등록 · 매수 거래 불필요</h2><p class="muted" style="font-size:12px">이미 보유 중인 주식·ETF를 현재 잔고로 등록합니다. 과거 매수 거래를 만들지 않으며, 등록 즉시 보유자산과 대시보드에 반영됩니다. 이후 매수·매도는 아래 잔고에 이어서 계산됩니다. 같은 계좌·종목에 과거 거래 내역이 이미 있다면 중복 합산될 수 있으니 기준일과 기존 거래를 먼저 확인하세요.</p>
 <form id="openingForm">
 <label>기준일<input name="date" type="date" required></label>
@@ -596,7 +597,7 @@ function otherTotals(){let assets=0,debts=0;(db.otherAssets||[]).forEach(o=>{con
 function realizedSummary(){const r=replay().realized,y=String(new Date().getFullYear());let all=0,year=0;db.trades.forEach(t=>{const x=r[t.id];if(!x)return;const w=won(x.pnl,x.cur);all+=w;if((t.date||'').startsWith(y))year+=w});return {all,year}}
 
 /* ---------- 보유 종목 화면 ---------- */
-let hOwner='ALL',hSort='value';
+let hOwner='ALL',hSort='value',hView=(()=>{try{return localStorage.getItem('fam_hview')==='symbol'?'symbol':'account'}catch(e){return 'account'}})();
 function sortHoldings(rows){
  if(hSort==='name')return rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
  const by={value:h=>-h.wonValue,ret:h=>-(h.retPct??-1e9),retAsc:h=>(h.retPct??1e9),pnl:h=>-h.wonProfit,day:h=>-(h.dayPct??-1e9),dayAsc:h=>(h.dayPct??1e9)};
@@ -609,10 +610,18 @@ function priceCell(h){
  else sub='시세 없음 · 매입가 기준';
  return `${px(h.price,h.quoteCurrency)}<small>${sub}</small>`;
 }
+// 같은 종목을 소유자·계좌와 무관하게 하나로 합친다. 배당은 그 종목으로 실제 받은 배당 전체(소유자 필터가 있으면 그 소유자분).
+function groupBySymbol(hs,da,owner){
+ const g={};hs.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,mixedCur:false,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,prevWonValue:0,share:0,price:h.price,quoteCurrency:h.quoteCurrency,source:h.source,quoteTime:h.quoteTime,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set(),items:[]});
+  if(x.currency!==h.currency)x.mixedCur=true;x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.prevWonValue+=h.prevWonValue;x.share+=h.share||0;x.owners.add(h.owner);x.items.push(h)});
+ return Object.values(g).map(x=>{x.avg=x.qty>0&&!x.mixedCur?x.cost/x.qty:null;x.retPct=x.wonCost>0?x.wonProfit/x.wonCost*100:null;x.localRetPct=(x.avg>0&&x.quoteCurrency===x.currency)?(x.price/x.avg-1)*100:null;
+  x.divWon=owner&&owner!=='ALL'?(da.symOwner[owner+'|'+x.symbol]||0):(da.sym[x.symbol]||0);x.totRet=x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null;x.yieldPct=x.wonValue>0?x.wonAnnual/x.wonValue*100:0;return x});
+}
 function renderHoldings(){
- const all=holdings(),totalVal=all.reduce((a,h)=>a+h.wonValue,0),dm=divWonMap();all.forEach(h=>{h.share=totalVal?h.wonValue/totalVal*100:0;h.divWon=dm[h.accountId+'|'+h.symbol]||0;h.totRet=h.wonCost>0?(h.wonProfit+h.divWon)/h.wonCost*100:null});
- const rows=sortHoldings(all.filter(h=>hOwner==='ALL'||h.owner===hOwner));
- const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
+ const all=holdings(),totalVal=all.reduce((a,h)=>a+h.wonValue,0),da=divActual(),dm=da.acct;all.forEach(h=>{h.share=totalVal?h.wonValue/totalVal*100:0;h.divWon=dm[h.accountId+'|'+h.symbol]||0;h.totRet=h.wonCost>0?(h.wonProfit+h.divWon)/h.wonCost*100:null});
+ const filtered=all.filter(h=>hOwner==='ALL'||h.owner===hOwner);
+ if(hView==='symbol'){renderHoldingsBySymbol(filtered,da);renderDashSummary(all,da);renderQuoteNotice();return}
+ const rows=sortHoldings(filtered);
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
 <td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
 <td class="num">${qtyFmt(h.qty)}</td><td class="num">${px(h.avg,h.currency)}</td><td class="num">${priceCell(h)}</td>
@@ -625,10 +634,33 @@ function renderHoldings(){
 <td class="num">${h.yieldPct>0?h.yieldPct.toFixed(2)+'%':'—'}<small>${h.wonAnnual>0?fmt(h.wonAnnual)+'/년':''}</small></td>
 <td class="num">${h.share.toFixed(1)}%</td>
 <td><button class="btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="openQuick('BUY',this.dataset.a,this.dataset.s)">기록</button> <button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
- const pnl=sum.val-sum.cost,dayPrev=sum.prev;
- document.getElementById('holdingsFoot').innerHTML=rows.length?`<tr><td colspan="6"><b>합계 (${rows.length}종목)</b></td><td class="num"><b>${fmt(sum.cost)}</b></td><td class="num"><b>${fmt(sum.val)}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b></td><td class="num ${cls(pnl)}"><b>${pct(sum.cost?pnl/sum.cost*100:NaN)}</b></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>배당 ${fmt(sum.div)}</small></td><td class="num ${cls(sum.day)}"><b>${dayPrev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
- renderDashSummary(all);
- // 시세 안내
+ document.getElementById('holdingsFoot').innerHTML=holdingsFootHTML(rows,rows.length,'종목');
+ renderDashSummary(all,da);
+ renderQuoteNotice();
+}
+function holdingsFootHTML(rows,count,label){
+ const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
+ const pnl=sum.val-sum.cost;
+ return rows.length?`<tr><td colspan="6"><b>합계 (${count}${label})</b></td><td class="num"><b>${fmt(sum.cost)}</b></td><td class="num"><b>${fmt(sum.val)}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b></td><td class="num ${cls(pnl)}"><b>${pct(sum.cost?pnl/sum.cost*100:NaN)}</b></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
+}
+function renderHoldingsBySymbol(hs,da){
+ const rows=sortHoldings(groupBySymbol(hs,da,hOwner));
+ document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(x=>{const one=x.items.length===1?x.items[0]:null,accs=x.items.map(h=>esc(h.owner)+' '+esc(accountName(h.accountId))).join(', ');
+  return `<tr${one?` class="clickable" data-a="${esc(one.accountId)}" data-s="${esc(one.symbol)}"`:''}>
+<td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
+<td class="num">${qtyFmt(x.qty)}</td><td class="num">${x.avg!==null?px(x.avg,x.currency):'—'}</td><td class="num">${priceCell(x)}</td>
+<td class="num ${cls(x.dayChange)}">${x.prev?`${sgnPx(x.dayChange,x.quoteCurrency)}<small>${pct(x.dayPct)}</small>`:'—'}</td>
+<td class="num">${fmt(x.wonCost)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td>
+<td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td>
+<td class="num ${cls(x.retPct)}"><b>${pct(x.retPct)}</b>${x.currency!=='KRW'&&x.localRetPct!==null?`<small>주가 ${pct(x.localRetPct)}</small>`:''}</td>
+<td class="num ${cls(x.totRet)}"><b>${pct(x.totRet)}</b><small>${x.divWon>0?'받은 배당 '+fmt(x.divWon):'받은 배당 없음'}</small></td>
+<td class="num ${cls(x.dayWon)}">${x.prev?sgn(x.dayWon):'—'}</td>
+<td class="num">${x.yieldPct>0?x.yieldPct.toFixed(2)+'%':'—'}<small>${x.wonAnnual>0?fmt(x.wonAnnual)+'/년':''}</small></td>
+<td class="num">${x.share.toFixed(1)}%</td>
+<td><small class="muted" style="white-space:normal;min-width:120px;display:block">${accs}</small></td></tr>`}).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
+ document.getElementById('holdingsFoot').innerHTML=holdingsFootHTML(rows,rows.length,'종목');
+}
+function renderQuoteNotice(){
  const held=heldItems(),miss=held.filter(i=>!(db.quotes[i.symbol]&&num(db.quotes[i.symbol].price)>0)),box=document.getElementById('quoteNotice');
  if(box){
   const errs=Object.entries(quoteState.errors||{});
@@ -644,7 +676,8 @@ function renderHoldings(){
 function renderExtras(){
  const hs=holdings(),cost=hs.reduce((a,h)=>a+h.wonCost,0),val=hs.reduce((a,h)=>a+h.wonValue,0),pnl=val-cost;
  setT('costBasis',fmt(cost));
- setT('totalPnl',sgn(pnl),cls(pnl));setT('totalPnlSub','수익률 '+pct(cost?pnl/cost*100:NaN)+' · 환차손익 포함','sub '+cls(pnl));
+ const dsym=divActual().sym,divHeld=[...new Set(hs.map(h=>h.symbol))].reduce((a,k)=>a+(dsym[k]||0),0);
+ setT('totalPnl',sgn(pnl),cls(pnl));setT('totalPnlSub','수익률 '+pct(cost?pnl/cost*100:NaN)+' · 받은 배당 포함 '+pct(cost?(pnl+divHeld)/cost*100:NaN),'sub '+cls(pnl));
  const dr=hs.filter(h=>h.prev),day=dr.reduce((a,h)=>a+h.dayWon,0),pv=dr.reduce((a,h)=>a+h.prevWonValue,0);
  setT('dayPnl',dr.length?sgn(day):'—',dr.length?cls(day):'');setT('dayPnlSub',dr.length?pct(pv?day/pv*100:NaN)+` · ${dr.length}/${hs.length}종목 기준`:'시세 연동 후 표시됩니다','sub '+(dr.length?cls(day):''));
  const o=otherTotals(),nw=val+allCash()+o.assets-o.debts;
@@ -787,6 +820,7 @@ function renameAccountType(t){
 
 /* ---------- 폼 핸들러 ---------- */
 document.getElementById('hOwner').onchange=e=>{hOwner=e.target.value;renderHoldings()};
+document.getElementById('hView').value=hView;document.getElementById('hView').onchange=e=>{hView=e.target.value==='symbol'?'symbol':'account';try{localStorage.setItem('fam_hview',hView)}catch(_){}renderHoldings()};
 document.getElementById('hSort').onchange=e=>{hSort=e.target.value;renderHoldings()};
 document.getElementById('otherForm').onsubmit=e=>{e.preventDefault();const v=formObj(e.target);db.otherAssets.push({id:uid(),kind:v.kind,owner:v.owner,type:v.type.trim(),name:v.name.trim(),currency:v.currency,amount:num(v.amount),note:(v.note||'').trim(),updated:today()});save();e.target.reset();syncOtherTypes()};
 document.querySelector('#otherForm [name=kind]').addEventListener('change',syncOtherTypes);syncOtherTypes();
@@ -1162,8 +1196,9 @@ function renderOwnerSummary(hs){
  const accs=db.accounts.map(a=>[a,ownerStats(hs.filter(h=>h.accountId===a.id),cashOf(c=>c.accountId===a.id))]).filter(([,s])=>s.total!==0||s.cost>0);
  el.innerHTML=`<table><thead><tr><th>구분</th><th class="num">총자산 (주식+현금)</th><th class="num">주식 평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">오늘 변동</th></tr></thead><tbody>${owners.map(([o,s])=>row(esc(o),s)).join('')}${row('부부 전체',all,'totalrow')}<tr><td colspan="6" class="subhead">계좌별</td></tr>${accs.map(([a,s])=>row(esc(a.name),s,'',esc(a.owner)+' · '+esc(a.institution))).join('')}</tbody></table>`;
 }
-function renderDashSummary(all){
- const g={};all.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,divWon:0,price:h.price,quoteCurrency:h.quoteCurrency,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set()});x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.divWon+=h.divWon||0;x.owners.add(h.owner)});
+function renderDashSummary(all,da){
+ da=da||divActual();const g={};all.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,divWon:0,price:h.price,quoteCurrency:h.quoteCurrency,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set()});x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.owners.add(h.owner)});
+ Object.values(g).forEach(x=>{x.divWon=da.sym[x.symbol]||0});
  const rows=Object.values(g).sort((a,b)=>b.wonValue-a.wonValue);
  document.getElementById('dashHoldings').innerHTML=rows.length?rows.map(x=>{const avg=x.qty>0?x.cost/x.qty:0,ret=x.wonCost>0?x.wonProfit/x.wonCost*100:null;
   return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('·')}</small></td><td>${esc(x.category)}</td><td>${esc(x.market)}</td><td class="num">${qtyFmt(x.qty)}</td><td class="num">${px(avg,x.currency)}</td><td class="num">${px(x.price,x.quoteCurrency)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td><td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td><td class="num ${cls(ret)}"><b>${pct(ret)}</b></td><td class="num ${cls(x.wonProfit+x.divWon)}"><b>${pct(x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null)}</b>${x.divWon>0?`<small>배당 ${fmt(x.divWon)}</small>`:""}</td><td class="num ${cls(x.dayChange)}">${x.prev?pct(x.dayPct):'—'}</td><td class="num">${fmt(x.wonAnnual)}</td></tr>`}).join(''):'<tr><td colspan="12" class="empty">아직 등록된 보유 종목이 없습니다.</td></tr>';
@@ -1333,7 +1368,9 @@ function fxLine(date){
  if(fxHistSupported===false)return `${lbl} 환율은 시세 함수를 새 버전으로 다시 배포하면 자동으로 채워져요. 그 전까지는 현재 환율로 계산해요.`;
  return `${lbl} 환율을 불러오는 중이에요.`;
 }
-function divWonMap(){const m={};db.dividends.forEach(d=>{if(d.status!=='RECEIVED')return;const k=d.accountId+'|'+String(d.symbol||'').toUpperCase(),fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):currentFx()):1;m[k]=(m[k]||0)+(num(d.gross)-num(d.tax))*fx});return m}
+// 실제 받은 배당(상태 '실제 수령')만 원화 세후로 합산. 예상·확정 배당은 넣지 않는다.
+function divActual(){const acct={},sym={},symOwner={};db.dividends.forEach(d=>{if(d.status!=='RECEIVED')return;const s0=String(d.symbol||'').toUpperCase();if(!s0)return;const fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):currentFx()):rate(d.currency),v=(num(d.gross)-num(d.tax))*fx;const ka=d.accountId+'|'+s0,ko=d.owner+'|'+s0;acct[ka]=(acct[ka]||0)+v;sym[s0]=(sym[s0]||0)+v;symOwner[ko]=(symOwner[ko]||0)+v});return {acct,sym,symOwner}}
+function divWonMap(){return divActual().acct}
 function grossFromNet(net,accountId,market){const r=divTaxRate(accountId,market);return r<1?net/(1-r):net}
 
 /* ---------- 빠른 기록 창 ---------- */
