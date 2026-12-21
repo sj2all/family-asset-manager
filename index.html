@@ -163,7 +163,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </section>
 <section id="holdings" class="hidden">
 <div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
-<div class="notice">시세는 로그인할 때와 10분마다 자동으로 갱신됩니다. 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div>
+<div class="notice">시세는 로그인할 때 받고, 화면을 보고 있는 동안 장이 열린 시간(한국 평일 09:00~15:30, 미국 정규장)에는 1분마다, 미국 장 전·장 후에는 2분마다, 그 밖에는 10분마다 자동으로 갱신됩니다. 한국 종목은 네이버 증권 시세라 거의 실시간이고, 미국 종목은 장 전·장 후 가격도 가격 아래에 함께 보여 줍니다(평가금액은 정규장 가격 기준). 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div>
 <div id="quoteNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></div>
 <div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label>
 <label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
@@ -379,7 +379,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <label>새 비밀번호 확인<input name="np2" type="password" autocomplete="new-password" minlength="10" required></label>
 <button class="wide">비밀번호 변경</button><p id="pwMsg" class="muted wide" style="font-size:13px;margin:0"></p></form>
 <p class="muted" style="font-size:12px;line-height:1.6">변경하면 안전을 위해 자동으로 로그아웃되며, 새 비밀번호로 다시 로그인하면 됩니다. 비밀번호를 잊어버린 경우에는 Supabase 대시보드 → Authentication → Users에서 해당 사용자의 비밀번호를 재설정하세요.</p></div>
-<div class="notice"><b>시세 유의사항</b><br>Supabase Edge Function(quotes)이 Yahoo Finance 공개 시세를 대신 조회합니다. 공식 거래소 실시간 시세가 아니며 지연·제한·오류가 발생할 수 있습니다. 한국 종목은 약 15~20분 지연될 수 있습니다. 투자 판단 전 증권사 화면에서 가격을 확인하세요.</div>
+<div class="notice"><b>시세 유의사항</b><br>Supabase Edge Function(quotes)이 한국 종목은 네이버 증권, 미국 종목과 환율은 Yahoo Finance의 공개 시세를 대신 조회합니다. 공식 거래소 실시간 시세가 아니며 지연·제한·오류가 발생할 수 있습니다. 네이버 조회가 안 되면 한국 종목은 자동으로 Yahoo 시세(약 15~20분 지연)로 받고, 가격 아래에 '지연 시세'로 표시합니다. 투자 판단 전 증권사 화면에서 가격을 확인하세요.</div>
 </section>
 <button class="fab no-offline" id="fabQuick" onclick="openQuick()">+ 기록</button>
 <footer>봄밤가족 자산 현황 · Supabase 클라우드 개인용 · 모든 금액은 별도 표시가 없는 한 원화 환산 기준입니다.</footer>
@@ -462,7 +462,9 @@ function ensureAccounts(){normalizeDb();['본인','배우자'].forEach(owner=>{i
 let supabaseClient=null, currentUser=null, saveTimer=null, cloudReady=false;
 let serverVer=null,userDirty=false,editSeq=0,cloudSaving=false,saveAgain=false;
 function load(){if(OFFLINE)return {...structuredClone(blank),...structuredClone(OFFLINE.data||{})};try{return {...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(blank)}}
-function save(kind){if(kind!=='quotes'){userDirty=true;editSeq++}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudReady&&currentUser){clearTimeout(saveTimer);saveTimer=setTimeout(persistCloud,450)}}
+// 시세만 바뀐 저장은 클라우드에 10분에 한 번만 올린다(장중 1분 새로고침 때 다른 기기와 충돌을 줄이려고). 기기 안(localStorage)에는 매번 저장.
+let lastCloudAt=0,forceCloud=false;
+function save(kind){if(kind!=='quotes'){userDirty=true;editSeq++}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudReady&&currentUser){if(kind==='quotes'&&!userDirty&&!forceCloud&&Date.now()-lastCloudAt<10*60*1000)return;forceCloud=false;clearTimeout(saveTimer);saveTimer=setTimeout(persistCloud,450)}}
 async function persistCloud(){if(!cloudReady||!currentUser)return;if(!allowEmptySave&&loadedCount>0&&recordCount(db)===0){alert('저장할 데이터가 비어 있어 클라우드 저장을 중단했습니다. 기존 데이터를 보호하기 위한 조치입니다. 새로고침 후 다시 확인하세요.');return}
  if(cloudSaving){saveAgain=true;return}cloudSaving=true;const seq=editSeq;
  try{
@@ -473,7 +475,7 @@ async function persistCloud(){if(!cloudReady||!currentUser)return;if(!allowEmpty
   const {data,error}=res;
   if(error&&!(error.code==='23505'&&!serverVer)){document.getElementById('authStatus').textContent='저장 오류';console.error(error);alert('클라우드 저장에 실패했습니다. 인터넷 연결을 확인하고 JSON 백업을 보관하세요.');return}
   if(error||!data||!data.length){saveAgain=false;await handleConflict();return}
-  serverVer=data[0].updated_at;if(seq===editSeq)userDirty=false;loadedCount=recordCount(db);allowEmptySave=false;document.getElementById('authStatus').textContent='클라우드 저장 완료 · '+new Date().toLocaleTimeString('ko-KR');
+  serverVer=data[0].updated_at;lastCloudAt=Date.now();if(seq===editSeq)userDirty=false;loadedCount=recordCount(db);allowEmptySave=false;document.getElementById('authStatus').textContent='클라우드 저장 완료 · '+new Date().toLocaleTimeString('ko-KR');
  }finally{cloudSaving=false;if(saveAgain){saveAgain=false;persistCloud()}}
 }
 async function bootCloud(){
@@ -667,7 +669,7 @@ function holdings(){
   const cur=hasQuote?(q.currency||h.currency):h.currency;
   const value=h.qty*price,annualDps=num(sec.annualDps),planGross=secPlan(effDiv(h.symbol,sec).s,h.qty,price),taxRate=divTaxRate(h.accountId,sec.market||h.market),plan=planGross.map(v=>v*(1-taxRate)),annual=plan.reduce((a,b)=>a+b,0),annualGross=planGross.reduce((a,b)=>a+b,0);
   const wonValue=won(value,cur),wonCost=won(h.cost,h.currency),wonProfit=wonValue-wonCost;
-  return {...h,name:sec.name||h.name,market:sec.market||h.market,category:sec.category||'미분류',price,source,hasQuote,quoteCurrency:cur,quoteTime:hasQuote?(q.time||q.fetchedAt):null,
+  return {...h,name:sec.name||h.name,market:sec.market||h.market,category:sec.category||'미분류',price,source,hasQuote,quoteCurrency:cur,quoteTime:hasQuote?(q.time||q.fetchedAt):null,quoteExt:hasQuote?(q.ext||null):null,quoteSrc:hasQuote?(q.source||null):null,
    avg,value,profit:value-h.cost,annualDps,annual,plan,planGross,annualGross,taxRate,
    prev,dayChange:prev?price-prev:null,dayPct:prev?(price/prev-1)*100:null,dayWon:prev?won(h.qty*(price-prev),cur):0,prevWonValue:prev?won(h.qty*prev,cur):0,
    wonValue,wonCost,wonProfit,retPct:wonCost>0?wonProfit/wonCost*100:null,
@@ -687,16 +689,24 @@ function sortHoldings(rows){
  const by={value:h=>-h.wonValue,ret:h=>-(h.retPct??-1e9),retAsc:h=>(h.retPct??1e9),pnl:h=>-h.wonProfit,day:h=>-(h.dayPct??-1e9),dayAsc:h=>(h.dayPct??1e9)};
  const f=by[hSort]||by.value;return rows.sort((a,b)=>f(a)-f(b));
 }
+// 장 전·장 후(한국은 넥스트레이드 시간외) 가격: 정규장 가격보다 새로울 때만 한 줄 더 보여 준다. 평가금액은 정규장 가격 기준.
+function extLine(h){
+ const e=h.quoteExt;if(!e||!(num(e.price)>0))return '';
+ const et=new Date(e.time).getTime(),qt=h.quoteTime?new Date(h.quoteTime).getTime():0;
+ if(!Number.isFinite(et)||!(et>qt)||Date.now()-et>20*3600*1000)return '';
+ const p=h.price>0?(num(e.price)/h.price-1)*100:null;
+ return `<small class="ext-px">${e.session==='pre'?'장 전':'장 후'} ${px(num(e.price),h.quoteCurrency)}${p!==null?` <span class="${cls(p)}">${pct(p)}</span>`:''} · ${new Date(et).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</small>`;
+}
 function priceCell(h){
  let sub;
- if(h.source==='quote')sub=h.quoteTime?'기준 '+new Date(h.quoteTime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'시세';
+ if(h.source==='quote')sub=(h.quoteTime?'기준 '+new Date(h.quoteTime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'시세')+(h.market==='KR'&&h.quoteSrc==='yahoo'?' · 지연 시세':'');
  else if(h.source==='manual')sub='수동 입력가';
  else sub='시세 없음 · 매입가 기준';
- return `${px(h.price,h.quoteCurrency)}<small>${sub}</small>`;
+ return `${px(h.price,h.quoteCurrency)}<small>${sub}</small>${h.source==='quote'?extLine(h):''}`;
 }
 // 같은 종목을 소유자·계좌와 무관하게 하나로 합친다. 배당은 그 종목으로 실제 받은 배당 전체(소유자 필터가 있으면 그 소유자분).
 function groupBySymbol(hs,da,owner){
- const g={};hs.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,mixedCur:false,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,prevWonValue:0,share:0,price:h.price,quoteCurrency:h.quoteCurrency,source:h.source,quoteTime:h.quoteTime,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set(),items:[]});
+ const g={};hs.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,mixedCur:false,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,prevWonValue:0,share:0,price:h.price,quoteCurrency:h.quoteCurrency,source:h.source,quoteTime:h.quoteTime,quoteExt:h.quoteExt,quoteSrc:h.quoteSrc,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set(),items:[]});
   if(x.currency!==h.currency)x.mixedCur=true;x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.prevWonValue+=h.prevWonValue;x.share+=h.share||0;x.owners.add(h.owner);x.items.push(h)});
  return Object.values(g).map(x=>{x.avg=x.qty>0&&!x.mixedCur?x.cost/x.qty:null;x.retPct=x.wonCost>0?x.wonProfit/x.wonCost*100:null;x.localRetPct=(x.avg>0&&x.quoteCurrency===x.currency)?(x.price/x.avg-1)*100:null;
   x.divWon=owner&&owner!=='ALL'?(da.symOwner[owner+'|'+x.symbol]||0):(da.sym[x.symbol]||0);x.totRet=x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null;x.yieldPct=x.wonValue>0?x.wonAnnual/x.wonValue*100:0;return x});
@@ -752,6 +762,7 @@ function renderQuoteNotice(){
   if(quoteState.fatal)msg=`<b>시세 조회 실패</b><br>${esc(quoteState.fatal)}`;
   else if(errs.length)msg=`<b>일부 종목은 시세를 가져오지 못했습니다.</b> ${errs.map(([s,m])=>`${esc(s)} (${esc(m)})`).join(', ')}<br>한국 종목은 6자리 코드(예: 005930)로 입력하고 시장을 '한국'으로 지정하세요. 그래도 안 되면 '수정'에서 수동 현재가를 입력할 수 있습니다.`;
   else if(miss.length&&!quoteState.ok)msg=`아직 시세를 조회하지 않았습니다. 우측 상단의 '시세 새로고침'을 눌러보세요.`;
+  if(!msg&&quoteState.naver&&quoteState.naver!=='ok'){const late=held.filter(i=>i.market==='KR'&&db.quotes[i.symbol]&&db.quotes[i.symbol].source==='yahoo').map(i=>i.symbol);if(late.length)msg=`한국 종목 ${late.map(esc).join(', ')}은 네이버 시세를 받지 못해 Yahoo 시세(약 15~20분 지연)로 표시 중이에요. 다음 새로고침 때 다시 네이버로 받아요.`}
   box.innerHTML=msg;box.classList.toggle('hidden',!msg);
  }
 }
@@ -797,32 +808,61 @@ function syncSettingsForms(){
 }
 
 /* ---------- 시세 조회 (Supabase Edge Function: quotes) ---------- */
-let quoting=false,quoteState={ok:0,total:0,errors:{},fatal:'',at:null};
+let quoting=false,quoteState={ok:0,total:0,errors:{},fatal:'',at:null,naver:null},lastQuoteAt=0,lastFullQuoteAt=0;
 function heldItems(){const m=new Map();holdings().forEach(h=>{if(!m.has(h.symbol))m.set(h.symbol,{symbol:h.symbol,market:h.market==='KR'?'KR':'US'})});return [...m.values()]}
 function quoteErrMsg(e){const st=e?.context?.status;if(st===404)return "시세 함수(quotes)가 아직 배포되지 않았습니다. README의 '2) 시세 함수 배포'를 진행하세요.";if(st===401)return '로그인 세션이 만료되었습니다. 로그아웃 후 다시 로그인하세요.';if(e?.name==='FunctionsFetchError')return '시세 함수에 연결하지 못했습니다. 네트워크 상태와 함수 배포 여부를 확인하세요.';return String(e?.message||e)}
-async function refreshQuotes(){
- const st=document.getElementById('quoteStatus');
+function cleanExt(e){if(!e||typeof e!=='object'||!(num(e.price)>0)||!(e.session==='pre'||e.session==='post'))return undefined;const t=Date.parse(e.time);return Number.isFinite(t)?{price:num(e.price),time:new Date(t).toISOString(),session:e.session}:undefined}
+// opts.markets: ['KR'] / ['US'] 처럼 지금 장이 열린 시장 종목만 받는 빠른 새로고침. 없으면 전체(배당 이력 포함).
+async function refreshQuotes(opts){
+ const st=document.getElementById('quoteStatus'),only=opts&&Array.isArray(opts.markets)?opts.markets:null;
  if(quoting)return;
  if(OFFLINE){showToast('오프라인 보기에서는 시세를 새로 받지 않아요');return}
  if(!supabaseClient||!currentUser){st.textContent='로그인 후 시세를 조회할 수 있습니다';return}
- const items=heldItems(),stale=Date.now()-7*864e5,divs=items.map(i=>i.symbol).filter(x=>{const a=db.divAuto[x];return !a||!a.fetchedAt||new Date(a.fetchedAt).getTime()<stale});quoting=true;st.textContent='시세 조회 중…';
+ const items=heldItems().filter(i=>!only||only.includes(i.market)),stale=Date.now()-7*864e5,divs=only?[]:items.map(i=>i.symbol).filter(x=>{const a=db.divAuto[x];return !a||!a.fetchedAt||new Date(a.fetchedAt).getTime()<stale});
+ if(only&&!items.length)return;
+ const clock=marketClock();quoting=true;if(!only)st.textContent='시세 조회 중…';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:items,fx:true,divs}});
+  const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:items,fx:true,divs,ext:true,extUS:!clock.usReg}});
   if(error)throw error;
   if(!data||typeof data!=='object'||typeof data.quotes!=='object')throw new Error('시세 함수 응답 형식이 올바르지 않습니다.');
   const now=new Date().toISOString();let ok=0;
-  items.forEach(it=>{const q=data.quotes[it.symbol];if(q&&Number.isFinite(Number(q.price))&&Number(q.price)>0){db.quotes[it.symbol]={price:Number(q.price),prevClose:Number.isFinite(Number(q.prevClose))?Number(q.prevClose):null,currency:q.currency||undefined,name:q.name||undefined,time:q.time||now,resolved:q.resolved,fetchedAt:now};ok++}});
+  items.forEach(it=>{const q=data.quotes[it.symbol];if(q&&Number.isFinite(Number(q.price))&&Number(q.price)>0){db.quotes[it.symbol]={price:Number(q.price),prevClose:Number.isFinite(Number(q.prevClose))?Number(q.prevClose):null,currency:q.currency||undefined,name:q.name||undefined,time:q.time||now,resolved:q.resolved,source:q.source==='naver'||q.source==='yahoo'?q.source:undefined,ext:cleanExt(q.ext),fetchedAt:now};ok++}});
   if(data.dividends&&typeof data.dividends==='object')Object.entries(data.dividends).forEach(([k,d])=>{
    if(!/^[A-Z0-9.\-=^]{1,15}$/.test(k)||!d||!Array.isArray(d.events))return;
    db.divAuto[k]={fetchedAt:now,currency:typeof d.currency==='string'?d.currency.slice(0,5):null,events:d.events.map(e=>({t:Number(e.t),amount:Number(e.amount)})).filter(e=>Number.isFinite(e.t)&&e.t>0&&e.amount>0).slice(-60)}});
   if(data.fx&&num(data.fx.USDKRW)>0)db.fxAuto={rate:num(data.fx.USDKRW),time:data.fx.time||now,fetchedAt:now};
-  db.updated=now;quoteState={ok,total:items.length,errors:data.errors||{},fatal:'',at:now};if(ok>0)autoSnapshot();await backfillFx();
-  st.textContent=`시세 ${ok}/${items.length} · USD/KRW ${currentFx().toLocaleString('ko-KR',{maximumFractionDigits:1})}${db.fxMode==='manual'?'(수동)':''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
+  const keepErr=only?Object.fromEntries(Object.entries(quoteState.errors||{}).filter(([k])=>!items.some(i=>i.symbol===k))):{};
+  const naverNote=data.meta&&typeof data.meta.naver==='string'?data.meta.naver.slice(0,120):null;
+  db.updated=now;quoteState={ok:only?Math.max(ok,quoteState.ok):ok,total:only?quoteState.total:items.length,errors:{...keepErr,...(data.errors||{})},fatal:'',at:now,naver:items.some(i=>i.market==='KR')?naverNote:quoteState.naver};lastQuoteAt=Date.now();if(!only)lastFullQuoteAt=lastQuoteAt;if(ok>0)autoSnapshot();if(!only)await backfillFx();
+  const plan=quotePlan();
+  st.textContent=`시세 ${ok}/${items.length}${only?'('+only.map(m=>m==='KR'?'한국':'미국').join('·')+')':''} · USD/KRW ${currentFx().toLocaleString('ko-KR',{maximumFractionDigits:1})}${db.fxMode==='manual'?'(수동)':''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} · ${plan.every<QUOTE_SLOW?`장중 ${plan.every/60000}분마다`:'10분마다'}`;
  }catch(e){
-  console.error(e);quoteState={ok:0,total:items.length,errors:{},fatal:quoteErrMsg(e),at:null};st.textContent='시세 조회 실패 · 직전 값 표시 중';
+  console.error(e);lastQuoteAt=Date.now();if(!only)lastFullQuoteAt=lastQuoteAt;quoteState={ok:0,total:items.length,errors:{},fatal:quoteErrMsg(e),at:null,naver:null};st.textContent='시세 조회 실패 · 직전 값 표시 중';
  }finally{quoting=false;save('quotes')}
 }
-setInterval(()=>{if(!document.hidden&&cloudReady&&currentUser)refreshQuotes()},10*60*1000);
+/* 자동 새로고침: 화면을 보고 있을 때만. 장이 열린 시장(한국 09:00~15:30, 미국 정규장)이 있으면 1분, 미국 장 전·장 후만이면 2분, 그 밖에는 10분.
+   빠른 새로고침은 열린 시장 종목만 받고, 10분마다 한 번은 전체를 받는다. 입력 중이거나 창이 열려 있으면 미룬다. */
+const QUOTE_SLOW=10*60*1000;
+function marketClock(now=new Date()){
+ const part=tz=>{const f=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now),g=t=>(f.find(x=>x.type===t)||{}).value;return {wk:!['Sat','Sun'].includes(g('weekday')),m:(Number(g('hour'))%24)*60+Number(g('minute'))}};
+ const kr=part('Asia/Seoul'),us=part('America/New_York');
+ return {kr:kr.wk&&kr.m>=540&&kr.m<935,usReg:us.wk&&us.m>=570&&us.m<965,usExt:us.wk&&((us.m>=240&&us.m<570)||(us.m>=965&&us.m<1205))};
+}
+function quotePlan(now){
+ const c=marketClock(now),held=heldItems(),hasKR=held.some(i=>i.market==='KR'),hasUS=held.some(i=>i.market==='US'),fast=[];let every=QUOTE_SLOW;
+ if(hasKR&&c.kr){fast.push('KR');every=60000}
+ if(hasUS&&c.usReg){fast.push('US');every=60000}else if(hasUS&&c.usExt){fast.push('US');every=Math.min(every,120000)}
+ return {every,fast};
+}
+function quoteTick(){
+ if(document.hidden||!cloudReady||!currentUser||quoting||(typeof OFFLINE!=='undefined'&&OFFLINE))return;
+ if(document.querySelector('dialog[open]'))return;
+ const ae=document.activeElement;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+ const t=Date.now(),p=quotePlan();if(t-lastQuoteAt<p.every-5000)return;
+ const full=!p.fast.length||t-lastFullQuoteAt>=QUOTE_SLOW-5000;
+ refreshQuotes(full?undefined:{markets:p.fast});
+}
+setInterval(quoteTick,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)quoteTick()});
 
 /* ---------- 수정 창 ---------- */
 function closeEditor(){document.getElementById('editDlg').close()}
@@ -1936,7 +1976,7 @@ function autoSnapshot(){
  if(db.autoSnap===false)return;const d=today();
  if(db.snapshots.some(s=>s.date===d))return;
  const ym=d.slice(0,7);db.snapshots=db.snapshots.filter(s=>!(s.auto&&String(s.date).slice(0,7)===ym));
- db.snapshots.push({id:uid(),date:d,...portfolioNow(),netFlow:0,note:'자동',auto:true});
+ db.snapshots.push({id:uid(),date:d,...portfolioNow(),netFlow:0,note:'자동',auto:true});forceCloud=true;
 }
 
 /* ---------- 세금 ---------- */
@@ -2417,7 +2457,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-22a';
+const APP_VERSION='2026-12-22b';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
