@@ -66,6 +66,26 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#fff6e5;color:#8a5a00}
 @media(max-width:560px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.dvyield{grid-template-columns:1fr}}
 th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:#3366ff}th.sorted{color:#3366ff}.sortmark{font-size:10px}.sorthint{font-size:12px;margin:6px 0 4px}.sorthint button{margin-left:8px}
+.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;border-radius:28px;padding:14px 22px;font-size:15px;box-shadow:0 8px 24px #315efb55}
+dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height:94vh;box-shadow:0 20px 60px #0005;color:var(--ink)}dialog.qd::backdrop{background:#101a3288}
+#quickForm{display:block;padding:20px}#quickForm h2{margin:0 0 12px;font-size:18px}
+#quickForm .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#quickForm .qgrid .wide{grid-column:1/-1}
+#qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
+.qprev{font-size:13px;background:#f3f6fc;border-radius:10px;padding:10px 12px;margin-top:12px;line-height:1.7}
+.qactions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.inl{display:flex;gap:6px;align-items:center}.inl input{flex:1}.inl button{padding:8px 10px;font-size:12px;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#172033;color:#fff;padding:11px 16px;border-radius:12px;font-size:14px;z-index:1000;display:flex;gap:14px;align-items:center;box-shadow:0 8px 24px #0004;max-width:92vw}
+.toast button{background:transparent;color:#9db4ff;padding:0;font-size:14px}
+.meter{height:10px;background:#edf0f6;border-radius:20px;overflow:hidden}.meter>div{height:100%;border-radius:20px;background:#4c75ff}.meter.warn>div{background:#f59e0b}.meter.over>div{background:#d94b58}
+.taxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:800px){.taxgrid{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:13px;margin:8px 0}.kv span{color:var(--muted)}.kv b{text-align:right}
+.simin{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:800px){.simin{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.simin label.chk{flex-direction:row;align-items:center;gap:8px}.simin label.chk input{width:auto}
+td.warn{color:#b45309;font-weight:650}td.over{color:#d94b58;font-weight:650}
+@media(max-width:480px){#quickForm .qgrid{grid-template-columns:1fr 1fr}.fab{right:12px}}
+.tablewrap th:first-child,.tablewrap td:first-child{position:sticky;left:0;z-index:2;background:var(--card);box-shadow:1px 0 0 var(--line)}
+.tablewrap th:first-child{background:#fafbfe;z-index:3}.tablewrap tfoot td:first-child{background:#fafbfe}tr.totalrow td:first-child{background:#f3f6fc}td.subhead:first-child{background:#fafbfe}.clickable:hover td:first-child{background:#f6f8fe}
+@media(max-width:800px){.tabs{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}.tablewrap td:first-child{max-width:42vw;white-space:normal;min-width:110px}}
 </style>
 </head>
 <body>
@@ -85,7 +105,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
   <span class="muted" id="lastUpdated" style="font-size:12px"></span>
 </div>
 <div class="tabs">
-<button class="active" data-tab="dashboard">대시보드</button><button data-tab="accounts">계좌관리</button><button data-tab="growth">성장 분석</button><button data-tab="holdings">보유자산</button><button data-tab="trades">매수·매도</button><button data-tab="dividends">배당관리</button><button data-tab="cash">현금관리</button><button data-tab="others">기타자산·부채</button><button data-tab="settings">설정·데이터</button>
+<button class="active" data-tab="dashboard">대시보드</button><button data-tab="accounts">계좌관리</button><button data-tab="growth">성장 분석</button><button data-tab="holdings">보유자산</button><button data-tab="trades">매수·매도</button><button data-tab="dividends">배당관리</button><button data-tab="tax">세금</button><button data-tab="sim">미래 시뮬레이션</button><button data-tab="cash">현금관리</button><button data-tab="others">기타자산·부채</button><button data-tab="settings">설정·데이터</button>
 </div>
 <section id="dashboard">
 <div class="grid">
@@ -100,10 +120,11 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
  <div class="card metric"><small>오늘 변동 (전일 종가 대비)</small><strong id="dayPnl">—</strong><div class="sub" id="dayPnlSub">시세 연동 후 표시됩니다</div></div>
  <div class="card metric"><small>순자산</small><strong id="netWorth">₩0</strong><div class="sub" id="netWorthSub"></div><div id="goalBarWrap" class="barbg hidden" style="margin-top:8px"><div class="barfill" id="goalFill" style="width:0"></div></div></div>
 </div>
+<div id="dashDivCheck" class="notice banner hidden" style="background:#eef4ff;color:#36528b"><span id="dashDivCheckText"></span><button class="btn-sm" onclick="goTab('dividends')">배당 기록하기</button></div>
 <div class="card section"><div class="row"><h2>소유자별 자산 합계</h2><span class="muted" style="font-size:12px">+ 이익 / − 손실 · 원화 환산</span></div><div class="tablewrap" id="ownerSummary"></div></div>
 <div class="card section"><div class="row"><h2>월별 실제 배당금</h2><span class="muted" style="font-size:12px">최근 6개월</span></div><div id="monthlyBars" class="barlist"></div></div>
 <div class="card section"><div class="row"><h2>투자 유형별 보유 현황</h2><div class="seg"><button id="catBtnCategory" onclick="setCatView('category')">분류별</button><button id="catBtnSymbol" onclick="setCatView('symbol')">종목별</button></div></div><div id="categorySummary" class="piebox"></div><div class="chart-note">부부 합산 · 주식 평가금액 기준입니다. 분류는 종목 '수정'에서 바꿀 수 있습니다.</div></div>
-<div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">전일대비</th><th class="num">연 예상배당</th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
+<div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함</th><th class="num">전일대비</th><th class="num">연 예상배당</th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
 </section>
 <section id="accounts" class="hidden">
 <div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 대시보드에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
@@ -139,7 +160,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
  <p class="muted" style="font-size:12px;line-height:1.6">이 앱을 쓰기 전에 관리하던 월별 총자산을 직접 입력하세요. 입력한 달은 아래 그래프에 회색 막대로 표시되고, 앞으로 저장하는 스냅샷(본인·배우자 구분)과 이어서 보입니다. 같은 달에 스냅샷이 있으면 스냅샷이 그래프에 우선 표시됩니다.</p>
  <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>총자산 (KRW)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">과거 이력 저장</button></form></div>
 <div class="card section"><div class="row"><h2>자산 성장 기록</h2><button onclick="saveSnapshot()">현재 자산 스냅샷 저장</button></div>
- <p class="muted" style="font-size:12px">월말 또는 원하는 시점에 저장하세요. 순입금액은 외부에서 새로 유입된 돈은 양수, 외부로 빠져나간 돈은 음수로 입력합니다. 계좌 간 현금 이동이나 주식 매수·매도는 외부 입출금이 아닙니다.</p>
+ <p class="muted" style="font-size:12px">로그인해서 시세를 받으면 <b>하루 한 번 자동으로 스냅샷이 저장</b>되고, 달마다 마지막 자동 기록만 남습니다(메모 '자동'). 직접 저장한 스냅샷은 그대로 둡니다. 월말 또는 원하는 시점에 저장하세요. 순입금액은 외부에서 새로 유입된 돈은 양수, 외부로 빠져나간 돈은 음수로 입력합니다. 계좌 간 현금 이동이나 주식 매수·매도는 외부 입출금이 아닙니다.</p>
  <form id="snapshotForm"><label>기준일<input name="date" type="date" required></label><label>외부 순입금액 (KRW)<input name="netFlow" type="number" step="1" value="0"></label><label>메모<input name="note" placeholder="예: 12월 월말"></label><button class="wide">자산 스냅샷 저장</button></form>
  <div class="row" style="margin-top:18px"><h3 style="font-size:14px;margin:0">월별 자산 추이</h3><span class="muted" style="font-size:11px">본인 + 배우자 누적 막대 · 막대 전체 = 총자산</span></div><div id="assetTrend" class="chart-wrap"></div>
  <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>기준일</th><th>구분</th><th class="num">총자산</th><th class="num">본인</th><th class="num">배우자</th><th class="num">전회 대비</th><th class="num">순입금</th><th class="num">입금 조정 수익</th><th>메모</th><th></th></tr></thead><tbody id="snapshotTable"></tbody></table></div>
@@ -157,7 +178,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <div class="filters" style="margin-top:4px"><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label>
 <label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
 <span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준</span></div>
-<div class="tablewrap"><table class="compact"><thead><tr><th>소유자 · 계좌</th><th>종목</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
+<div class="tablewrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률</th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
 <div class="card section" style="margin-top:22px"><h2>보유자산 직접 등록 · 매수 거래 불필요</h2><p class="muted" style="font-size:12px">이미 보유 중인 주식·ETF를 현재 잔고로 등록합니다. 과거 매수 거래를 만들지 않으며, 등록 즉시 보유자산과 대시보드에 반영됩니다. 이후 매수·매도는 아래 잔고에 이어서 계산됩니다. 같은 계좌·종목에 과거 거래 내역이 이미 있다면 중복 합산될 수 있으니 기준일과 기존 거래를 먼저 확인하세요.</p>
 <form id="openingForm">
 <label>기준일<input name="date" type="date" required></label>
@@ -170,6 +191,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <label>보유 수량<input name="quantity" type="number" min="0.000001" step="0.000001" required></label>
 <label>평균 매입단가<input name="price" type="number" min="0" step="0.0001" required></label>
 <label>통화<select name="currency"><option value="USD">USD</option><option value="KRW">KRW</option></select></label>
+<label>매입 환율 (USD, 선택)<input name="fx" type="number" step="any" min="0" placeholder="세금 계산용 · 아는 경우만"></label>
 <button class="wide">보유자산 등록</button></form>
 <div class="row" style="margin-top:18px"><h3 style="font-size:14px;margin:0">직접 등록한 기초 잔고</h3><span class="muted" style="font-size:11px">수정·삭제는 해당 기초 잔고에만 적용됩니다.</span></div>
 <div class="tablewrap" style="margin-top:9px"><table><thead><tr><th>기준일</th><th>소유자</th><th>계좌</th><th>종목</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th></th></tr></thead><tbody id="openingTable"></tbody></table></div>
@@ -182,7 +204,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <div class="card metric"><small>누적 실현손익 (매도 기준)</small><strong id="realizedAll">₩0</strong><div class="sub">평균단가법 · 수수료 반영 · 현재 환율 환산</div></div>
 <div class="card metric"><small>올해 실현손익</small><strong id="realizedYear">₩0</strong><div class="sub">올해 매도 거래 합계</div></div>
 </div>
-<div class="card section"><h2>매수·매도 기록 추가</h2><form id="tradeForm">
+<div class="card section"><div class="row"><h2>매수·매도 기록 추가</h2><button type="button" onclick="openQuick('BUY')">빠른 기록 열기</button></div><p class="muted" style="font-size:12px;margin-top:0">휴대폰에서는 오른쪽 아래 <b>+ 기록</b> 버튼이 더 빠릅니다. 보유 종목을 고르면 나머지가 자동으로 채워집니다.</p><form id="tradeForm">
 <label>거래일<input name="date" type="date" required></label>
 <label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
 <label>계좌<select name="accountId" class="accountSelect" required></select></label>
@@ -195,6 +217,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <label>거래단가<input name="price" type="number" step="0.0001" min="0" required></label>
 <label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
 <label>수수료<input name="fee" type="number" step="0.01" min="0" value="0"></label>
+<label>환율 (USD 거래, 원/달러)<input name="fx" type="number" step="any" min="0" placeholder="비우면 거래일 환율 자동"></label>
 <datalist id="securityOptions"></datalist><button class="wide">거래 저장</button></form></div>
 <div class="card"><h2>거래 이력</h2><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>구분</th><th>종목</th><th class="num">수량</th><th class="num">단가</th><th>통화</th><th class="num">실현손익</th><th></th></tr></thead><tbody id="tradesTable"></tbody></table></div></div>
 </section>
@@ -205,6 +228,7 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <div class="card metric"><small>실제 수령 (세후)</small><strong id="divActual">₩0</strong></div>
 <div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">₩0</strong></div>
 </div>
+<div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
 <div class="card section"><div class="row"><h2>월별 배당 계획 vs 실적</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="divYear" style="width:auto"></select></label></div>
 <p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 계좌관리 탭에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
 <div id="divPlanChart" class="chart-wrap"></div>
@@ -217,13 +241,52 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <label>계좌<select name="accountId" class="accountSelect" required></select></label>
 <label>종목 선택<select name="symbol" id="dividendSymbol" required><option value="">등록된 종목을 선택하세요</option></select></label>
 <label>구분<select name="status"><option value="RECEIVED">실제 수령</option><option value="CONFIRMED">확정 (미수령)</option></select></label>
-<label>세전 배당금<input name="gross" type="number" step="0.01" min="0" required></label>
 <label>세후 배당금 (실수령)<input name="net" type="number" step="0.01" min="0" required></label>
+<label>세전 배당금 <span class="muted">비우면 계좌 세율로 자동</span><input name="gross" type="number" step="0.01" min="0"></label>
 <label>원천징수세금 (자동 계산)<input name="taxView" readonly tabindex="-1" placeholder="세전 − 세후"></label>
 <label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
 <button class="wide">배당 실적 저장</button></form></div>
 <div class="card"><h2>배당 지급 이력</h2><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>종목</th><th>상태</th><th class="num">세전</th><th class="num">세금</th><th class="num">세후</th><th></th></tr></thead><tbody id="divTable"></tbody></table></div></div>
 <div class="notice">배당 계획은 종목별 배당 설정(연 배당률 % 또는 월별 배당률 %)과 현재 보유 수량·현재가로 계산합니다. 예전에 입력한 '연간 주당 배당금'은 그대로 유지되며, 연 배당률을 새로 입력하는 순간부터 % 기준으로 바뀝니다. ETF 분배금은 변동될 수 있어 계획은 참고용입니다.</div>
+</section>
+<section id="tax" class="hidden">
+<div class="notice">올해 세금 기준에 얼마나 가까운지 보는 <b>참고용 계산</b>입니다. 해외주식 양도차익은 선입선출·거래일 환율(입력한 환율, 없으면 현재 환율로 추정)로 계산하고, ISA·연금저축·IRP·퇴직연금 계좌는 뺍니다. 실제 신고는 증권사 자료로 확인하세요.</div>
+<div class="row section"><h2 style="margin:0">소유자별 세금 현황</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="taxYear" style="width:auto"></select></label></div>
+<div id="taxOwners" class="taxgrid"></div>
+<div class="card section"><h2>해외주식 매도 내역 (양도세 계산 근거)</h2><div class="tablewrap"><table class="compact"><thead><tr><th>매도일</th><th>소유자</th><th>종목</th><th class="num">수량</th><th class="num">양도가액</th><th class="num">취득가액</th><th class="num">양도차익</th><th>환율</th></tr></thead><tbody id="taxSales"></tbody></table></div></div>
+<div class="card section"><h2>종목 세금 유형</h2><p class="muted" style="font-size:12px">한국 종목은 이름으로 자동 추정합니다. 국내상장 해외·채권·커버드콜 ETF는 매매차익이 배당소득으로 과세되고 금융소득에 합산됩니다. 틀린 종목은 여기서 바꾸세요.</p><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>시장</th><th>세금 유형</th></tr></thead><tbody id="taxKinds"></tbody></table></div></div>
+<div class="card section"><h2>세율·기준 설정</h2><p class="muted" style="font-size:12px">세법이 바뀌면 여기 숫자만 고치면 됩니다.</p><form id="taxCfgForm">
+<label>해외주식 기본공제 (원)<input name="cgtDeduction" type="number" step="10000" min="0"></label>
+<label>해외주식 양도세율 (%)<input name="cgtRate" type="number" step="0.1" min="0" max="100"></label>
+<label>금융소득 종합과세 기준 (원)<input name="finThreshold" type="number" step="100000" min="0"></label>
+<label>건보료 금융소득 기준 (원)<input name="hiThreshold" type="number" step="100000" min="0"></label>
+<label>국내상장 해외 ETF 매매차익 세율 (%)<input name="etfRate" type="number" step="0.1" min="0" max="100"></label>
+<button class="wide">세금 설정 저장</button></form></div>
+</section>
+<section id="sim" class="hidden">
+<div class="notice">지금 보유 현황에서 출발해 앞으로의 자산·배당·세금을 연도별로 계산합니다. 수익률은 가정이라 실제와 다를 수 있고, 금액은 원화 명목 금액입니다. 인출할 때는 세후 배당 → 현금 → 주식 매도 순서로 쓰고, 매도분의 해외주식 양도세를 소유자별 공제 후 계산합니다.</div>
+<div class="card section"><h2>기본 가정</h2><form id="simForm" onsubmit="return false">
+<div class="simin wide">
+<label>기간 (년)<input name="years" type="number" min="1" max="50" step="1"></label>
+<label>월 적립액 (원)<input name="monthly" type="number" min="0" step="10000"></label>
+<label>적립 마지막 연도<input name="contribEnd" type="number" min="0" max="2100" step="1"></label>
+<label>환율 연 변화 (%)<input name="fxChange" type="number" step="0.1"></label>
+<label>인출 시작 연도<input name="wdStart" type="number" min="0" max="2100" step="1"></label>
+<label>연 인출액 (원, 시작 연도 기준)<input name="wdAmount" type="number" min="0" step="1000000"></label>
+<label>인출액 연 증가율 (물가, %)<input name="inflation" type="number" step="0.1"></label>
+<label>현금 이자율 (%)<input name="cashRate" type="number" step="0.1"></label>
+<label>하락장 연도 (선택)<input name="crashYear" type="number" min="0" max="2100" step="1" placeholder="없음"></label>
+<label>하락장 하락률 (%)<input name="crashPct" type="number" min="0" max="90" step="1"></label>
+<label class="chk"><input type="checkbox" name="reinvest"> 인출 전까지 배당 재투자</label>
+<label class="chk"><input type="checkbox" name="useTargets"> 목표 비중으로 맞춘 경우와 비교</label>
+</div>
+<h3 class="wide" style="font-size:14px;margin:14px 0 0">투자 분류별 가정</h3>
+<div class="wide tablewrap"><table class="compact"><thead><tr><th>분류</th><th class="num">현재 평가액</th><th class="num">현재 배당률</th><th>연 주가 상승률 (%)</th><th>배당률 (%)</th><th>배당 성장률 (%)</th></tr></thead><tbody id="simCats"></tbody></table></div>
+<div class="wide row" style="justify-content:flex-end;gap:8px"><button type="button" class="ghost" onclick="resetSim()">기본값으로</button><button type="button" onclick="runSimFromForm()">계산하기</button></div>
+</form></div>
+<div id="simCards" class="grid section"></div>
+<div class="card section"><div class="row"><h2>연도별 자산 전망</h2><span class="muted" style="font-size:12px" id="simLegendNote"></span></div><div id="simChart" class="chart-wrap"></div></div>
+<div class="card section"><h2>연도별 상세</h2><div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">적립</th><th class="num">배당 (세후)</th><th class="num">인출</th><th class="num">매도</th><th class="num">양도세</th><th class="num">연말 금융자산</th><th class="num">본인 금융소득</th><th class="num">배우자 금융소득</th></tr></thead><tbody id="simTable"></tbody></table></div><p class="muted" style="font-size:12px">노란색은 건보료 기준, 빨간색은 종합과세 기준을 넘는 해입니다. 기준 금액은 세금 탭 설정을 따릅니다. 목표 비중 비교는 리밸런싱할 때 생기는 세금을 넣지 않습니다.</p></div>
 </section>
 <section id="cash" class="hidden">
 <div class="card section"><h2>현금 잔액 등록 / 수정</h2><form id="cashForm">
@@ -268,9 +331,39 @@ th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover
 <p class="muted" style="font-size:12px;line-height:1.6">변경하면 안전을 위해 자동으로 로그아웃되며, 새 비밀번호로 다시 로그인하면 됩니다. 비밀번호를 잊어버린 경우에는 Supabase 대시보드 → Authentication → Users에서 해당 사용자의 비밀번호를 재설정하세요.</p></div>
 <div class="notice"><b>시세 유의사항</b><br>Supabase Edge Function(quotes)이 Yahoo Finance 공개 시세를 대신 조회합니다. 공식 거래소 실시간 시세가 아니며 지연·제한·오류가 발생할 수 있습니다. 한국 종목은 약 15~20분 지연될 수 있습니다. 투자 판단 전 증권사 화면에서 가격을 확인하세요.</div>
 </section>
+<button class="fab" id="fabQuick" onclick="openQuick()">+ 기록</button>
 <footer>봄밤가족 자산 현황 · Supabase 클라우드 개인용 · 모든 금액은 별도 표시가 없는 한 원화 환산 기준입니다.</footer>
 </main>
 <dialog id="editDlg"><form id="editForm"><h2 id="editTitle">수정</h2><div id="editNote" class="notice hidden" style="margin:0 0 12px"></div><div class="fields"></div><p id="editErr"></p><div class="actions"><button type="button" class="ghost" onclick="closeEditor()">취소</button><button type="submit">저장</button></div></form></dialog>
+<dialog id="quickDlg" class="qd"><form id="quickForm" onsubmit="return false">
+<h2>빠른 기록</h2>
+<div class="seg" id="qKind"><button type="button" data-k="BUY">매수</button><button type="button" data-k="SELL">매도</button><button type="button" data-k="DIV">배당</button></div>
+<div class="qgrid">
+<label class="wide">종목<select name="pick" id="qPick"></select></label>
+<div class="wide qgrid hidden" id="qNew" style="margin-top:0">
+ <label>소유자<select name="owner"><option>본인</option><option>배우자</option></select></label>
+ <label>계좌<select name="accountId"></select></label>
+ <label>티커 / 6자리 코드<input name="symbol" placeholder="QQQM / 005930" autocapitalize="characters" autocomplete="off"></label>
+ <label>종목명<input name="name" placeholder="자동으로 채워져요"></label>
+ <label>투자 분류<select name="category" class="categorySelect"></select></label>
+ <label>시장 · 통화<select name="market"><option value="US">미국 · USD</option><option value="KR">한국 · KRW</option></select></label>
+</div>
+<label>날짜<input name="date" type="date" required></label>
+<label class="qt">수량<span class="inl"><input name="qty" type="number" step="any" min="0" inputmode="decimal"><button type="button" class="secondary" id="qAll">전량</button></span></label>
+<label class="qt">단가 <span id="qCur"></span><input name="price" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qt">또는 총 금액<input name="amount" type="number" step="any" min="0" inputmode="decimal" placeholder="체결금액"></label>
+<label class="qt">수수료<input name="fee" type="number" step="any" min="0" value="0" inputmode="decimal"></label>
+<label class="qt qfx">환율 (원/달러)<input name="fx" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qd1">받은 금액 (세후)<input name="net" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qd1">세전 금액 <span class="muted">비우면 자동</span><input name="gross" type="number" step="any" min="0" inputmode="decimal"></label>
+<label class="qd1">구분<select name="status"><option value="RECEIVED">받음</option><option value="CONFIRMED">확정 (아직 안 받음)</option></select></label>
+<label class="qd1 qfx">환율 (원/달러)<input name="dfx" type="number" step="any" min="0" inputmode="decimal"></label>
+</div>
+<div class="qprev" id="qPrev"></div>
+<p id="qErr" style="color:#bd3343;font-size:13px;margin:8px 0 0;min-height:1em"></p>
+<div class="qactions"><button type="button" class="ghost" onclick="closeQuick()">닫기</button><button type="button" class="secondary" id="qSaveMore">저장 후 계속</button><button type="button" id="qSave">저장</button></div>
+</form></dialog>
+<div id="toast" class="toast hidden"></div>
 <script src="vendor/supabase-js-2.120.1.js"></script>
 <script src="config.js"></script>
 <script>
@@ -281,9 +374,22 @@ const blank={trades:[],openingBalances:[],securities:[],assetCategories:['나스
 let db=load();if(!Array.isArray(db.snapshots))db.snapshots=[];if(!Array.isArray(db.openingBalances))db.openingBalances=[];if(!Array.isArray(db.assetCategories)||!db.assetCategories.length)db.assetCategories=['나스닥','SCHD','개별주','TSLA','기타'];if(!Array.isArray(db.accounts))db.accounts=[];if(!Array.isArray(db.accountTypes)||!db.accountTypes.length)db.accountTypes=['일반 위탁','ISA','연금저축','IRP','DC형 퇴직연금','해외주식','기타'];if(!db.accountTypes.includes('DC형 퇴직연금'))db.accountTypes.push('DC형 퇴직연금');
 function ensureAccounts(){normalizeDb();['본인','배우자'].forEach(owner=>{if(!db.accounts.some(a=>a.owner===owner)){db.accounts.push({id:uid(),owner,institution:'기타',type:'일반 위탁',name:'기존 통합 계좌',number:''})}});const fallback=owner=>db.accounts.find(a=>a.owner===owner)?.id;['trades','openingBalances','securities','cash','dividends'].forEach(k=>(db[k]||[]).forEach(x=>{if(!x.accountId)x.accountId=fallback(x.owner)}));localStorage.setItem(KEY,JSON.stringify(db))}
 let supabaseClient=null, currentUser=null, saveTimer=null, cloudReady=false;
+let serverVer=null,userDirty=false,editSeq=0,cloudSaving=false,saveAgain=false;
 function load(){try{return {...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(blank)}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudReady&&currentUser){clearTimeout(saveTimer);saveTimer=setTimeout(persistCloud,450)}}
-async function persistCloud(){if(!cloudReady||!currentUser)return;if(!allowEmptySave&&loadedCount>0&&recordCount(db)===0){alert('저장할 데이터가 비어 있어 클라우드 저장을 중단했습니다. 기존 데이터를 보호하기 위한 조치입니다. 새로고침 후 다시 확인하세요.');return}const payload=JSON.parse(JSON.stringify(db));const {error}=await supabaseClient.from('app_state').upsert({user_id:currentUser.id,payload,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error){document.getElementById('authStatus').textContent='저장 오류';console.error(error);alert('클라우드 저장에 실패했습니다. 인터넷 연결을 확인하고 JSON 백업을 보관하세요.');}else{loadedCount=recordCount(db);allowEmptySave=false;document.getElementById('authStatus').textContent='클라우드 저장 완료 · '+new Date().toLocaleTimeString('ko-KR')}}
+function save(kind){if(kind!=='quotes'){userDirty=true;editSeq++}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudReady&&currentUser){clearTimeout(saveTimer);saveTimer=setTimeout(persistCloud,450)}}
+async function persistCloud(){if(!cloudReady||!currentUser)return;if(!allowEmptySave&&loadedCount>0&&recordCount(db)===0){alert('저장할 데이터가 비어 있어 클라우드 저장을 중단했습니다. 기존 데이터를 보호하기 위한 조치입니다. 새로고침 후 다시 확인하세요.');return}
+ if(cloudSaving){saveAgain=true;return}cloudSaving=true;const seq=editSeq;
+ try{
+  // 다른 기기가 먼저 저장했으면(updated_at이 달라졌으면) 덮어쓰지 않고 충돌로 처리한다.
+  const payload=JSON.parse(JSON.stringify(db)),stamp=new Date().toISOString();let res;
+  if(serverVer)res=await supabaseClient.from('app_state').update({payload,updated_at:stamp}).eq('user_id',currentUser.id).eq('updated_at',serverVer).select('updated_at');
+  else res=await supabaseClient.from('app_state').insert({user_id:currentUser.id,payload,updated_at:stamp}).select('updated_at');
+  const {data,error}=res;
+  if(error&&!(error.code==='23505'&&!serverVer)){document.getElementById('authStatus').textContent='저장 오류';console.error(error);alert('클라우드 저장에 실패했습니다. 인터넷 연결을 확인하고 JSON 백업을 보관하세요.');return}
+  if(error||!data||!data.length){saveAgain=false;await handleConflict();return}
+  serverVer=data[0].updated_at;if(seq===editSeq)userDirty=false;loadedCount=recordCount(db);allowEmptySave=false;document.getElementById('authStatus').textContent='클라우드 저장 완료 · '+new Date().toLocaleTimeString('ko-KR');
+ }finally{cloudSaving=false;if(saveAgain){saveAgain=false;persistCloud()}}
+}
 async function bootCloud(){
  const cfg=window.APP_CONFIG||{};if(!cfg.SUPABASE_URL||!cfg.SUPABASE_ANON_KEY||cfg.SUPABASE_URL.includes('YOUR_')){document.getElementById('loginError').textContent='config.js에 Supabase URL과 publishable/anon key를 먼저 입력해야 합니다.';return;}
  supabaseClient=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
@@ -291,7 +397,7 @@ async function bootCloud(){
  supabaseClient.auth.onAuthStateChange((_event,session)=>{if(session){if(!cloudReady||currentUser?.id!==session.user.id)activateSession(session)}else{if(_event==='SIGNED_OUT'){wipeLocal();db=structuredClone(blank)}clearTimeout(idleTimer);currentUser=null;cloudReady=false;document.getElementById('appMain').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden')}});
 }
 async function activateSession(session){currentUser=session.user;document.getElementById('loginPanel').classList.add('hidden');document.getElementById('appMain').classList.remove('hidden');document.getElementById('authStatus').textContent='클라우드 불러오는 중…';
- const {data,error}=await supabaseClient.from('app_state').select('payload').eq('user_id',currentUser.id).maybeSingle();
+ const {data,error}=await supabaseClient.from('app_state').select('payload,updated_at').eq('user_id',currentUser.id).maybeSingle();serverVer=data?.updated_at||null;userDirty=false;
  if(error){document.getElementById('authStatus').textContent='DB 연결 오류';document.getElementById('loginPanel').classList.remove('hidden');document.getElementById('appMain').classList.add('hidden');document.getElementById('loginError').textContent='DB 조회 실패: '+error.message;return;}
  const needsUpgrade=!!data?.payload&&!data.payload.schemaVersion;if(needsUpgrade)preUpgradeRaw=JSON.stringify(data.payload);loadedCount=recordCount(data?.payload);
  if(data?.payload){db={...structuredClone(blank),...data.payload};}
@@ -328,7 +434,7 @@ function saveSnapshot(){let v=portfolioNow(),date=document.querySelector('#snaps
 function renderCategorySelects(){document.querySelectorAll('.categorySelect').forEach(sel=>{let cur=sel.value;sel.innerHTML='<option value="미분류">미분류</option>'+db.assetCategories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if([...db.assetCategories,'미분류'].includes(cur))sel.value=cur;else sel.value='미분류';});const list=document.getElementById('categoriesList');if(list)list.innerHTML=db.assetCategories.map(c=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(c)}</span><span><button class="secondary btn-sm" data-n="${esc(c)}" onclick="renameCategory(this.dataset.n)">이름 변경</button> <button class="danger btn-sm" onclick="removeAssetCategory(${jsq(c)})">삭제</button></span></div>`).join('');}
 function removeAssetCategory(c){if(!confirm(`'${c}' 분류를 삭제할까요? 해당 종목은 미분류로 표시됩니다.`))return;db.assetCategories=db.assetCategories.filter(x=>x!==c);db.securities.forEach(s=>{if(s.category===c)s.category='미분류'});db.openingBalances.forEach(x=>{if(x.category===c)x.category='미분류'});db.trades.forEach(x=>{if(x.category===c)x.category='미분류'});save();}
 function refreshSecurityOptions(){const owner=document.querySelector('#tradeForm [name=owner]')?.value||'본인',accountId=document.querySelector('#tradeForm [name=accountId]')?.value,dl=document.getElementById('securityOptions');if(!dl)return;const items=[...db.securities,...db.openingBalances,...db.trades].filter(x=>x.owner===owner&&(!accountId||x.accountId===accountId));const unique=[...new Map(items.map(x=>[String(x.symbol).toUpperCase(),x])).values()];dl.innerHTML=unique.map(x=>`<option value="${esc(x.symbol)}">${esc(x.name||x.symbol)}</option>`).join('');}
-function fillTradeSecurity(){const f=document.getElementById('tradeForm'),symbol=f.symbol.value.trim().toUpperCase(),owner=f.owner.value,accountId=f.accountId.value;const sec=db.securities.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol)||db.openingBalances.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol)||db.trades.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol);if(sec){f.name.value=sec.name||'';f.market.value=sec.market||'US';f.currency.value=sec.currency||'USD';f.category.value=sec.category||'미분류';}}
+function fillTradeSecurity(){const f=document.getElementById('tradeForm'),symbol=f.symbol.value.trim().toUpperCase(),owner=f.owner.value,accountId=f.accountId.value;if(isKrCode(symbol)){f.market.value='KR';f.currency.value='KRW'}const q=db.quotes[symbol];if(q&&num(q.price)>0&&!num(f.price.value))f.price.value=q.price;const sec=db.securities.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol)||db.openingBalances.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol)||db.trades.find(x=>x.owner===owner&&x.accountId===accountId&&String(x.symbol).toUpperCase()===symbol);if(sec){f.name.value=sec.name||'';f.market.value=sec.market||'US';f.currency.value=sec.currency||'USD';f.category.value=sec.category||'미분류';}}
 function render(){
  renderDividendSymbols();
  const hs=holdings(), ds=divSums(), stocks=hs.reduce((a,h)=>a+h.wonValue,0), cost=hs.reduce((a,h)=>a+h.wonCost,0), cash=allCash();
@@ -351,6 +457,7 @@ function render(){
  document.getElementById('cashTable').innerHTML=sortRows('cashTable',db.cash.slice(),{owner:c=>c.owner,account:c=>accountName(c.accountId),cur:c=>c.currency,amount:c=>num(c.amount),won:c=>won(c.amount,c.currency)}).map(c=>`<tr><td>${esc(c.owner)}</td><td>${esc(accountName(c.accountId))}</td><td>${c.currency}</td><td class="num">${num(c.amount).toLocaleString()}</td><td class="num">${fmt(won(c.amount,c.currency))}</td><td><button class="secondary btn-sm" onclick="editCash(${jsq(c.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('cash',${jsq(c.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">현금 잔액을 등록하세요.</td></tr>';
  renderAccountTypes();renderCategorySelects();refreshSecurityOptions();document.getElementById('accountsTable').innerHTML=sortRows('accountsTable',db.accounts.slice(),{owner:a=>a.owner,inst:a=>a.institution,type:a=>a.type,name:a=>a.name,number:a=>a.number||'',tax:a=>acctTaxPct(a)===null?-1:acctTaxPct(a)}).map(a=>`<tr><td>${esc(a.owner)}</td><td>${esc(a.institution)}</td><td>${esc(a.type)}</td><td>${esc(a.name)}</td><td>${esc(a.number||'—')}</td><td>${taxLabel(a)}</td><td><button class="secondary btn-sm" onclick="editAccount(${jsq(a.id)})">수정</button> <button class="danger btn-sm" onclick="deleteAccount(${jsq(a.id)})">삭제</button></td></tr>`).join('');renderAccountSelects();renderDividendSymbols();renderMoveAccounts();
  document.getElementById('lastUpdated').textContent=db.updated?'시세 갱신: '+new Date(db.updated).toLocaleString('ko-KR'):'';
+ renderV4();
 }
 function renderAccountTypes(){const sel=document.querySelector('#accountForm [name=type]');if(sel){const cur=sel.value;sel.innerHTML=db.accountTypes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');if(db.accountTypes.includes(cur))sel.value=cur;}const list=document.getElementById('accountTypesList');if(list)list.innerHTML=db.accountTypes.map(t=>{let used=db.accounts.some(a=>a.type===t);return `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(t)} ${used?'<span class="pill">사용 중</span>':''}</span><span><button class="secondary btn-sm" onclick="renameAccountType(this.dataset.type)" data-type="${esc(t)}">이름 변경</button> <button class="danger btn-sm" ${used?'disabled title="사용 중인 계좌 종류"':''} onclick="removeAccountType(this.dataset.type)" data-type="${esc(t)}">삭제</button></span></div>`}).join('');}
 function removeAccountType(type){if(db.accounts.some(a=>a.type===type)){alert('이 종류를 사용하는 계좌가 있어 삭제할 수 없습니다. 먼저 해당 계좌의 종류를 변경하세요.');return;}if(db.accountTypes.length<=1){alert('계좌 종류는 최소 1개 이상 필요합니다.');return;}if(confirm(`계좌 종류 '${type}'을(를) 삭제할까요?`)){db.accountTypes=db.accountTypes.filter(x=>x!==type);save();}}
@@ -412,12 +519,12 @@ document.getElementById('snapshotForm').onsubmit=e=>{e.preventDefault();saveSnap
 document.getElementById('divForm').date.value=today();
 document.querySelector('#divForm [name=owner]').addEventListener('change',()=>{renderAccountSelects();renderDividendSymbols()});document.querySelector('#divForm [name=accountId]').addEventListener('change',renderDividendSymbols);
 document.getElementById('dividendSymbol').addEventListener('change',e=>{let sec=db.securities.find(s=>s.accountId===document.querySelector('#divForm [name=accountId]').value&&s.symbol===e.target.value);if(sec)document.querySelector('#divForm [name=currency]').value=sec.currency||'USD'});
-document.getElementById('tradeForm').onsubmit=e=>{e.preventDefault();let t=formObj(e.target);t.symbol=t.symbol.trim().toUpperCase();Object.assign(t,{id:uid(),quantity:num(t.quantity),price:num(t.price),fee:num(t.fee)});if(t.side==='SELL'){let held=holdings().find(h=>h.accountId===t.accountId&&h.symbol===t.symbol);if(!held||held.qty+1e-8<t.quantity){alert('매도 수량이 현재 보유 수량보다 많습니다. 보유자산을 먼저 등록하거나 수량을 확인하세요.');return;}}db.trades.push(t);let sec=db.securities.find(s=>s.accountId===t.accountId&&String(s.symbol).toUpperCase()===t.symbol);if(!sec)db.securities.push({owner:t.owner,accountId:t.accountId,symbol:t.symbol,name:t.name,market:t.market,currency:t.currency,category:t.category||'미분류',annualDps:0});else{sec.name=t.name||sec.name;sec.category=t.category||sec.category||'미분류';sec.market=t.market;sec.currency=t.currency;}save();e.target.reset();e.target.date.value=today();renderAccountSelects();};
- document.getElementById('openingForm').onsubmit=e=>{e.preventDefault();let b=formObj(e.target);b.symbol=b.symbol.trim().toUpperCase();b.quantity=num(b.quantity);b.price=num(b.price);b.id=uid();if(!db.accounts.some(a=>a.id===b.accountId&&a.owner===b.owner)){alert('소유자와 계좌를 확인하세요.');return;}if(db.trades.some(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol)){if(!confirm('이 계좌·종목에는 기존 매수/매도 거래가 있습니다. 기초 잔고와 거래 내역이 함께 합산되어 수량이 중복될 수 있습니다. 기준일 이전 거래가 이미 포함되지 않았는지 확인했나요?'))return;}if(db.openingBalances.some(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol&&x.date===b.date)){if(!confirm('같은 계좌·종목·기준일의 기초 잔고가 있습니다. 별도 잔고로 추가할까요?'))return;}db.openingBalances.push(b);let sec=db.securities.find(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol);if(!sec)db.securities.push({owner:b.owner,accountId:b.accountId,symbol:b.symbol,name:b.name,market:b.market,currency:b.currency,category:b.category||'미분류',annualDps:0});else{sec.name=b.name||sec.name;sec.category=b.category||sec.category||'미분류';sec.market=b.market;sec.currency=b.currency;}save();e.target.reset();e.target.date.value=today();renderAccountSelects();};
+document.getElementById('tradeForm').onsubmit=e=>{e.preventDefault();const f=e.target,t=formObj(f),keepO=f.owner.value,keepA=f.accountId.value;const err=addTrade(t);if(err){alert(err);return}save();f.reset();f.date.value=today();f.owner.value=keepO;renderAccountSelects();f.accountId.value=keepA;refreshSecurityOptions();showToast(`${t.name||t.symbol} ${t.side==='BUY'?'매수':'매도'} 기록`,()=>{db.trades=db.trades.filter(x=>x.id!==t.id);save()})};
+ document.getElementById('openingForm').onsubmit=e=>{e.preventDefault();let b=formObj(e.target);b.symbol=b.symbol.trim().toUpperCase();b.quantity=num(b.quantity);b.price=num(b.price);b.id=uid();if(b.currency==='USD'&&num(b.fx)>0)b.fx=num(b.fx);else delete b.fx;if(!db.accounts.some(a=>a.id===b.accountId&&a.owner===b.owner)){alert('소유자와 계좌를 확인하세요.');return;}if(db.trades.some(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol)){if(!confirm('이 계좌·종목에는 기존 매수/매도 거래가 있습니다. 기초 잔고와 거래 내역이 함께 합산되어 수량이 중복될 수 있습니다. 기준일 이전 거래가 이미 포함되지 않았는지 확인했나요?'))return;}if(db.openingBalances.some(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol&&x.date===b.date)){if(!confirm('같은 계좌·종목·기준일의 기초 잔고가 있습니다. 별도 잔고로 추가할까요?'))return;}db.openingBalances.push(b);let sec=db.securities.find(x=>x.accountId===b.accountId&&String(x.symbol).toUpperCase()===b.symbol);if(!sec)db.securities.push({owner:b.owner,accountId:b.accountId,symbol:b.symbol,name:b.name,market:b.market,currency:b.currency,category:b.category||'미분류',annualDps:0});else{sec.name=b.name||sec.name;sec.category=b.category||sec.category||'미분류';sec.market=b.market;sec.currency=b.currency;}save();e.target.reset();e.target.date.value=today();renderAccountSelects();};
  document.getElementById('categoryForm').onsubmit=e=>{e.preventDefault();let c=formObj(e.target).categoryName.trim();if(!c)return;if(db.assetCategories.includes(c)){alert('이미 등록된 분류입니다.');return;}db.assetCategories.push(c);save();e.target.reset();};
 document.getElementById('cashForm').onsubmit=e=>{e.preventDefault();let c=formObj(e.target);let i=db.cash.findIndex(x=>x.accountId===c.accountId&&x.currency===c.currency);if(i>=0)db.cash[i].amount=num(c.amount);else db.cash.push({...c,id:uid(),amount:num(c.amount)});save();e.target.reset()};
 document.getElementById('fxForm').onsubmit=e=>{e.preventDefault();const v=formObj(e.target);if(num(v.fx)>0)db.fx=num(v.fx);db.fxMode=v.mode==='manual'?'manual':'auto';save()};
-function exportData(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='family-assets-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+function exportData(prefix){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(typeof prefix==='string'?prefix:'family-assets-backup-')+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>5*1024*1024){alert('백업 파일이 너무 큽니다(5MB 초과).');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||typeof x!=='object'||!Array.isArray(x.trades)||!Array.isArray(x.cash))throw 0;const cnt=recordCount(x);if(!confirm(`백업 파일(${cnt}건)로 현재 데이터를 전부 교체합니다. 현재 데이터는 사라집니다. 계속할까요?`))return;db={...structuredClone(blank),...x};if(!Array.isArray(db.accounts))db.accounts=[];ensureAccounts();allowEmptySave=cnt===0;save();alert('복원 완료')}catch(err){alert('올바른 백업 파일이 아닙니다.')}};r.readAsText(f)}
 function downloadCSV(){let lines=[['date','owner','account','side','symbol','name','quantity','price','currency','fee'],...db.trades.map(t=>[t.date,t.owner,accountName(t.accountId),t.side,t.symbol,t.name,t.quantity,t.price,t.currency,t.fee])];let csv='\ufeff'+lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='trades.csv';a.click()}
 function resetData(){if(confirm('모든 자산·거래·배당 데이터가 삭제됩니다. 백업했나요?')&&confirm('정말 초기화할까요?')){db=structuredClone(blank);allowEmptySave=true;ensureAccounts();save()}}
@@ -438,6 +545,8 @@ function normalizeDb(){
  if(!db.divAuto||typeof db.divAuto!=='object'||Array.isArray(db.divAuto))db.divAuto={};
  if(!db.divPolicy||typeof db.divPolicy!=='object'||Array.isArray(db.divPolicy))db.divPolicy={};
  if(!['auto','manual'].includes(db.fxMode))db.fxMode='auto';
+ ['taxKind','taxCfg','divSkip','fxHist'].forEach(k=>{if(!db[k]||typeof db[k]!=='object'||Array.isArray(db[k]))db[k]={}});
+ if(db.sim!==undefined&&(!db.sim||typeof db.sim!=='object'||Array.isArray(db.sim)))delete db.sim;
  if(!(num(db.fx)>0))db.fx=1350;
  db.goal=num(db.goal);
 }
@@ -501,23 +610,23 @@ function priceCell(h){
  return `${px(h.price,h.quoteCurrency)}<small>${sub}</small>`;
 }
 function renderHoldings(){
- const all=holdings(),totalVal=all.reduce((a,h)=>a+h.wonValue,0);all.forEach(h=>h.share=totalVal?h.wonValue/totalVal*100:0);
+ const all=holdings(),totalVal=all.reduce((a,h)=>a+h.wonValue,0),dm=divWonMap();all.forEach(h=>{h.share=totalVal?h.wonValue/totalVal*100:0;h.divWon=dm[h.accountId+'|'+h.symbol]||0;h.totRet=h.wonCost>0?(h.wonProfit+h.divWon)/h.wonCost*100:null});
  const rows=sortHoldings(all.filter(h=>hOwner==='ALL'||h.owner===hOwner));
- const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;return a},{cost:0,val:0,day:0,prev:0,annual:0});
+ const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
-<td>${esc(h.owner)}<small>${esc(accountName(h.accountId))}</small></td>
-<td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.market)}</small></td><td>${esc(h.category)}</td>
+<td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
 <td class="num">${qtyFmt(h.qty)}</td><td class="num">${px(h.avg,h.currency)}</td><td class="num">${priceCell(h)}</td>
 <td class="num ${cls(h.dayChange)}">${h.prev?`${sgnPx(h.dayChange,h.quoteCurrency)}<small>${pct(h.dayPct)}</small>`:'—'}</td>
 <td class="num">${fmt(h.wonCost)}</td><td class="num"><b>${fmt(h.wonValue)}</b></td>
 <td class="num ${cls(h.wonProfit)}">${sgn(h.wonProfit)}</td>
 <td class="num ${cls(h.retPct)}"><b>${pct(h.retPct)}</b>${h.currency!=='KRW'&&h.localRetPct!==null?`<small>주가 ${pct(h.localRetPct)}</small>`:''}</td>
+<td class="num ${cls(h.totRet)}"><b>${pct(h.totRet)}</b><small>${h.divWon>0?'받은 배당 '+fmt(h.divWon):'받은 배당 없음'}</small></td>
 <td class="num ${cls(h.dayWon)}">${h.prev?sgn(h.dayWon):'—'}</td>
 <td class="num">${h.yieldPct>0?h.yieldPct.toFixed(2)+'%':'—'}<small>${h.wonAnnual>0?fmt(h.wonAnnual)+'/년':''}</small></td>
 <td class="num">${h.share.toFixed(1)}%</td>
-<td><button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
+<td><button class="btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="openQuick('BUY',this.dataset.a,this.dataset.s)">기록</button> <button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
  const pnl=sum.val-sum.cost,dayPrev=sum.prev;
- document.getElementById('holdingsFoot').innerHTML=rows.length?`<tr><td colspan="7"><b>합계 (${rows.length}종목)</b></td><td class="num"><b>${fmt(sum.cost)}</b></td><td class="num"><b>${fmt(sum.val)}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b></td><td class="num ${cls(pnl)}"><b>${pct(sum.cost?pnl/sum.cost*100:NaN)}</b></td><td class="num ${cls(sum.day)}"><b>${dayPrev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
+ document.getElementById('holdingsFoot').innerHTML=rows.length?`<tr><td colspan="6"><b>합계 (${rows.length}종목)</b></td><td class="num"><b>${fmt(sum.cost)}</b></td><td class="num"><b>${fmt(sum.val)}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b></td><td class="num ${cls(pnl)}"><b>${pct(sum.cost?pnl/sum.cost*100:NaN)}</b></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>배당 ${fmt(sum.div)}</small></td><td class="num ${cls(sum.day)}"><b>${dayPrev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
  renderDashSummary(all);
  // 시세 안내
  const held=heldItems(),miss=held.filter(i=>!(db.quotes[i.symbol]&&num(db.quotes[i.symbol].price)>0)),box=document.getElementById('quoteNotice');
@@ -589,11 +698,11 @@ async function refreshQuotes(){
    if(!/^[A-Z0-9.\-=^]{1,15}$/.test(k)||!d||!Array.isArray(d.events))return;
    db.divAuto[k]={fetchedAt:now,currency:typeof d.currency==='string'?d.currency.slice(0,5):null,events:d.events.map(e=>({t:Number(e.t),amount:Number(e.amount)})).filter(e=>Number.isFinite(e.t)&&e.t>0&&e.amount>0).slice(-60)}});
   if(data.fx&&num(data.fx.USDKRW)>0)db.fxAuto={rate:num(data.fx.USDKRW),time:data.fx.time||now,fetchedAt:now};
-  db.updated=now;quoteState={ok,total:items.length,errors:data.errors||{},fatal:'',at:now};
+  db.updated=now;quoteState={ok,total:items.length,errors:data.errors||{},fatal:'',at:now};if(ok>0)autoSnapshot();await backfillFx();
   st.textContent=`시세 ${ok}/${items.length} · USD/KRW ${currentFx().toLocaleString('ko-KR',{maximumFractionDigits:1})}${db.fxMode==='manual'?'(수동)':''} · ${new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}`;
  }catch(e){
   console.error(e);quoteState={ok:0,total:items.length,errors:{},fatal:quoteErrMsg(e),at:null};st.textContent='시세 조회 실패 · 직전 값 표시 중';
- }finally{quoting=false;save()}
+ }finally{quoting=false;save('quotes')}
 }
 setInterval(()=>{if(!document.hidden&&cloudReady&&currentUser)refreshQuotes()},10*60*1000);
 
@@ -611,7 +720,7 @@ function editTrade(id){
   {k:'date',label:'거래일',type:'date',req:1},{k:'owner',label:'소유자',type:'owner'},{k:'accountId',label:'계좌',type:'account'},
   {k:'side',label:'거래구분',type:'select',opts:[['BUY','매수'],['SELL','매도']]},{k:'symbol',label:'티커',type:'text',upper:1,req:1},{k:'name',label:'종목명',type:'text',req:1},
   {k:'market',label:'시장',type:'select',opts:MARKETS},{k:'category',label:'투자 분류',type:'category'},{k:'quantity',label:'수량',type:'number',step:'0.000001',min:'0.000001',req:1},
-  {k:'price',label:'거래단가',type:'number',step:'0.0001',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS},{k:'fee',label:'수수료',type:'number',step:'0.01',min:'0'}],
+  {k:'price',label:'거래단가',type:'number',step:'0.0001',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS},{k:'fee',label:'수수료',type:'number',step:'0.01',min:'0'},{k:'fx',label:'환율 (USD 거래, 원/달러 · 세금 계산용)',type:'number',min:'0'}],
   onSave:v=>{
    if(!(v.quantity>0))return '수량은 0보다 커야 합니다.';
    const old={...t},wasOver=replay().over;Object.assign(t,v);
@@ -625,7 +734,7 @@ function editOpening(id){
   {k:'date',label:'기준일',type:'date',req:1},{k:'owner',label:'소유자',type:'owner'},{k:'accountId',label:'계좌',type:'account'},
   {k:'symbol',label:'티커',type:'text',upper:1,req:1},{k:'name',label:'종목명',type:'text',req:1},{k:'category',label:'투자 분류',type:'category'},
   {k:'market',label:'시장',type:'select',opts:MARKETS},{k:'quantity',label:'보유 수량',type:'number',step:'0.000001',min:'0.000001',req:1},
-  {k:'price',label:'평균 매입단가',type:'number',step:'0.0001',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS}],
+  {k:'price',label:'평균 매입단가',type:'number',step:'0.0001',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS},{k:'fx',label:'매입 환율 (USD · 세금 계산용)',type:'number',min:'0'}],
   onSave:v=>{
    if(!(v.quantity>0))return '수량은 0보다 커야 합니다.';
    const old={...b},wasOver=replay().over;Object.assign(b,v);
@@ -738,14 +847,14 @@ function sanitizeDb(){
    if('currency' in x&&!/^[A-Z]{3}$/.test(String(x.currency)))x.currency=String(x.currency).replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()||'KRW';
    if('market' in x&&!['US','KR'].includes(x.market))x.market=x.market==='KR'?'KR':'US';
    if('date' in x&&!/^\d{4}-\d{2}-\d{2}$/.test(String(x.date)))x.date=String(x.date).replace(/[^0-9-]/g,'').slice(0,10);
-   ['quantity','price','fee','gross','tax','amount','total','self','spouse','netFlow'].forEach(f=>{if(f in x&&typeof x[f]!=='number'){const n=Number(x[f]);x[f]=Number.isFinite(n)?n:0}});
+   ['quantity','price','fee','gross','tax','amount','total','self','spouse','netFlow','fx'].forEach(f=>{if(f in x&&typeof x[f]!=='number'){const n=Number(x[f]);x[f]=Number.isFinite(n)?n:0}});
   });
  });
 }
 
 /* ---------- 보안: 로그인 시도 제한 · 자동 로그아웃 · 로컬 캐시 삭제 ---------- */
 let loginFails=0,lockUntil=0,idleTimer=null;const IDLE_MS=30*60*1000;
-function wipeLocal(){try{localStorage.removeItem(KEY)}catch(e){}}
+function wipeLocal(){try{localStorage.removeItem(KEY);localStorage.removeItem('fam_quick_last')}catch(e){}}
 function armIdle(){clearTimeout(idleTimer);if(!currentUser)return;idleTimer=setTimeout(()=>signOutNow('idle'),IDLE_MS)}
 ['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,armIdle,{passive:true}));
 document.getElementById('pwForm').addEventListener('submit',async e=>{
@@ -895,7 +1004,7 @@ function editDividend(id){
  openEditor({title:'배당 내역 수정',values:{...d,net:Math.round((num(d.gross)-num(d.tax))*1e6)/1e6},note:'세후 금액을 입력하면 세금은 (세전 − 세후)로 자동 계산됩니다.',fields:[
   {k:'date',label:'배당 지급일',type:'date',req:1},{k:'owner',label:'소유자',type:'owner'},{k:'accountId',label:'계좌',type:'account'},
   {k:'symbol',label:'티커',type:'text',upper:1,req:1},{k:'status',label:'구분',type:'select',opts:[['RECEIVED','실제 수령'],['CONFIRMED','확정']]},
-  {k:'gross',label:'세전 배당금',type:'number',step:'0.01',min:'0',req:1},{k:'net',label:'세후 배당금',type:'number',step:'0.01',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS}],
+  {k:'gross',label:'세전 배당금',type:'number',step:'0.01',min:'0',req:1},{k:'net',label:'세후 배당금',type:'number',step:'0.01',min:'0',req:1},{k:'currency',label:'통화',type:'select',opts:CURS},{k:'fx',label:'환율 (USD · 금융소득 계산용)',type:'number',min:'0'}],
   onSave:v=>{if(v.net>v.gross+1e-9)return '세후 금액이 세전 금액보다 클 수 없습니다.';const{net,...rest}=v;Object.assign(d,rest,{tax:Math.round((v.gross-net)*1e6)/1e6})}});
 }
 
@@ -994,12 +1103,12 @@ function editHolding(accountId,symbol){
  else{const plan=h.plan;const act=[];for(let m=1;m<=12;m++)if(plan[m]>0)act.push(m);
   if(e0.payoutWeights&&Object.keys(e0.payoutWeights).length){const ws=Object.entries(e0.payoutWeights).filter(([,v])=>num(v)>0),tw=ws.reduce((x,[,v])=>x+num(v),0);ws.forEach(([m,v])=>{cells[m]=Math.round(num(v)/tw*10000)/100})}
   else{const ms=String(e0.payoutMonths||'').split(',').map(x=>parseInt(x.trim(),10)).filter(x=>x>=1&&x<=12);const use=ms.length?ms:(on?[1,2,3,4,5,6,7,8,9,10,11,12]:[]);use.forEach(m=>{cells[m]=Math.round(10000/use.length)/100})}}
- const vals={owner:h.owner,account:accountName(accountId),symbol,currency:h.currency,name:h.name,market:h.market,category:h.category==='미분류'?'':h.category,manualPrice:s0.manualPrice||'',quantity:direct?direct.quantity:h.qty,price:direct?direct.price:h.avg,
+ const vals={owner:h.owner,account:accountName(accountId),symbol,currency:h.currency,name:h.name,market:h.market,category:h.category==='미분류'?'':h.category,manualPrice:s0.manualPrice||'',taxKind:(db.taxKind&&TAX_KINDS[db.taxKind[symbol]])?db.taxKind[symbol]:'AUTO',quantity:direct?direct.quantity:h.qty,price:direct?direct.price:h.avg,
   div:{auto,autoText,on,mode,yieldPct:origYield||'',payDay:num(e0.payDay)||15,cells,base:h.qty*h.price,cur:h.quoteCurrency}};
  const fields=[{k:'owner',label:'소유자',type:'ro'},{k:'account',label:'계좌',type:'ro'},{k:'symbol',label:'티커 (변경 불가)',type:'ro'},
   {k:'name',label:'종목명',type:'text',req:1},{k:'market',label:'시장',type:'select',opts:MARKETS},{k:'category',label:'투자 분류',type:'category'}];
  if(direct)fields.push({k:'quantity',label:'보유 수량',type:'number',step:'0.000001',min:'0.000001',req:1},{k:'price',label:`평균 매입단가 (${h.currency})`,type:'number',step:'0.0001',min:'0',req:1});
- fields.push({k:'currency',label:'통화',type:'ro'},{k:'manualPrice',label:`수동 현재가 (${h.currency}) — 시세 조회가 안 될 때만`,type:'number',step:'0.0001',min:'0'},{k:'div',label:'배당 설정',type:'divplan'});
+ fields.push({k:'currency',label:'통화',type:'ro'},{k:'taxKind',label:'세금 유형',type:'select',opts:[['AUTO','자동 추정 · '+TAX_KINDS[guessTaxKind(h.market,h.name)]],...Object.entries(TAX_KINDS)],wide:1},{k:'manualPrice',label:`수동 현재가 (${h.currency}) — 시세 조회가 안 될 때만`,type:'number',step:'0.0001',min:'0'},{k:'div',label:'배당 설정',type:'divplan'});
  openEditor({title:`${h.name} 수정`,values:vals,
   note:direct?'수량·평균단가는 이 종목의 기초 잔고(직접 등록)를 수정합니다. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.':'이 종목은 매수·매도 거래로 수량이 계산됩니다. 수량·평균단가는 매수·매도 탭의 거래 이력에서 수정하세요. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.',
   fields,onSave:v=>{
@@ -1025,17 +1134,18 @@ function editHolding(accountId,symbol){
    }
    // 배당 정책은 종목 단위(소유자·계좌 무관)로 저장. 예전에 입력한 주당 배당금 등 기존 값은 건드리지 않는다.
    db.divPolicy[symbol]=p.auto?{auto:true}:upd;
+   if(!db.taxKind)db.taxKind={};if(v.taxKind==='AUTO')delete db.taxKind[symbol];else db.taxKind[symbol]=v.taxKind;
   }});
 }
 
 /* ---------- 배당 실적 입력 (세전/세후) ---------- */
 document.getElementById('divForm').onsubmit=e=>{
- e.preventDefault();const f=e.target,d=formObj(f),gross=num(d.gross),net=num(d.net);
- if(net>gross+1e-9){alert('세후 금액이 세전 금액보다 클 수 없습니다.');return}
- db.dividends.push({id:uid(),date:d.date,owner:d.owner,accountId:d.accountId,symbol:String(d.symbol||'').toUpperCase(),status:d.status,gross,tax:Math.round((gross-net)*1e6)/1e6,currency:d.currency});
- save();f.reset();f.date.value=today();updateTaxView();renderDividendSymbols();
+ e.preventDefault();const f=e.target,d=formObj(f),net=num(d.net),sec=db.securities.find(s=>s.accountId===d.accountId&&String(s.symbol).toUpperCase()===String(d.symbol||'').toUpperCase());
+ const gross=String(d.gross).trim()===''?Math.round(grossFromNet(net,d.accountId,sec?.market||(d.currency==='KRW'?'KR':'US'))*100)/100:num(d.gross);
+ const r=addDividend({date:d.date,owner:d.owner,accountId:d.accountId,symbol:d.symbol,status:d.status,gross,net,currency:d.currency});if(typeof r==='string'){alert(r);return}
+ const keepO=f.owner.value,keepA=f.accountId.value;save();f.reset();f.date.value=today();f.owner.value=keepO;renderAccountSelects();f.accountId.value=keepA;updateTaxView();renderDividendSymbols();showToast('배당을 기록했어요',()=>{db.dividends=db.dividends.filter(x=>x.id!==r.id);save()});
 };
-function updateTaxView(){const f=document.getElementById('divForm');if(!f)return;const g=num(f.gross.value),n=num(f.net.value);const v=f.querySelector('[name=taxView]');if(!f.gross.value||!f.net.value){v.value='';return}const t=g-n;v.value=t<-1e-9?'세후가 세전보다 큽니다':`${(Math.round(t*100)/100).toLocaleString()} (${g>0?(t/g*100).toFixed(1):0}%)`}
+function updateTaxView(){const f=document.getElementById('divForm');if(!f)return;const g=num(f.gross.value),n=num(f.net.value);const v=f.querySelector('[name=taxView]');if(f.net.value&&!f.gross.value){v.value='세전을 비우면 계좌 세율로 계산';return}if(!f.gross.value||!f.net.value){v.value='';return}const t=g-n;v.value=t<-1e-9?'세후가 세전보다 큽니다':`${(Math.round(t*100)/100).toLocaleString()} (${g>0?(t/g*100).toFixed(1):0}%)`}
 ['gross','net'].forEach(n=>document.querySelector(`#divForm [name=${n}]`).addEventListener('input',updateTaxView));
 document.getElementById('divYear').addEventListener('change',e=>{divYear=Number(e.target.value);renderDivPlan()});
 document.getElementById('divSymTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-a]');if(tr)editHolding(tr.dataset.a,tr.dataset.s)});
@@ -1053,10 +1163,10 @@ function renderOwnerSummary(hs){
  el.innerHTML=`<table><thead><tr><th>구분</th><th class="num">총자산 (주식+현금)</th><th class="num">주식 평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">오늘 변동</th></tr></thead><tbody>${owners.map(([o,s])=>row(esc(o),s)).join('')}${row('부부 전체',all,'totalrow')}<tr><td colspan="6" class="subhead">계좌별</td></tr>${accs.map(([a,s])=>row(esc(a.name),s,'',esc(a.owner)+' · '+esc(a.institution))).join('')}</tbody></table>`;
 }
 function renderDashSummary(all){
- const g={};all.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,price:h.price,quoteCurrency:h.quoteCurrency,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set()});x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.owners.add(h.owner)});
+ const g={};all.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,divWon:0,price:h.price,quoteCurrency:h.quoteCurrency,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set()});x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.divWon+=h.divWon||0;x.owners.add(h.owner)});
  const rows=Object.values(g).sort((a,b)=>b.wonValue-a.wonValue);
  document.getElementById('dashHoldings').innerHTML=rows.length?rows.map(x=>{const avg=x.qty>0?x.cost/x.qty:0,ret=x.wonCost>0?x.wonProfit/x.wonCost*100:null;
-  return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('·')}</small></td><td>${esc(x.category)}</td><td>${esc(x.market)}</td><td class="num">${qtyFmt(x.qty)}</td><td class="num">${px(avg,x.currency)}</td><td class="num">${px(x.price,x.quoteCurrency)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td><td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td><td class="num ${cls(ret)}"><b>${pct(ret)}</b></td><td class="num ${cls(x.dayChange)}">${x.prev?pct(x.dayPct):'—'}</td><td class="num">${fmt(x.wonAnnual)}</td></tr>`}).join(''):'<tr><td colspan="11" class="empty">아직 등록된 보유 종목이 없습니다.</td></tr>';
+  return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('·')}</small></td><td>${esc(x.category)}</td><td>${esc(x.market)}</td><td class="num">${qtyFmt(x.qty)}</td><td class="num">${px(avg,x.currency)}</td><td class="num">${px(x.price,x.quoteCurrency)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td><td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td><td class="num ${cls(ret)}"><b>${pct(ret)}</b></td><td class="num ${cls(x.wonProfit+x.divWon)}"><b>${pct(x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null)}</b>${x.divWon>0?`<small>배당 ${fmt(x.divWon)}</small>`:""}</td><td class="num ${cls(x.dayChange)}">${x.prev?pct(x.dayPct):'—'}</td><td class="num">${fmt(x.wonAnnual)}</td></tr>`}).join(''):'<tr><td colspan="12" class="empty">아직 등록된 보유 종목이 없습니다.</td></tr>';
 }
 
 /* ---------- 성장 분석: 과거 이력 + 누적 막대 ---------- */
@@ -1159,6 +1269,423 @@ function initSort(id){
  hint.querySelector('button').onclick=()=>{sortStacks[id]=[];render();paintSortHeads(id)};
  wrap.parentNode.insertBefore(hint,wrap);paintSortHeads(id)}
 Object.keys(SORT_COLS).forEach(initSort);
+/* ================= v4: 빠른 기록 · 받을 배당 체크 · 덮어쓰기 방지 · 세금 · 미래 시뮬레이션 ================= */
+function goTab(id){const b=document.querySelector(`.tabs button[data-tab="${id}"]`);if(b)b.click()}
+function r2(n,cur){return cur==='KRW'?Math.round(num(n)):Math.round(num(n)*100)/100}
+function secOf(h){return db.securities.find(s=>s.accountId===h.accountId&&String(s.symbol).toUpperCase()===h.symbol)||{}}
+function isKrCode(s){return /^[0-9][0-9A-Z]{5}$/.test(String(s||'').toUpperCase())||/\.(KS|KQ)$/i.test(String(s||''))}
+
+/* ---------- 알림 (되돌리기) ---------- */
+let toastTimer=null;
+function showToast(msg,undo){
+ const t=document.getElementById('toast');if(!t)return;clearTimeout(toastTimer);
+ t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button type="button">되돌리기</button>':''}`;t.classList.remove('hidden');
+ if(undo)t.querySelector('button').onclick=()=>{undo();t.classList.add('hidden')};
+ toastTimer=setTimeout(()=>t.classList.add('hidden'),6000);
+}
+
+/* ---------- 기록 공통 (매매 · 배당) ---------- */
+function addTrade(t){
+ t.symbol=String(t.symbol||'').trim().toUpperCase();
+ Object.assign(t,{id:uid(),quantity:num(t.quantity),price:num(t.price),fee:num(t.fee)});
+ if(t.currency==='USD'){const fx=num(t.fx)>0?num(t.fx):fxFor(t.date);if(fx)t.fx=fx;else delete t.fx}else delete t.fx;
+ if(!t.symbol)return '종목을 입력하세요.';
+ if(!(t.quantity>0))return '수량을 입력하세요.';
+ if(!(t.price>0))return '단가(또는 총 금액)를 입력하세요.';
+ if(!db.accounts.some(a=>a.id===t.accountId&&a.owner===t.owner))return '소유자와 계좌를 확인하세요.';
+ if(t.side==='SELL'){const held=holdings().find(h=>h.accountId===t.accountId&&h.symbol===t.symbol);if(!held||held.qty+1e-8<t.quantity)return '매도 수량이 현재 보유 수량'+(held?`(${qtyFmt(held.qty)})`:'')+'보다 많습니다.'}
+ db.trades.push(t);
+ let sec=db.securities.find(s=>s.accountId===t.accountId&&String(s.symbol).toUpperCase()===t.symbol);
+ if(!sec)db.securities.push({owner:t.owner,accountId:t.accountId,symbol:t.symbol,name:t.name||t.symbol,market:t.market,currency:t.currency,category:t.category||'미분류',annualDps:0});
+ else{sec.name=t.name||sec.name;sec.category=t.category||sec.category||'미분류';sec.market=t.market||sec.market;sec.currency=t.currency||sec.currency}
+ return null;
+}
+function addDividend(d){
+ const gross=num(d.gross),net=num(d.net);
+ if(!(net>0)&&!(gross>0))return '받은 금액을 입력하세요.';
+ if(net>gross+1e-9)return '세후 금액이 세전 금액보다 클 수 없습니다.';
+ const rec={id:uid(),date:d.date,owner:d.owner,accountId:d.accountId,symbol:String(d.symbol||'').toUpperCase(),status:d.status||'RECEIVED',gross,tax:Math.round((gross-net)*1e6)/1e6,currency:d.currency};
+ if(rec.currency==='USD'){const fx=num(d.fx)>0?num(d.fx):fxFor(rec.date);if(fx)rec.fx=fx}
+ db.dividends.push(rec);return rec;
+}
+/* ---------- 거래일 환율 자동 (시세 함수의 날짜별 환율) ---------- */
+let fxHistSupported=null;
+function fxFor(date){if(!date||date>=today())return currentFx();const v=db.fxHist&&db.fxHist[date];return num(v)>0?num(v):null}
+async function ensureFx(dates){
+ if(!supabaseClient||!currentUser||fxHistSupported===false)return;
+ if(!db.fxHist||typeof db.fxHist!=='object')db.fxHist={};const td=today();
+ const need=[...new Set(dates.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||''))&&d<td&&!(num(db.fxHist[d])>0)))].slice(0,200);
+ if(!need.length)return;
+ try{const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:[],fxDates:need}});if(error)throw error;
+  if(!data||typeof data!=='object'||!('fxHist' in data)){fxHistSupported=false;return}
+  fxHistSupported=true;Object.entries(data.fxHist||{}).forEach(([d,v])=>{if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&num(v)>0)db.fxHist[d]=num(v)});
+ }catch(e){console.error(e)}
+}
+async function backfillFx(){
+ const td=today(),recs=[...db.trades,...db.dividends].filter(x=>x.currency==='USD'&&!(num(x.fx)>0)&&x.date);
+ if(!recs.length)return 0;
+ await ensureFx(recs.map(x=>x.date));
+ let n=0;recs.forEach(x=>{const fx=fxFor(x.date);if(fx){x.fx=fx;n++}});return n;
+}
+function fxLine(date){
+ const d=date||today(),v=fxFor(d),lbl=d===today()?'오늘':Number(d.slice(5,7))+'월 '+Number(d.slice(8,10))+'일';
+ if(v)return `환율 ${v.toLocaleString('ko-KR',{maximumFractionDigits:2})}원 · ${lbl} 기준 자동 적용`;
+ if(fxHistSupported===false)return `${lbl} 환율은 시세 함수를 새 버전으로 다시 배포하면 자동으로 채워져요. 그 전까지는 현재 환율로 계산해요.`;
+ return `${lbl} 환율을 불러오는 중이에요.`;
+}
+function divWonMap(){const m={};db.dividends.forEach(d=>{if(d.status!=='RECEIVED')return;const k=d.accountId+'|'+String(d.symbol||'').toUpperCase(),fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):currentFx()):1;m[k]=(m[k]||0)+(num(d.gross)-num(d.tax))*fx});return m}
+function grossFromNet(net,accountId,market){const r=divTaxRate(accountId,market);return r<1?net/(1-r):net}
+
+/* ---------- 빠른 기록 창 ---------- */
+let qKind='BUY',qCtx=null,qAmountTyped=false,qLookupTimer=null;
+const QLAST_KEY='fam_quick_last';
+function qLast(){try{return JSON.parse(localStorage.getItem(QLAST_KEY)||'null')}catch(e){return null}}
+function setQLast(v){try{localStorage.setItem(QLAST_KEY,JSON.stringify(v))}catch(e){}}
+function qf(){return document.getElementById('quickForm')}
+function quickPickItems(){
+ const hs=holdings().slice().sort((a,b)=>a.owner.localeCompare(b.owner,'ko')||b.wonValue-a.wonValue);
+ const items=hs.map(h=>({key:h.accountId+'|'+h.symbol,owner:h.owner,accountId:h.accountId,symbol:h.symbol,name:h.name,market:h.market,currency:h.currency,quoteCurrency:h.quoteCurrency,category:h.category,h}));
+ if(qKind==='DIV'){const seen=new Set(items.map(i=>i.key));db.securities.forEach(s=>{const k=s.accountId+'|'+String(s.symbol).toUpperCase();if(seen.has(k))return;seen.add(k);items.push({key:k,owner:s.owner,accountId:s.accountId,symbol:String(s.symbol).toUpperCase(),name:s.name||s.symbol,market:s.market,currency:s.currency,quoteCurrency:s.currency,category:s.category,h:null,sold:true})})}
+ return items;
+}
+function fillQuickPick(want){
+ const sel=document.getElementById('qPick'),items=quickPickItems();
+ const opt=i=>`<option value="${esc(i.key)}">${esc(i.name)} (${esc(i.symbol)}) · ${esc(accountName(i.accountId))}${i.sold?' · 매도함':''}</option>`;
+ let html='';['본인','배우자'].forEach(o=>{const g=items.filter(i=>i.owner===o);if(g.length)html+=`<optgroup label="${o}">${g.map(opt).join('')}</optgroup>`});
+ if(qKind==='BUY')html+='<option value="__new">+ 새 종목 매수</option>';
+ sel.innerHTML=html||'<option value="">보유 종목이 없습니다</option>';
+ const keys=[...sel.options].map(o=>o.value);
+ if(want&&keys.includes(want))sel.value=want;else if(qKind==='BUY'&&!items.length)sel.value='__new';
+ onQuickPick();
+}
+function fillQuickAccounts(keep){
+ const f=qf(),o=f.owner.value,accs=db.accounts.filter(a=>a.owner===o);
+ f.accountId.innerHTML=accs.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.institution)} (${esc(a.type)})</option>`).join('')||'<option value="">계좌를 먼저 등록하세요</option>';
+ if(keep&&accs.some(a=>a.id===keep))f.accountId.value=keep;
+}
+function openQuick(kind,accountId,symbol,preset){
+ const f=qf();f.reset();document.getElementById('qErr').textContent='';qAmountTyped=false;
+ const last=qLast();qKind=kind||last?.kind||'BUY';
+ f.date.value=today();renderCategorySelects();
+ f.owner.value=last?.owner||'본인';fillQuickAccounts(last?.accountId);
+ setQuickKind(qKind,accountId&&symbol?accountId+'|'+String(symbol).toUpperCase():(last?.kind===qKind?last.pick:''));
+ if(preset){Object.entries(preset).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v});updateQuick()}
+ document.getElementById('quickDlg').showModal();
+}
+function closeQuick(){document.getElementById('quickDlg').close()}
+function setQuickKind(k,want){
+ qKind=k;const f=qf();
+ document.querySelectorAll('#qKind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ f.querySelectorAll('.qt').forEach(e=>e.classList.toggle('hidden',k==='DIV'));
+ f.querySelectorAll('.qd1').forEach(e=>e.classList.toggle('hidden',k!=='DIV'));
+ document.getElementById('qAll').classList.toggle('hidden',k!=='SELL');
+ fillQuickPick(want!==undefined?want:document.getElementById('qPick').value);
+}
+function quickCtx(){
+ const f=qf(),v=document.getElementById('qPick').value;
+ if(v==='__new'){const sym=f.symbol.value.trim().toUpperCase(),mk=f.market.value;return {isNew:true,owner:f.owner.value,accountId:f.accountId.value,symbol:sym,name:f.name.value.trim()||sym,market:mk,currency:mk==='KR'?'KRW':'USD',quoteCurrency:mk==='KR'?'KRW':'USD',category:f.category.value||'미분류',h:null}}
+ return quickPickItems().find(i=>i.key===v)||null;
+}
+function onQuickPick(){
+ const f=qf(),v=document.getElementById('qPick').value;
+ document.getElementById('qNew').classList.toggle('hidden',v!=='__new');
+ qCtx=quickCtx();
+ if(qCtx&&!qCtx.isNew){
+  const h=qCtx.h,cur=qCtx.currency;
+  if(qKind!=='DIV'){if(h&&h.price>0)f.price.value=r2(h.price,cur==='KRW'?'KRW':'USD4');}
+  else{const m=Number((f.date.value||today()).slice(5,7));let net=h?h.plan[m]:0;if(!(net>0)&&h){const paying=h.plan.filter(x=>x>0);net=paying.length?paying.reduce((a,b)=>a+b,0)/paying.length:0}f.net.value=net>0?r2(net,qCtx.quoteCurrency):'';f.gross.value=''}
+ }
+ f.querySelectorAll('.qfx').forEach(e=>e.classList.add('hidden'));
+ updateQuick();
+}
+function updateQuick(){
+ const f=qf(),box=document.getElementById('qPrev');qCtx=quickCtx();
+ if(!qCtx){box.textContent='종목을 선택하세요.';return}
+ const cur=qKind==='DIV'?qCtx.quoteCurrency:qCtx.currency;document.getElementById('qCur').textContent=cur?`(${cur})`:'';
+ if(qKind==='DIV'){
+  const net=num(f.net.value),gross=num(f.gross.value)||grossFromNet(net,qCtx.accountId,qCtx.market),tax=gross-net,fx=cur==='USD'?(fxFor(f.date.value||today())||currentFx()):1;
+  const rate=divTaxRate(qCtx.accountId,qCtx.market)*100;
+  box.innerHTML=net>0?`세전 <b>${px(gross,cur)}</b> · 세금 ${px(tax,cur)} (${num(f.gross.value)?(gross>0?(tax/gross*100).toFixed(1):0)+'%':'계좌 세율 '+rate.toFixed(1)+'%'})${cur==='USD'?` · 원화 약 ${fmt(net*fx)}<br><small class="muted">${esc(fxLine(f.date.value))}</small>`:''}`:'받은 금액(세후)만 넣으면 세전·세금은 계좌 세율로 자동 계산돼요.';
+  return;
+ }
+ const qty=num(f.qty.value);
+ if(qAmountTyped&&qty>0&&num(f.amount.value)>0)f.price.value=Math.round(num(f.amount.value)/qty*10000)/10000;
+ const price=num(f.price.value),fee=num(f.fee.value),gross=qty*price,fx=cur==='USD'?(fxFor(f.date.value||today())||currentFx()):1;
+ if(!qAmountTyped)f.amount.placeholder=gross>0?String(Math.round(gross*100)/100):'체결금액';
+ let html=qty>0&&price>0?`총 <b>${px(gross,cur)}</b>${fee?` · 수수료 ${px(fee,cur)}`:''}${cur==='USD'?` · 원화 약 ${fmt((gross+(qKind==='BUY'?fee:-fee))*fx)}`:''}`:'수량과 단가(또는 총 금액)를 넣으세요.';
+ if(qKind==='SELL'&&qCtx.h){
+  const h=qCtx.h;html+=`<br>보유 ${qtyFmt(h.qty)}주 · 평균단가 ${px(h.avg,h.currency)}`;
+  if(qty>0&&price>0){
+   const loc=(price-h.avg)*Math.min(qty,h.qty)-fee;html+=` · 예상 실현손익 <b class="${cls(loc)}">${sgnPx(loc,h.currency)}</b>`;
+   const kind=taxKind(h.symbol,h.market,h.name);
+   if(kind==='OVERSEAS'&&!isSheltered(h.accountId)){
+    const y=(f.date.value||today()).slice(0,4),T=taxEngine(Number(y),{date:f.date.value||today(),owner:h.owner,accountId:h.accountId,side:'SELL',symbol:h.symbol,name:h.name,market:h.market,currency:h.currency,quantity:qty,price,fee,fx:cur==='USD'?fx:undefined}),o=T.owners[h.owner],cfg=T.cfg;
+    if(o)html+=`<br>이 매도를 넣으면 ${esc(h.owner)}의 ${y}년 해외주식 양도차익 <b>${fmt(o.overseasGain)}</b> · ${o.overseasGain>cfg.cgtDeduction?`예상 양도세 <b class="negative">${fmt(o.cgt)}</b>`:`기본공제 ${compactWon(cfg.cgtDeduction).replace('₩','')} 이내라 세금 없음`}`;
+   }else if(kind==='KR_FUND'&&!isSheltered(h.accountId)&&loc>0)html+=`<br>국내상장 해외 ETF라 매매차익에 배당소득세(${taxCfg().etfRate}%)가 원천징수되고 금융소득에 합산돼요.`;
+  }
+ }
+ if(cur==='USD')html+=`<br><small class="muted">${esc(fxLine(f.date.value))}</small>`;
+ box.innerHTML=html;
+}
+function quickLookup(){
+ const f=qf(),sym=f.symbol.value.trim().toUpperCase();if(!sym)return;
+ if(isKrCode(sym))f.market.value='KR';
+ updateQuick();
+ if(!supabaseClient||!currentUser)return;clearTimeout(qLookupTimer);
+ qLookupTimer=setTimeout(async()=>{try{const mk=f.market.value;const {data}=await supabaseClient.functions.invoke('quotes',{body:{symbols:[{symbol:sym,market:mk}],fx:false}});const q=data&&data.quotes&&data.quotes[sym];if(q&&f.symbol.value.trim().toUpperCase()===sym){if(!f.name.value&&q.name)f.name.value=q.name;if(!num(f.price.value)&&num(q.price)>0)f.price.value=r2(q.price,mk==='KR'?'KRW':'USD4');updateQuick()}}catch(e){}},350);
+}
+function saveQuick(more){
+ const f=qf(),err=document.getElementById('qErr');err.textContent='';const c=quickCtx();
+ if(!c||!c.symbol){err.textContent='종목을 선택하거나 입력하세요.';return}
+ let rec=null,label='';
+ if(qKind==='DIV'){
+  const net=num(f.net.value),gross=num(f.gross.value)||grossFromNet(net,c.accountId,c.market);
+  const r=addDividend({date:f.date.value||today(),owner:c.owner,accountId:c.accountId,symbol:c.symbol,status:f.status.value,gross:r2(gross,c.quoteCurrency==='KRW'?'KRW':'USD'),net,currency:c.quoteCurrency,fx:num(f.dfx.value)});
+  if(typeof r==='string'){err.textContent=r;return}rec={coll:'dividends',id:r.id};label=`${c.name} 배당 ${px(net,c.quoteCurrency)} 기록`;
+ }else{
+  const t={date:f.date.value||today(),owner:c.owner,accountId:c.accountId,side:qKind,symbol:c.symbol,name:c.name,market:c.market,category:c.category,quantity:f.qty.value,price:f.price.value,currency:c.currency,fee:f.fee.value,fx:f.fx.value};
+  const e=addTrade(t);if(e){err.textContent=e;return}rec={coll:'trades',id:t.id};label=`${c.name} ${qKind==='BUY'?'매수':'매도'} ${qtyFmt(t.quantity)}주 기록`;
+ }
+ setQLast({kind:qKind,pick:c.isNew?c.accountId+'|'+c.symbol:document.getElementById('qPick').value,owner:c.owner,accountId:c.accountId});
+ save();
+ showToast(label,()=>{db[rec.coll]=db[rec.coll].filter(x=>x.id!==rec.id);save()});
+ if(more){const keep=c.isNew?c.accountId+'|'+c.symbol:document.getElementById('qPick').value;['qty','price','amount','net','gross'].forEach(n=>f.elements[n].value='');f.fee.value=0;qAmountTyped=false;fillQuickPick(keep)}
+ else closeQuick();
+}
+(function initQuick(){
+ const f=qf();if(!f)return;
+ document.querySelectorAll('#qKind button').forEach(b=>b.addEventListener('click',()=>setQuickKind(b.dataset.k)));
+ document.getElementById('qPick').addEventListener('change',onQuickPick);
+ f.owner.addEventListener('change',()=>{fillQuickAccounts();updateQuick()});
+ f.accountId.addEventListener('change',updateQuick);
+ f.symbol.addEventListener('change',quickLookup);f.symbol.addEventListener('blur',quickLookup);
+ f.market.addEventListener('change',updateQuick);
+ f.amount.addEventListener('input',()=>{qAmountTyped=num(f.amount.value)>0;updateQuick()});
+ f.price.addEventListener('input',()=>{qAmountTyped=false;f.amount.value='';updateQuick()});
+ ['qty','fee','fx','net','gross','dfx','date'].forEach(n=>f.elements[n].addEventListener('input',updateQuick));
+ f.date.addEventListener('change',async()=>{if(qKind==='DIV')onQuickPick();else updateQuick();await ensureFx([f.date.value]);updateQuick()});
+ document.querySelector('#tradeForm [name=date]').addEventListener('change',e=>ensureFx([e.target.value]));
+ document.querySelector('#divForm [name=date]').addEventListener('change',e=>ensureFx([e.target.value]));
+ document.getElementById('qAll').addEventListener('click',()=>{const c=quickCtx();if(c&&c.h){f.qty.value=c.h.qty;updateQuick()}});
+ document.getElementById('qSave').addEventListener('click',()=>saveQuick(false));
+ document.getElementById('qSaveMore').addEventListener('click',()=>saveQuick(true));
+ document.getElementById('quickDlg').addEventListener('click',e=>{if(e.target.id==='quickDlg')closeQuick()});
+})();
+
+/* ---------- 받을 배당 체크 (지난달 · 이번 달 예상분 중 미기록) ---------- */
+function divChecklist(){
+ const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,pd=new Date(cy,cm-2,1),yms=[ymKey(pd.getFullYear(),pd.getMonth()+1),ymKey(cy,cm)],out=[];
+ holdings().forEach(h=>{const ed=effDiv(h.symbol,secOf(h));if(ed.s.isDividend===false)return;
+  yms.forEach(ym=>{const y=Number(ym.slice(0,4)),m=Number(ym.slice(5,7)),amt=h.plan[m];if(!(amt>0))return;
+   if(db.dividends.some(d=>d.accountId===h.accountId&&String(d.symbol).toUpperCase()===h.symbol&&String(d.date||'').slice(0,7)===ym))return;
+   if(db.divSkip&&db.divSkip[h.accountId+'|'+h.symbol+'|'+ym])return;
+   const day=Math.min(Math.max(1,num(ed.s.payDay)||15),new Date(y,m,0).getDate());
+   out.push({ym,date:ym+'-'+String(day).padStart(2,'0'),h,net:amt,gross:h.planGross[m],cur:h.quoteCurrency})})});
+ return out.sort((a,b)=>a.date.localeCompare(b.date));
+}
+function checkReceive(i){
+ const it=divChecklist()[i];if(!it)return;const h=it.h,td=today(),date=it.date<td?it.date:td;
+ const r=addDividend({date,owner:h.owner,accountId:h.accountId,symbol:h.symbol,status:'RECEIVED',gross:r2(it.gross,it.cur),net:r2(it.net,it.cur),currency:it.cur});
+ if(typeof r==='string'){alert(r);return}
+ save();showToast(`${h.name} 배당 ${px(r2(it.net,it.cur),it.cur)} 기록`,()=>{db.dividends=db.dividends.filter(x=>x.id!==r.id);save()});
+}
+function checkEdit(i){const it=divChecklist()[i];if(!it)return;const td=today();openQuick('DIV',it.h.accountId,it.h.symbol,{date:it.date<td?it.date:td,net:r2(it.net,it.cur)})}
+function checkSkip(i){const it=divChecklist()[i];if(!it)return;if(!db.divSkip)db.divSkip={};const k=it.h.accountId+'|'+it.h.symbol+'|'+it.ym;db.divSkip[k]=1;save();showToast(`${it.h.name} ${Number(it.ym.slice(5))}월 배당은 건너뜀`,()=>{delete db.divSkip[k];save()})}
+function renderDivCheck(){
+ const list=divChecklist(),tb=document.getElementById('divCheck');
+ if(tb)tb.innerHTML=list.length?list.map((x,i)=>`<tr class="ckrow"><td>${esc(x.date)}${x.date>today()?'<small>예정</small>':''}</td><td>${esc(x.h.owner)}<small>${esc(accountName(x.h.accountId))}</small></td><td><b>${esc(x.h.name)}</b><small>${esc(x.h.symbol)}</small></td><td class="num"><b>${px(r2(x.net,x.cur),x.cur)}</b>${x.cur!=='KRW'?`<small>${fmt(won(x.net,x.cur))}</small>`:''}</td><td style="white-space:nowrap"><button class="btn-sm" onclick="checkReceive(${i})">받음</button> <button class="secondary btn-sm" onclick="checkEdit(${i})">금액 입력</button> <button class="ghost btn-sm" onclick="checkSkip(${i})">건너뛰기</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">지난달·이번 달 예상 배당은 모두 기록했어요.</td></tr>';
+ const dash=document.getElementById('dashDivCheck');
+ if(dash){const due=list.filter(x=>x.date<=today());dash.classList.toggle('hidden',!due.length);if(due.length)document.getElementById('dashDivCheckText').innerHTML=`입금됐을 배당 <b>${due.length}건</b>이 아직 기록되지 않았어요 · 예상 세후 ${fmt(due.reduce((a,x)=>a+won(x.net,x.cur),0))}`}
+}
+
+/* ---------- 덮어쓰기 방지: 다른 기기 변경 감지 ---------- */
+async function handleConflict(){
+ const {data,error}=await supabaseClient.from('app_state').select('payload,updated_at').eq('user_id',currentUser.id).maybeSingle();
+ if(error||!data){document.getElementById('authStatus').textContent='저장 충돌 확인 실패';return}
+ const keep={quotes:db.quotes,fxAuto:db.fxAuto,divAuto:db.divAuto,updated:db.updated};
+ if(userDirty){
+  const ok=confirm('다른 기기에서 먼저 저장한 내용이 있습니다.\n\n[확인] 최신 데이터를 불러옵니다. 이 화면에서 방금 입력한 내용은 백업 파일로 내려받아 둡니다.\n[취소] 이 화면의 내용으로 덮어씁니다. 다른 기기에서 입력한 내용은 사라집니다.');
+  if(!ok){serverVer=data.updated_at;setTimeout(persistCloud,0);return}
+  exportData('family-assets-unsaved-');
+ }
+ adoptServer(data,keep);document.getElementById('authStatus').textContent='다른 기기 변경 사항을 불러왔습니다';
+}
+function adoptServer(data,keep){
+ db={...structuredClone(blank),...(data.payload||{})};
+ if(keep&&keep.updated&&(!db.updated||keep.updated>db.updated)){db.quotes=keep.quotes;db.fxAuto=keep.fxAuto;db.divAuto=keep.divAuto;db.updated=keep.updated}
+ ensureAccounts();serverVer=data.updated_at||null;loadedCount=recordCount(db);userDirty=false;localStorage.setItem(KEY,JSON.stringify(db));render();
+}
+document.addEventListener('visibilitychange',async()=>{
+ if(document.hidden||!cloudReady||!currentUser||userDirty||cloudSaving)return;
+ try{const {data}=await supabaseClient.from('app_state').select('payload,updated_at').eq('user_id',currentUser.id).maybeSingle();if(data&&serverVer&&data.updated_at!==serverVer&&!userDirty)adoptServer(data,{quotes:db.quotes,fxAuto:db.fxAuto,divAuto:db.divAuto,updated:db.updated})}catch(e){}
+});
+
+/* ---------- 자동 스냅샷 (하루 한 번, 달마다 마지막 것만 유지) ---------- */
+function autoSnapshot(){
+ if(db.autoSnap===false)return;const d=today();
+ if(db.snapshots.some(s=>s.date===d))return;
+ const ym=d.slice(0,7);db.snapshots=db.snapshots.filter(s=>!(s.auto&&String(s.date).slice(0,7)===ym));
+ db.snapshots.push({id:uid(),date:d,...portfolioNow(),netFlow:0,note:'자동',auto:true});
+}
+
+/* ---------- 세금 ---------- */
+const TAX_DEFAULT={cgtDeduction:2500000,cgtRate:22,finThreshold:20000000,hiThreshold:10000000,etfRate:15.4};
+const TAX_KINDS={OVERSEAS:'해외주식 (양도세, 연 공제 후 과세)',KR_FUND:'국내상장 해외·채권 ETF (매매차익 배당소득 과세)',KR_STOCK:'국내주식·국내주식형 ETF (매매차익 비과세)'};
+function taxCfg(){return {...TAX_DEFAULT,...(db.taxCfg||{})}}
+function isSheltered(accountId){const a=db.accounts.find(x=>x.id===accountId);return !!a&&/ISA|연금|IRP|퇴직/.test(String(a.type||''))}
+function guessTaxKind(market,name){if(market!=='KR')return 'OVERSEAS';return /미국|나스닥|S&P|글로벌|선진|차이나|중국|일본|인도|베트남|유럽|채권|국채|커버드콜|금현물|원유|달러|NASDAQ|Treasury|Bond|Covered|Gold|Global/i.test(String(name||''))?'KR_FUND':'KR_STOCK'}
+function taxKind(symbol,market,name){const o=db.taxKind&&db.taxKind[String(symbol).toUpperCase()];return TAX_KINDS[o]?o:guessTaxKind(market,name)}
+function taxEngine(year,extra){
+ const cfg=taxCfg(),Y=String(year),fx0=currentFx(),owners={};
+ const blankO=()=>({overseasGain:0,overseasSales:[],fundGain:0,divGross:0,divNet:0,forecastDiv:0,unrealOverseas:0,estFx:false});
+ const O=o=>owners[o]||(owners[o]=blankO());O('본인');O('배우자');
+ const lots={},sales=[];
+ const evs=[...db.openingBalances.map(x=>({...x,_k:'O'})),...db.trades.map(x=>({...x,_k:'T'}))];if(extra)evs.push({...extra,_k:'T',_extra:true});
+ evs.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a._k===b._k?0:(a._k==='O'?-1:1)));
+ evs.forEach(t=>{
+  const sym=String(t.symbol||'').toUpperCase(),key=t.accountId+'|'+sym,L=lots[key]||(lots[key]={owner:t.owner,accountId:t.accountId,symbol:sym,market:t.market,currency:t.currency,name:t.name,q:[]});
+  const usd=(t.currency||L.currency)==='USD',hasFx=num(t.fx)>0,fx=usd?(hasFx?num(t.fx):fx0):1,est=usd&&!hasFx;
+  if(t._k==='O'||t.side==='BUY'){const q=num(t.quantity);if(q>0)L.q.push({qty:q,unit:(q*num(t.price)+(t._k==='O'?0:num(t.fee)))*fx/q,est})}
+  else{let q=num(t.quantity),cost=0,e=est;const proceeds=(q*num(t.price)-num(t.fee))*fx;
+   while(q>1e-9&&L.q.length){const lot=L.q[0],use=Math.min(q,lot.qty);cost+=use*lot.unit;lot.qty-=use;q-=use;if(lot.est)e=true;if(lot.qty<=1e-9)L.q.shift()}
+   sales.push({id:t.id,date:t.date,owner:t.owner,accountId:t.accountId,symbol:sym,name:t.name||L.name,market:t.market||L.market,currency:t.currency,quantity:num(t.quantity),proceeds,cost,gain:proceeds-cost,est:e,fx,extra:!!t._extra})}
+  L.name=t.name||L.name;L.market=t.market||L.market;L.owner=t.owner||L.owner});
+ sales.forEach(s=>{if(!String(s.date||'').startsWith(Y)||isSheltered(s.accountId))return;const o=O(s.owner),k=taxKind(s.symbol,s.market,s.name);s.kind=k;
+  if(k==='OVERSEAS'){o.overseasGain+=s.gain;o.overseasSales.push(s);if(s.est)o.estFx=true}else if(k==='KR_FUND'&&s.gain>0)o.fundGain+=s.gain});
+ db.dividends.forEach(d=>{if(d.status!=='RECEIVED'||!String(d.date||'').startsWith(Y)||isSheltered(d.accountId))return;const fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):fx0):1,o=O(d.owner);o.divGross+=num(d.gross)*fx;o.divNet+=(num(d.gross)-num(d.tax))*fx});
+ const hs=holdings(),now=new Date();
+ if(Number(year)===now.getFullYear()){const cm=now.getMonth()+1;hs.forEach(h=>{if(isSheltered(h.accountId))return;const o=O(h.owner);for(let m=cm;m<=12;m++){if(m===cm&&db.dividends.some(d=>d.accountId===h.accountId&&String(d.symbol).toUpperCase()===h.symbol&&String(d.date||'').slice(0,7)===ymKey(Number(year),m)))continue;o.forecastDiv+=won(h.planGross[m],h.quoteCurrency)}})}
+ Object.values(lots).forEach(L=>{if(isSheltered(L.accountId)||taxKind(L.symbol,L.market,L.name)!=='OVERSEAS')return;const qty=L.q.reduce((a,l)=>a+l.qty,0);if(!(qty>1e-9))return;const h=hs.find(x=>x.accountId===L.accountId&&x.symbol===L.symbol);if(!h)return;O(L.owner).unrealOverseas+=h.wonValue-L.q.reduce((a,l)=>a+l.qty*l.unit,0)});
+ Object.values(owners).forEach(o=>{o.cgtBase=Math.max(0,o.overseasGain-cfg.cgtDeduction);o.cgt=o.cgtBase*cfg.cgtRate/100;o.deductLeft=Math.max(0,cfg.cgtDeduction-Math.max(0,o.overseasGain));o.finActual=o.divGross+o.fundGain;o.finExpected=o.finActual+o.forecastDiv});
+ return {owners,sales,cfg,lots};
+}
+let taxYear=null;
+function meterHTML(v,limit){const p=limit>0?v/limit*100:0;return `<div class="meter ${p>=100?'over':p>=80?'warn':''}"><div style="width:${Math.min(100,Math.max(0,p))}%"></div></div><div class="muted" style="font-size:11px;margin-top:3px">${fmt(v)} / ${fmt(limit)} (${p.toFixed(0)}%)</div>`}
+function renderTax(){
+ const sel=document.getElementById('taxYear');if(!sel)return;
+ const cy=new Date().getFullYear(),years=new Set([cy]);[...db.trades,...db.dividends].forEach(x=>{const y=parseInt(String(x.date||'').slice(0,4),10);if(y)years.add(y)});
+ const ys=[...years].sort((a,b)=>b-a);if(!taxYear||!ys.includes(taxYear))taxYear=cy;
+ sel.innerHTML=ys.map(y=>`<option value="${y}"${y===taxYear?' selected':''}>${y}년</option>`).join('');
+ const T=taxEngine(taxYear),cfg=T.cfg,cur=taxYear===cy;
+ document.getElementById('taxOwners').innerHTML=['본인','배우자'].map(name=>{const o=T.owners[name];
+  const fin=cur?o.finExpected:o.finActual;
+  let status=fin>=cfg.finThreshold?'<span class="negative"><b>금융소득 종합과세 대상</b>이 될 수 있어요.</span>':fin>=cfg.hiThreshold?'<span style="color:#b45309"><b>건보료 금융소득 기준</b>을 넘어요. 지역가입자가 되면 금융소득 전액이 보험료에 반영돼요.</span>':'두 기준 모두 아래예요.';
+  let hint='';if(cur&&o.deductLeft>0&&o.unrealOverseas>0)hint=`<div class="notice" style="margin:10px 0 0">올해 안에 해외주식 이익 <b>${fmt(Math.min(o.deductLeft,o.unrealOverseas))}</b>까지는 팔아도 양도세가 없어요. 팔고 다시 사면 취득가가 올라가서 나중 세금이 줄어요.</div>`;
+  return `<div class="card"><h2>${name}</h2>
+<h3 style="font-size:14px;margin:6px 0">해외주식 양도소득</h3><div class="kv"><span>${taxYear}년 양도차익 (손실 상계 후)</span><b class="${cls(o.overseasGain)}">${sgn(o.overseasGain)}</b><span>기본공제 남은 한도</span><b>${fmt(o.deductLeft)}</b><span>예상 양도세 (${cfg.cgtRate}%)</span><b class="${o.cgt>0?'negative':''}">${fmt(o.cgt)}</b><span>보유 중 해외주식 미실현 이익</span><b class="${cls(o.unrealOverseas)}">${sgn(o.unrealOverseas)}</b></div>
+${o.estFx?'<div class="muted" style="font-size:11px">일부 거래에 환율이 없어 현재 환율로 추정했어요. 거래 수정에서 환율을 넣으면 정확해져요.</div>':''}${o.cgt>0?`<div class="muted" style="font-size:11px">${taxYear+1}년 5월에 신고·납부해요.</div>`:''}${hint}
+<h3 style="font-size:14px;margin:14px 0 6px">금융소득 (배당 + 국내상장 해외 ETF 매매차익)</h3>
+<div class="kv"><span>받은 배당 (세전)</span><b>${fmt(o.divGross)}</b><span>국내상장 해외 ETF 매매차익</span><b>${fmt(o.fundGain)}</b>${cur?`<span>올해 남은 예상 배당 (세전)</span><b>${fmt(o.forecastDiv)}</b>`:''}<span><b>${cur?'올해 예상 합계':'합계'}</b></span><b>${fmt(fin)}</b></div>
+<div style="font-size:12px;margin:8px 0 4px">종합과세 기준</div>${meterHTML(fin,cfg.finThreshold)}
+<div style="font-size:12px;margin:8px 0 4px">건보료 금융소득 기준</div>${meterHTML(fin,cfg.hiThreshold)}
+<p style="font-size:13px;margin:10px 0 0">${status}</p></div>`}).join('');
+ const rows=T.sales.filter(s=>String(s.date||'').startsWith(String(taxYear))&&s.kind==='OVERSEAS'&&!isSheltered(s.accountId)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ document.getElementById('taxSales').innerHTML=rows.length?rows.map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.owner)}</td><td>${esc(s.name)} (${esc(s.symbol)})</td><td class="num">${qtyFmt(s.quantity)}</td><td class="num">${fmt(s.proceeds)}</td><td class="num">${fmt(s.cost)}</td><td class="num ${cls(s.gain)}"><b>${sgn(s.gain)}</b></td><td>${s.currency==='USD'?(s.est?'<span class="muted">추정</span>':s.fx.toLocaleString('ko-KR')):'—'}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">이 해에 해외주식 매도 기록이 없어요.</td></tr>';
+ const syms=new Map();[...db.securities,...db.openingBalances,...db.trades].forEach(x=>{const s=String(x.symbol||'').toUpperCase();if(s&&!syms.has(s))syms.set(s,{symbol:s,name:x.name||s,market:x.market})});
+ const kt=document.getElementById('taxKinds');if(kt&&!kt.contains(document.activeElement))kt.innerHTML=[...syms.values()].sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko')).map(s=>{const k=taxKind(s.symbol,s.market,s.name),man=!!(db.taxKind&&db.taxKind[s.symbol]);return `<tr><td><b>${esc(s.name)}</b><small>${esc(s.symbol)}</small></td><td>${s.market==='KR'?'한국':'미국'}</td><td><select data-sym="${esc(s.symbol)}" style="width:auto">${Object.entries(TAX_KINDS).map(([v,l])=>`<option value="${v}"${v===k?' selected':''}>${esc(l)}</option>`).join('')}</select>${man?'':'<small>자동 추정</small>'}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">종목이 없어요.</td></tr>';
+ const cf=document.getElementById('taxCfgForm');if(cf&&!cf.contains(document.activeElement))Object.entries(cfg).forEach(([k,v])=>{if(cf.elements[k])cf.elements[k].value=v});
+}
+document.getElementById('taxYear').addEventListener('change',e=>{taxYear=Number(e.target.value);renderTax()});
+document.getElementById('taxKinds').addEventListener('change',e=>{const s=e.target.closest('select[data-sym]');if(!s)return;if(!db.taxKind)db.taxKind={};db.taxKind[s.dataset.sym]=s.value;s.blur();save()});
+document.getElementById('taxCfgForm').onsubmit=e=>{e.preventDefault();const v=formObj(e.target),c={};Object.keys(TAX_DEFAULT).forEach(k=>{const n=Number(v[k]);if(String(v[k]).trim()!==''&&Number.isFinite(n)&&n>=0)c[k]=n});db.taxCfg=c;document.activeElement?.blur();save();showToast('세금 설정을 저장했어요')};
+
+/* ---------- 미래 시뮬레이션 ---------- */
+const SIM_DEFAULT={years:20,monthly:0,contribEnd:0,fxChange:0,wdStart:0,wdAmount:0,inflation:2,cashRate:2,crashYear:0,crashPct:30,reinvest:true,useTargets:false,cats:{}};
+const SIM_CAT_HINT=[[/나스닥|NASDAQ|QQQ/i,9,3],[/SCHD|배당/i,4,6],[/TSLA|테슬라/i,8,0],[/S&P|SPY|VOO/i,7,4],[/채권|국채|BOND/i,1,1],[/커버드콜/i,1,1]];
+function simCatDefault(name){for(const [re,g,dg] of SIM_CAT_HINT)if(re.test(name))return {g,dg};return {g:6,dg:3}}
+function simState(){
+ const hs=holdings(),T=taxEngine(new Date().getFullYear()),cats={};
+ hs.forEach(h=>{const c=h.category||'미분류',x=cats[c]||(cats[c]={name:c,value:0,basis:0,gross:0,net:0,usd:0,owner:{},fund:{},overseas:{}});
+  const v=h.wonValue,sh=isSheltered(h.accountId),k=taxKind(h.symbol,h.market,h.name);
+  const L=T.lots[h.accountId+'|'+h.symbol],basis=L&&L.q.length?L.q.reduce((a,l)=>a+l.qty*l.unit,0):h.wonCost;
+  x.value+=v;x.basis+=basis;x.gross+=won(h.annualGross,h.quoteCurrency);x.net+=h.wonAnnual;if(h.quoteCurrency==='USD')x.usd+=v;
+  if(!sh){x.owner[h.owner]=(x.owner[h.owner]||0)+v;if(k==='OVERSEAS')x.overseas[h.owner]=(x.overseas[h.owner]||0)+v;if(k==='KR_FUND')x.fund[h.owner]=(x.fund[h.owner]||0)+v}});
+ Object.values(cats).forEach(x=>{const V=x.value||1;x.yield=x.value>0?x.gross/x.value*100:0;x.taxRate=x.gross>0?1-x.net/x.gross:0.15;x.usdShare=x.usd/V;['owner','overseas','fund'].forEach(k=>Object.keys(x[k]).forEach(o=>x[k][o]/=V))});
+ return {cats,cash:allCash(),other:otherTotals()};
+}
+function simParams(){const s={...SIM_DEFAULT,...(db.sim||{})};s.cats={...(db.sim&&db.sim.cats||{})};return s}
+function runSim(p,st,useTargets){
+ const cfg=taxCfg(),y0=new Date().getFullYear()+1,names=Object.keys(st.cats);
+ const C=names.map(n=>{const x=st.cats[n],d=simCatDefault(n),u=p.cats[n]||{};return {...x,V:x.value,B:Math.min(x.basis,x.value*5),g:(u.g??d.g)/100,yl:(u.y??Math.round(x.yield*100)/100)/100,dg:(u.dg??d.dg)/100}});
+ let cash=st.cash;
+ const tw=names.map(n=>num(db.targets&&db.targets[n])),tsum=tw.reduce((a,b)=>a+b,0);
+ if(useTargets&&tsum>0){const tot=C.reduce((a,c)=>a+c.V,0),btot=C.reduce((a,c)=>a+c.B,0);C.forEach((c,i)=>{const nv=tot*tw[i]/tsum;c.B=tot>0?btot*nv/tot:0;c.V=nv})}
+ const weights=()=>{if(useTargets&&tsum>0)return tw.map(w=>w/tsum);const t=C.reduce((a,c)=>a+c.V,0);return t>0?C.map(c=>c.V/t):C.map(()=>1/Math.max(1,C.length))};
+ const rows=[];let depleted=null,totalTax=0;
+ for(let i=0;i<p.years;i++){
+  const y=y0+i,wdOn=p.wdStart>0&&y>=p.wdStart,contribOn=!wdOn&&(!p.contribEnd||y<=p.contribEnd),contrib=contribOn?p.monthly*12:0;
+  if(contrib>0){const w=weights();C.forEach((c,j)=>{c.V+=contrib*w[j];c.B+=contrib*w[j]})}
+  const fin={},ovg={};let divNet=0,divGross=0;
+  C.forEach(c=>{const yl=c.yl*Math.pow((1+c.dg)/(1+c.g),i);const g=c.V*Math.max(0,yl);c._div=g;divGross+=g;divNet+=g*(1-c.taxRate);Object.entries(c.owner).forEach(([o,s])=>fin[o]=(fin[o]||0)+g*s)});
+  C.forEach(c=>{let m=(1+c.g)*(1+c.usdShare*p.fxChange/100);if(p.crashYear&&y===p.crashYear)m*=1-p.crashPct/100;c.V*=m});
+  cash*=1+p.cashRate/100;
+  const wd=wdOn?p.wdAmount*Math.pow(1+p.inflation/100,y-p.wdStart):0;
+  let pool=0;
+  if(p.reinvest&&!wdOn){C.forEach(c=>{const n=c._div*(1-c.taxRate);c.V+=n;c.B+=n})}else pool=divNet;
+  let need=wd-pool,sold=0,cgt=0,paid=wd;
+  if(need<0){cash+=-need;need=0}
+  if(need>0){const fromCash=Math.min(cash,need);cash-=fromCash;need-=fromCash}
+  if(need>0){
+   const tot=C.reduce((a,c)=>a+c.V,0);
+   const taxFor=S=>{const og={};C.forEach(c=>{if(c.V<=0||tot<=0)return;const s=S*c.V/tot,gain=s*(1-c.B/c.V);Object.entries(c.overseas).forEach(([o,sh])=>og[o]=(og[o]||0)+gain*sh)});return {og,tax:Object.values(og).reduce((a,gn)=>a+Math.max(0,gn-cfg.cgtDeduction)*cfg.cgtRate/100,0)}};
+   let S=need;for(let it=0;it<30;it++){const nS=need+taxFor(Math.min(S,tot)).tax;if(Math.abs(nS-S)<0.5){S=nS;break}S=nS}
+   S=Math.min(S,tot);const tx=taxFor(S);cgt=tx.tax;Object.assign(ovg,tx.og);
+   C.forEach(c=>{if(c.V<=0||tot<=0)return;const s=S*c.V/tot,ratio=c.B/c.V,gain=s*(1-ratio);Object.entries(c.fund).forEach(([o,sh])=>{if(gain>0)fin[o]=(fin[o]||0)+gain*sh});c.B-=s*ratio;c.V-=s});
+   sold=S;const got=S-cgt;if(S>=tot-0.5&&got<need-1){paid=wd-(need-got);if(depleted===null)depleted=y}
+  }
+  totalTax+=cgt;
+  C.forEach(c=>{if(c.V<0)c.V=0;if(c.B<0)c.B=0});
+  const fin_=C.reduce((a,c)=>a+c.V,0)+cash;
+  if(fin_<=1&&depleted===null&&wd>0)depleted=y;
+  rows.push({y,contrib,divNet,divGross,wd:paid,sold,cgt,end:fin_,fin,ovg});
+ }
+ return {rows,depleted,totalTax,end:rows.length?rows.at(-1).end:st.cash,usedTargets:!!(useTargets&&tsum>0)};
+}
+function renderSimInputs(st){
+ const f=document.getElementById('simForm');if(!f||f.contains(document.activeElement))return;
+ const p=simParams(),y0=new Date().getFullYear();
+ ['years','monthly','fxChange','wdAmount','inflation','cashRate','crashPct'].forEach(k=>f.elements[k].value=p[k]);
+ f.contribEnd.value=p.contribEnd||'';f.wdStart.value=p.wdStart||'';f.crashYear.value=p.crashYear||'';f.contribEnd.placeholder='인출 전까지';f.wdStart.placeholder='예: '+(y0+2);
+ f.reinvest.checked=!!p.reinvest;f.useTargets.checked=!!p.useTargets;
+ document.getElementById('simCats').innerHTML=Object.values(st.cats).sort((a,b)=>b.value-a.value).map(x=>{const d=simCatDefault(x.name),u=p.cats[x.name]||{};return `<tr><td><b>${esc(x.name)}</b>${num(db.targets&&db.targets[x.name])?`<small>목표 ${db.targets[x.name]}%</small>`:''}</td><td class="num">${fmt(x.value)}</td><td class="num">${x.yield.toFixed(2)}%</td><td><input type="number" step="0.1" data-cat="${esc(x.name)}" data-f="g" value="${u.g??d.g}" style="width:90px"></td><td><input type="number" step="0.01" min="0" data-cat="${esc(x.name)}" data-f="y" value="${u.y??Math.round(x.yield*100)/100}" style="width:90px"></td><td><input type="number" step="0.1" data-cat="${esc(x.name)}" data-f="dg" value="${u.dg??d.dg}" style="width:90px"></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">보유 종목을 등록하면 분류별 가정을 넣을 수 있어요.</td></tr>';
+}
+function readSimForm(){
+ const f=document.getElementById('simForm'),n=k=>num(f.elements[k].value),cats={};
+ f.querySelectorAll('#simCats input[data-cat]').forEach(i=>{const c=cats[i.dataset.cat]||(cats[i.dataset.cat]={});if(i.value!=='')c[i.dataset.f]=num(i.value)});
+ return {years:Math.min(50,Math.max(1,Math.round(n('years'))||20)),monthly:n('monthly'),contribEnd:Math.round(n('contribEnd')),fxChange:n('fxChange'),wdStart:Math.round(n('wdStart')),wdAmount:n('wdAmount'),inflation:n('inflation'),cashRate:n('cashRate'),crashYear:Math.round(n('crashYear')),crashPct:Math.min(90,Math.max(0,n('crashPct'))),reinvest:f.reinvest.checked,useTargets:f.useTargets.checked,cats};
+}
+function runSimFromForm(){db.sim=readSimForm();document.activeElement?.blur();save();showToast('시뮬레이션을 다시 계산했어요')}
+function resetSim(){if(!confirm('시뮬레이션 가정을 기본값으로 되돌릴까요?'))return;db.sim=structuredClone(SIM_DEFAULT);save()}
+function drawSimChart(a,b,p){
+ const rows=a.rows;if(!rows.length)return '<div class="empty">보유 자산이 없어요.</div>';
+ const W=700,H=260,L=64,R=16,T=18,B=34,pw=W-L-R,ph=H-T-B,n=rows.length,max=Math.max(1,...rows.map(r=>r.end),...(b?b.rows.map(r=>r.end):[]))*1.1;
+ const X=i=>L+(n>1?pw*i/(n-1):pw/2),Yv=v=>T+ph-v/max*ph;let g='';
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
+ const dmax=Math.max(1,...rows.map(r=>r.divNet)),bw=Math.max(3,Math.min(14,pw/n*.5));let bars='';
+ rows.forEach((r,i)=>{const h=r.divNet/dmax*ph*.35;bars+=`<rect x="${X(i)-bw/2}" y="${T+ph-h}" width="${bw}" height="${h}" fill="#cfdcff"><title>${r.y}년 배당(세후) ${fmt(r.divNet)}</title></rect>`;if(n<=25||i%Math.ceil(n/12)===0||i===n-1)bars+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="#68758a">${String(r.y).slice(2)}</text>`});
+ const line=(rs,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="6 5"':''} points="${rs.map((r,i)=>X(i)+','+Yv(r.end)).join(' ')}"/>`+rs.map((r,i)=>`<circle cx="${X(i)}" cy="${Yv(r.end)}" r="3" fill="${col}"><title>${r.y}년 말 ${fmt(r.end)}</title></circle>`).join('');
+ let mk='';const wi=rows.findIndex(r=>p.wdStart&&r.y>=p.wdStart);if(wi>=0)mk=`<line x1="${X(wi)}" y1="${T}" x2="${X(wi)}" y2="${T+ph}" stroke="#f59e0b" stroke-dasharray="3 4"/><text x="${X(wi)+4}" y="${T+10}" font-size="10" fill="#b45309">인출 시작</text>`;
+ return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="연도별 금융자산 전망">${g}${bars}${mk}${b?line(b.rows,'#f0a34a',true):''}${line(rows,'#315efb')}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#315efb"></i>연말 금융자산 (지금 비중)</span>${b?'<span><i class="legend-dot" style="background:#f0a34a"></i>목표 비중으로 맞춘 경우</span>':''}<span><i class="legend-dot" style="background:#cfdcff"></i>연 배당 (세후, 높이만 비교)</span></div>`;
+}
+function renderSim(){
+ if(!document.getElementById('simForm'))return;
+ const st=simState(),p=simParams();renderSimInputs(st);
+ const a=runSim(p,st,false),tsum=Object.values(db.targets||{}).reduce((x,y)=>x+num(y),0),b0=p.useTargets&&tsum>0?runSim(p,st,true):null,b=b0&&b0.usedTargets?b0:null;
+ const cfg=taxCfg(),y0=new Date().getFullYear()+1,last=a.rows.at(-1),real=last?last.end/Math.pow(1+p.inflation/100,p.years):0;
+ const start=Object.values(st.cats).reduce((x,c)=>x+c.value,0)+st.cash;
+ const peakDiv=a.rows.reduce((m,r)=>Math.max(m,r.divNet),0),overY=a.rows.filter(r=>Object.values(r.fin).some(v=>v>=cfg.finThreshold)).map(r=>r.y);
+ document.getElementById('simCards').innerHTML=`<div class="card metric"><small>${last?last.y:y0}년 말 금융자산</small><strong>${compactWon(last?last.end:start)}</strong><div class="sub">지금 ${compactWon(start)} · 현재 가치로 약 ${compactWon(real)}</div></div>
+<div class="card metric"><small>${b?'목표 비중이면':'연 배당 최고 (세후)'}</small><strong>${b?compactWon(b.end):compactWon(peakDiv)}</strong><div class="sub">${b?`지금 비중 대비 ${(b.end>=a.end?'+':'−')+compactWon(Math.abs(b.end-a.end)).replace('₩','')}원`:'배당 재투자·성장률 가정 반영'}</div></div>
+<div class="card metric"><small>인출 지속</small><strong>${p.wdStart&&p.wdAmount?(a.depleted?a.depleted+'년 부족':'끝까지 유지'):'인출 없음'}</strong><div class="sub">${p.wdStart&&p.wdAmount?`${p.wdStart}년부터 연 ${compactWon(p.wdAmount)} · 물가 ${p.inflation}%씩 증가`:'인출 시작 연도와 금액을 넣어 보세요'}</div></div>
+<div class="card metric"><small>예상 양도세 합계</small><strong>${compactWon(a.totalTax)}</strong><div class="sub">${overY.length?`<span class="negative">종합과세 기준 넘는 해 ${overY.length}번 (${overY[0]}년부터)</span>`:'종합과세 기준을 넘는 해 없음'}</div></div>`;
+ document.getElementById('simChart').innerHTML=drawSimChart(a,b,p);
+ document.getElementById('simLegendNote').textContent=`${y0}년부터 ${p.years}년 · 해마다 연말 기준 · 명목 금액`;
+ const finCell=v=>{v=num(v);return `<td class="num ${v>=cfg.finThreshold?'over':v>=cfg.hiThreshold?'warn':''}">${v>0?compactWon(v):'—'}</td>`};
+ document.getElementById('simTable').innerHTML=a.rows.map(r=>`<tr><td>${r.y}${p.crashYear===r.y?'<small>하락장</small>':''}${a.depleted===r.y?'<small class="negative">부족 시작</small>':''}</td><td class="num">${r.contrib?compactWon(r.contrib):'—'}</td><td class="num">${compactWon(r.divNet)}</td><td class="num">${r.wd?compactWon(r.wd):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt>0?'negative':''}">${r.cgt?compactWon(r.cgt):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td>${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')||'<tr><td colspan="9" class="empty">보유 자산을 등록하면 계산돼요.</td></tr>';
+}
+
+function renderV4(){renderDivCheck();renderTax();renderSim()}
+
 bootCloud();
 </script>
 </body></html>
