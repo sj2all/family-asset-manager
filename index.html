@@ -19,7 +19,7 @@ button.secondary{background:#e9eefc;color:#294bd0}button.ghost{background:white;
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:16px;box-shadow:0 3px 12px #18294a08}
 .metric small{color:var(--muted);display:block;margin-bottom:9px}.metric strong{font-size:24px;letter-spacing:-.5px}.metric .sub{font-size:12px;color:var(--muted);margin-top:6px}
-.section{margin:18px 0}.section h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.grphead{font-size:19px;margin:26px 0 4px;padding-top:6px}#settings>.grp:first-child .grphead,#settings>.grphead:first-child{margin-top:4px}#acctMgmt{scroll-margin-top:12px}.linkbtn{background:none;border:0;padding:0;color:var(--blue);font:inherit;text-decoration:underline;cursor:pointer}.section{margin:18px 0}.section h2{font-size:17px;margin:0 0 12px}.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .split{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600;background:#fafbfe}td.num,th.num{text-align:right}
 .tablewrap{overflow:auto;border:1px solid var(--line);border-radius:12px}
@@ -111,7 +111,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
   <span class="muted" id="lastUpdated" style="font-size:12px"></span>
 </div>
 <div class="tabs">
-<button class="active" data-tab="dashboard">대시보드</button><button data-tab="accounts">계좌관리</button><button data-tab="growth">성장 분석</button><button data-tab="holdings">보유자산</button><button data-tab="trades">매수·매도</button><button data-tab="dividends">배당관리</button><button data-tab="tax">세금</button><button data-tab="sim">미래 시뮬레이션</button><button data-tab="cash">현금관리</button><button data-tab="others">기타자산·부채</button><button data-tab="settings">설정·데이터</button>
+<button class="active" data-tab="dashboard">대시보드</button><button data-tab="growth">성장 분석</button><button data-tab="holdings">보유자산</button><button data-tab="trades">매수·매도</button><button data-tab="dividends">배당관리</button><button data-tab="tax">세금</button><button data-tab="sim">미래 시뮬레이션</button><button data-tab="cash">현금관리</button><button data-tab="others">기타자산·부채</button><button data-tab="settings">설정·데이터</button>
 </div>
 <section id="dashboard">
 <div class="grid">
@@ -132,29 +132,6 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card section"><div class="row"><h2>투자 유형별 보유 현황</h2><div class="seg"><button id="catBtnCategory" onclick="setCatView('category')">분류별</button><button id="catBtnSymbol" onclick="setCatView('symbol')">종목별</button></div></div><div id="categorySummary" class="piebox"></div><div class="chart-note">부부 합산 · 주식 평가금액 기준입니다. 분류는 종목 '수정'에서 바꿀 수 있습니다.</div></div>
 <div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함<small>실제 받은 배당</small></th><th class="num">전일대비</th><th class="num">연 예상배당<small>참고용</small></th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
 </section>
-<section id="accounts" class="hidden">
-<div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 대시보드에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
-<div class="card section"><h2>계좌 등록</h2><form id="accountForm">
-<label>소유자<select name="owner"><option>본인</option><option>배우자</option></select></label>
-<label>금융사<input name="institution" placeholder="키움증권" required></label>
-<label>계좌 종류<select name="type"><option>일반 위탁</option><option>ISA</option><option>연금저축</option><option>IRP</option><option>해외주식</option><option>기타</option></select></label>
-<label>계좌 별칭<input name="name" placeholder="키움 일반 1" required></label>
-<label>계좌번호 / 식별정보<input name="number" placeholder="배당 문자에 보이는 그대로 (예: 12**-**34)"></label>
-<label>배당세율 (%)<input name="divTaxPct" type="number" step="0.1" min="0" max="100" placeholder="비우면 미국 15 · 한국 15.4 (ISA·연금은 0)"></label>
-<button class="wide">계좌 등록</button></form></div>
-<div class="card section"><h2>기존 데이터 계좌 이동</h2>
- <p class="muted" style="font-size:12px;line-height:1.6">기존 통합 계좌에 입력한 보유 종목·매수/매도 내역·배당·현금을 실제 계좌로 옮길 수 있습니다. 소유자가 같은 계좌끼리만 이동되며, 원본 계좌는 삭제되지 않습니다.</p>
- <form id="moveAccountForm">
-  <label>소유자<select name="owner" id="moveOwner"><option>본인</option><option>배우자</option></select></label>
-  <label>이동할 원본 계좌<select name="sourceId" id="moveSource" required></select></label>
-  <label>이동할 대상 계좌<select name="targetId" id="moveTarget" required></select></label>
-  <div class="wide notice" id="movePreview">원본 계좌를 선택하면 이동할 데이터 건수를 보여줍니다.</div>
-  <button class="wide" type="submit">선택한 계좌로 데이터 이동</button>
- </form>
- <p class="muted" style="font-size:11px;margin-bottom:0">동일 종목 설정이 대상 계좌에 이미 있으면 대상 계좌의 설정을 유지하고, 원본 설정은 정리합니다. 현금은 같은 통화끼리 합산됩니다. 거래 및 배당 이력은 그대로 보존됩니다.</p>
-</div>
-<div class="card"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th>배당세율</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
-</section>
 <section id="growth" class="hidden">
 <div id="perfCards" class="grid section"></div>
 <div class="card section"><div class="row"><h2>자산 추이</h2><span class="row" style="gap:8px;flex-wrap:wrap"><button class="secondary" onclick="openFlow()">+ 입금·출금</button><button onclick="saveSnapshot()">지금 자산 저장</button></span></div>
@@ -165,7 +142,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
  <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>투자계좌 총액 (원)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">그달 총액 저장</button></form></details>
 </div>
 <div class="card section"><div class="row"><h2>입금·출금 기록</h2><span class="muted" style="font-size:11px" id="depositSum"></span></div>
- <p class="muted" style="font-size:12px;line-height:1.6;margin:0">입금·출금은 계좌관리에 등록한 계좌에 연결돼요. 계좌별 합계로 어느 계좌에 얼마를 넣었는지 볼 수 있어요.</p>
+ <p class="muted" style="font-size:12px;line-height:1.6;margin:0">입금·출금은 <button type="button" class="linkbtn" onclick="goAccounts()">설정·데이터 탭의 계좌 관리</button>에 등록한 계좌에 연결돼요. 계좌별 합계로 어느 계좌에 얼마를 넣었는지 볼 수 있어요.</p>
  <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>계좌</th><th class="num">건수</th><th class="num">누적 순입금</th><th class="num">마지막</th></tr></thead><tbody id="depByAcct"></tbody></table></div>
  <div class="row" style="margin-top:14px"><h3 style="font-size:14px;margin:0">기록</h3><select id="depFilter" onchange="renderDeposits()" style="width:auto;font-size:12px;padding:4px 8px"></select></div>
  <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>날짜</th><th>계좌</th><th class="num">금액</th><th>메모</th><th></th></tr></thead><tbody id="depositTable"></tbody></table></div>
@@ -240,7 +217,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </div>
 <div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
 <div class="card section"><div class="row"><h2>월별 배당 계획 vs 실적</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="divYear" style="width:auto"></select></label></div>
-<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 계좌관리 탭에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
+<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 설정·데이터 탭의 계좌 관리에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
 <div id="divPlanChart" class="chart-wrap"></div>
 <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>월</th><th class="num">계획 (세후)</th><th class="num">실적 (세전)</th><th class="num">세금</th><th class="num">실적 (세후)</th><th class="num">확정 (미수령)</th><th class="num">계획 대비 차이</th><th class="num">달성률</th></tr></thead><tbody id="divPlanTable"></tbody><tfoot id="divPlanFoot"></tfoot></table></div></div>
 <div class="card section"><h2>종목별 배당 계획 · 실적</h2><p class="muted" style="font-size:12px">줄을 클릭하면 해당 종목의 배당 설정(배당주 여부, 연 배당률, 지급 월)을 수정할 수 있습니다. 금액은 선택한 연도 · 원화 환산 · 세후 기준(계획·실적 모두)입니다.</p>
@@ -361,11 +338,35 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card"><h2>등록 현황</h2><div class="tablewrap"><table><thead><tr><th>구분</th><th>소유자</th><th>종류</th><th>이름</th><th class="num">금액</th><th class="num">원화 환산</th><th>수정일</th><th></th></tr></thead><tbody id="othersTable"></tbody></table></div></div>
 </section>
 <section id="settings" class="hidden">
+<div id="acctMgmt" class="grp"><h2 class="grphead">계좌 관리</h2>
+<div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 대시보드에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
+<div class="card section"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th>배당세율</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
+<div class="card section"><h2>계좌 등록</h2><form id="accountForm">
+<label>소유자<select name="owner"><option>본인</option><option>배우자</option></select></label>
+<label>금융사<input name="institution" placeholder="키움증권" required></label>
+<label>계좌 종류<select name="type"><option>일반 위탁</option><option>ISA</option><option>연금저축</option><option>IRP</option><option>해외주식</option><option>기타</option></select></label>
+<label>계좌 별칭<input name="name" placeholder="키움 일반 1" required></label>
+<label>계좌번호 / 식별정보<input name="number" placeholder="배당 문자에 보이는 그대로 (예: 12**-**34)"></label>
+<label>배당세율 (%)<input name="divTaxPct" type="number" step="0.1" min="0" max="100" placeholder="비우면 미국 15 · 한국 15.4 (ISA·연금은 0)"></label>
+<button class="wide">계좌 등록</button></form></div>
+<div class="card section"><h2>계좌 종류 관리</h2>
+<p class="muted" style="font-size:12px">계좌 등록 화면에 표시할 계좌 종류를 직접 추가·삭제할 수 있습니다. 이미 계좌에서 사용 중인 종류는 삭제할 수 없습니다.</p><form id="accountTypeForm"><label>새 계좌 종류<input name="typeName" placeholder="예: 개인형 DC, 연금보험" required></label><button>계좌 종류 추가</button></form><div id="accountTypesList" style="margin-top:12px"></div></div>
+<div class="card section"><h2>기존 데이터 계좌 이동</h2>
+ <p class="muted" style="font-size:12px;line-height:1.6">기존 통합 계좌에 입력한 보유 종목·매수/매도 내역·배당·현금을 실제 계좌로 옮길 수 있습니다. 소유자가 같은 계좌끼리만 이동되며, 원본 계좌는 삭제되지 않습니다.</p>
+ <form id="moveAccountForm">
+  <label>소유자<select name="owner" id="moveOwner"><option>본인</option><option>배우자</option></select></label>
+  <label>이동할 원본 계좌<select name="sourceId" id="moveSource" required></select></label>
+  <label>이동할 대상 계좌<select name="targetId" id="moveTarget" required></select></label>
+  <div class="wide notice" id="movePreview">원본 계좌를 선택하면 이동할 데이터 건수를 보여줍니다.</div>
+  <button class="wide" type="submit">선택한 계좌로 데이터 이동</button>
+ </form>
+ <p class="muted" style="font-size:11px;margin-bottom:0">동일 종목 설정이 대상 계좌에 이미 있으면 대상 계좌의 설정을 유지하고, 원본 설정은 정리합니다. 현금은 같은 통화끼리 합산됩니다. 거래 및 배당 이력은 그대로 보존됩니다.</p>
+</div>
+</div>
+<h2 class="grphead">환율 · 표시 · 데이터</h2>
 <div class="card section"><h2>환율 / 시세 설정</h2><p>환율은 시세 조회 때 USD/KRW를 함께 가져옵니다. 자동 조회가 안 되면 아래 수동 환율이 쓰입니다. '수동 고정'을 선택하면 항상 수동 환율을 사용합니다.</p><form id="fxForm"><label>환율 방식<select name="mode"><option value="auto">자동 (실패 시 수동값)</option><option value="manual">수동 고정</option></select></label><label>수동 USD/KRW 환율<input name="fx" type="number" step="0.01" min="1"></label><button>환율 저장</button><button type="button" class="secondary" onclick="refreshQuotes()">지금 시세·환율 조회</button></form><p class="muted" id="fxInfo"></p></div>
 <div class="card section"><h2>목표 · 표시 설정</h2><form id="prefForm"><label>목표 순자산 (KRW)<input name="goal" type="number" min="0" step="1000000" placeholder="비워두면 목표 없음"></label><label>상승 / 하락 색상<select name="krColor"><option value="0">초록 상승 · 빨강 하락</option><option value="1">한국식: 빨강 상승 · 파랑 하락</option></select></label><button>저장</button></form></div>
 <div class="card section"><h2>목표 비중 (리밸런싱 기준)</h2><p class="muted" style="font-size:12px">투자 분류별 목표 비중을 입력하면 대시보드 '투자 유형별 보유 현황'에 현재 비중과의 차이, 맞추려면 사거나 팔 금액이 표시됩니다. 주식 평가금액 기준이며 현금은 제외합니다.</p><form id="targetForm"><div id="targetInputs" class="wide" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div><div id="targetSum" class="wide muted"></div><button class="wide">목표 비중 저장</button></form></div>
-<div class="card section"><h2>계좌 종류 관리</h2>
-<p class="muted" style="font-size:12px">계좌 등록 화면에 표시할 계좌 종류를 직접 추가·삭제할 수 있습니다. 이미 계좌에서 사용 중인 종류는 삭제할 수 없습니다.</p><form id="accountTypeForm"><label>새 계좌 종류<input name="typeName" placeholder="예: 개인형 DC, 연금보험" required></label><button>계좌 종류 추가</button></form><div id="accountTypesList" style="margin-top:12px"></div></div>
 <div class="card section"><h2>투자 분류 관리</h2><p class="muted" style="font-size:12px">종목을 묶어 볼 분류를 관리합니다. 예: 나스닥, SCHD, 개별주, TSLA. 기존 분류를 삭제하면 해당 종목은 미분류로 표시됩니다.</p><form id="categoryForm"><label>새 투자 분류<input name="categoryName" placeholder="예: 나스닥" required></label><button>분류 추가</button></form><div id="categoriesList" style="margin-top:12px"></div></div>
 <div class="card section"><h2>데이터 관리</h2><p>데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><button class="ghost" onclick="exportData()">JSON 백업 다운로드</button> <button class="danger" onclick="resetData()">전체 데이터 초기화</button></div>
 <div class="card section"><h2>비밀번호 변경</h2><form id="pwForm" autocomplete="off" action="javascript:void(0)" onsubmit="return false">
@@ -1075,7 +1076,7 @@ function saveFlow(more){
  const f=flowForm(),err=document.getElementById('flowErr'),amt=Math.round(num(f.amount.value));err.textContent='';
  if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date.value||'')){err.textContent='날짜를 확인해 주세요.';return}
  if(!(amt>0)){err.textContent='금액을 넣어 주세요.';return}
- const a=db.accounts.find(x=>x.id===f.accountId.value);if(!a){err.textContent='계좌를 골라 주세요. 계좌관리 탭에서 먼저 계좌를 만들 수 있어요.';return}
+ const a=db.accounts.find(x=>x.id===f.accountId.value);if(!a){err.innerHTML='계좌를 골라 주세요. <button type="button" class="linkbtn" onclick="goAccounts()">설정·데이터 탭의 계좌 관리</button>에서 먼저 계좌를 만들 수 있어요.';return}
  if(!Array.isArray(db.deposits))db.deposits=[];
  db.deposits.push({id:uid(),date:f.date.value,owner:f.owner.value,accountId:a.id,inst:a.institution||'',account:a.name,amount:flowDir==='out'?-amt:amt,note:(f.note.value||'').trim()});
  try{localStorage.setItem('fam_flow_last',JSON.stringify({owner:f.owner.value,accountId:f.accountId.value}))}catch(e){}
@@ -1490,6 +1491,7 @@ function initSort(id){
 Object.keys(SORT_COLS).forEach(initSort);
 /* ================= v4: 빠른 기록 · 받을 배당 체크 · 덮어쓰기 방지 · 세금 · 미래 시뮬레이션 ================= */
 function goTab(id){const b=document.querySelector(`.tabs button[data-tab="${id}"]`);if(b)b.click()}
+function goAccounts(){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(e){}});goTab('settings');const el=document.getElementById('acctMgmt');if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 function r2(n,cur){return cur==='KRW'?Math.round(num(n)):Math.round(num(n)*100)/100}
 function secOf(h){return db.securities.find(s=>s.accountId===h.accountId&&String(s.symbol).toUpperCase()===h.symbol)||{}}
 function isKrCode(s){return /^[0-9][0-9A-Z]{5}$/.test(String(s||'').toUpperCase())||/\.(KS|KQ)$/i.test(String(s||''))}
