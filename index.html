@@ -160,7 +160,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card section"><div class="row"><h2>자산 추이</h2><span class="row" style="gap:8px;flex-wrap:wrap"><button class="secondary" onclick="openFlow()">+ 입금·출금</button><button onclick="saveSnapshot()">지금 자산 저장</button></span></div>
  <p class="muted" style="font-size:12px;line-height:1.6;margin:0">시세를 받으면 하루 한 번 그날 자산이 자동으로 저장되고, 달마다 마지막 기록이 남아 추이가 이어져요. 막대는 투자계좌 총액(주식·ETF 평가액, 현금관리 예금 제외), 점선은 누적 순입금이라 둘의 차이가 누적 수익이에요. 계좌에 돈을 넣거나 뺄 때 '+ 입금·출금'에 넣어 두면 수익률에서 빠져요.</p>
  <div id="perfBox"></div>
- <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">빠진 달 총액 넣기</summary>
+ <details id="missDet" style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">빠진 달 총액 넣기</summary>
  <p class="muted" style="font-size:12px;line-height:1.6">자동 저장이 없던 달의 투자계좌 총액을 넣으면 그래프와 수익률이 그달로 나뉘어요. 같은 달에 자동 저장이 있으면 자동 저장 값을 써요.</p>
  <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>투자계좌 총액 (원)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">그달 총액 저장</button></form></details>
 </div>
@@ -958,7 +958,7 @@ function perfCalc(){
   let r=null,gain=null;
   if(prev){const base=prev.value+flow;gain=p.value-prev.value-flow;r=base>0?gain/base:null;if(r!==null)idx*=1+r}
   const [y1,m1]=prev?prev.ym.split('-').map(Number):[0,0],[y2,m2]=p.ym.split('-').map(Number);
-  rows.push({...p,flow,cum,gain,r,idx,profit:p.value-cum,gap:prev?(y2-y1)*12+(m2-m1):0});
+  rows.push({...p,flow,cum,gain,r,idx,profit:p.value-cum,gap:prev?(y2-y1)*12+(m2-m1):0,manual:!fromList&&!!p.manualFlow});
   prev=p;
  });
  const last=rows.at(-1),after=last?deps.filter(d=>d.date>last.date):[];
@@ -979,13 +979,17 @@ function perfCalc(){
   yearsTbl.push({y,from:rows[s].ym,to:rows[e].ym,ret:rows[e].idx/rows[s].idx-1,flow,end:rows[e].value,gain:rows.slice(s+1,e+1).reduce((a,r)=>a+(r.gain||0),0)})})}
  const lastYm=last?last.ym:null,ago=last?rows.filter(r=>r.date>localDate(new Date(Date.parse(last.date)-365*864e5))):[];
  const flow12=ago.reduce((a,r)=>a+r.flow,0);
- return {rows,deps,after,afterSum:after.reduce((a,d)=>a+num(d.amount),0),years,cagr,vol,mdd,mddAt,irr:xirr(cfs),yearsTbl,last,lastYm,flow12,opening};
+ const months=[];if(rows.length){const ymOf=d=>String(d).slice(0,7),nx=ym=>{let [y,m]=ym.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')};
+  const rowBy={},fb={};rows.forEach(r=>rowBy[r.ym]=r);deps.forEach(d=>{const k=ymOf(d.date);fb[k]=(fb[k]||0)+num(d.amount)});rows.forEach(r=>{if(r.manual)fb[r.ym]=(fb[r.ym]||0)+r.flow});
+  let ym=rows[0].ym,cm=opening+deps.filter(d=>ymOf(d.date)<ym).reduce((a,d)=>a+num(d.amount),0);const end=rows.at(-1).ym;
+  while(ym<=end){const f=fb[ym]||0;cm+=f;months.push({ym,row:rowBy[ym]||null,flow:f,cum:cm});ym=nx(ym)}}
+ return {months,rows,deps,after,afterSum:after.reduce((a,d)=>a+num(d.amount),0),years,cagr,vol,mdd,mddAt,irr:xirr(cfs),yearsTbl,last,lastYm,flow12,opening};
 }
 function axisWon(v){const s=v<0?'−':'',a=Math.abs(v);if(a>=1e8)return s+(a/1e8).toFixed(a>=1e9?0:1).replace(/\.0$/,'')+'억';if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만';return s+Math.round(a)}
-function perfBarSvg(R,hasDep){
+function perfBarSvg(R,hasDep,MS){MS=MS||R.map(r=>({ym:r.ym,row:r,flow:r.flow,cum:r.cum}));
  const k=ym=>{const [y,m]=ym.split('-').map(Number);return y*12+m-1},i0=k(R[0].ym),n=k(R.at(-1).ym)-i0+1;
  const W=760,H=310,L=54,R0=12,T=16,B=30,pw=W-L-R0,ph=H-T-B,st=pw/n,bw=Math.max(2,Math.min(26,st*.7));
- const vs=R.flatMap(r=>hasDep?[r.value,r.cum]:[r.value]);const hi=Math.max(1,...vs)*1.06,lo=Math.min(0,...vs);
+ const vs=[...R.map(r=>r.value),...(hasDep?MS.map(m=>m.cum):[])];const hi=Math.max(1,...vs)*1.06,lo=Math.min(0,...vs);
  const Y=v=>T+(1-(v-lo)/(hi-lo))*ph,X=r=>L+(k(r.ym)-i0+.5)*st;let g='',b='',ln='',hv='';
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*(1-i/4),y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R0}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${esc(axisWon(v))}</text>`}
  const yEvery=n>36?1:0;
@@ -995,9 +999,10 @@ function perfBarSvg(R,hasDep){
  R.forEach(r=>{const x=X(r)-bw/2,top=Y(r.value),h=Math.max(0,base-top);
   if(r.kind==='snap'&&r.self+r.spouse>0){const hs=h*r.self/(r.self+r.spouse);b+=`<rect x="${x}" y="${base-hs}" width="${bw}" height="${hs}" fill="#4f7df3"/><rect x="${x}" y="${top}" width="${bw}" height="${h-hs}" fill="#f0a34a"/>`}
   else b+=`<rect x="${x}" y="${top}" width="${bw}" height="${h}" fill="#aab4c6"/>`});
- if(hasDep){let d='';R.forEach((r,i)=>{const x=X(r),y=Y(r.cum);d+=i?`H${x.toFixed(1)}V${y.toFixed(1)}`:`M${(x-st/2).toFixed(1)} ${y.toFixed(1)}H${x.toFixed(1)}`});d+=`H${(X(R.at(-1))+st/2).toFixed(1)}`;ln=`<path d="${d}" fill="none" stroke="#1f2a44" stroke-width="1.6" stroke-dasharray="5 4"/>`}
+ if(hasDep){let d='';MS.forEach((m,i)=>{const x=X(m)-st/2,y=Y(m.cum);d+=i?`H${x.toFixed(1)}V${y.toFixed(1)}`:`M${x.toFixed(1)} ${y.toFixed(1)}`});d+=`H${(X(MS.at(-1))+st/2).toFixed(1)}`;ln=`<path d="${d}" fill="none" stroke="#1f2a44" stroke-width="1.6" stroke-dasharray="5 4"/>`}
  R.forEach(r=>{const x=X(r)-st/2;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(r.ym)}\n투자계좌 총액 ${fmt(r.value)}${r.kind==='snap'&&r.self+r.spouse>0?`\n본인 약 ${compactWon(r.value*r.self/(r.self+r.spouse))} · 배우자 약 ${compactWon(r.value*r.spouse/(r.self+r.spouse))}`:''}${hasDep?`\n누적 순입금 ${fmt(r.cum)}\n누적 수익 ${sgn(r.profit)}`:''}${r.r!==null?`\n월 수익률 ${pct(r.r*100,1)}`:''}</title></rect>`});
- return `<svg class="combo-chart" style="min-width:560px" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다의 투자계좌 총액 막대와 누적 순입금 점선. 막대가 점선보다 높은 만큼이 누적 수익">${g}${b}${ln}${hv}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>본인·배우자 구분 없음 (예전 기록)</span>${hasDep?'<span><i class="legend-dot" style="background:#1f2a44"></i>누적 순입금 (점선)</span>':''}</div>`;
+ MS.filter(m=>!m.row).forEach(m=>{const x=X(m)-st/2;b+=`<text x="${X(m)}" y="${base-4}" text-anchor="middle" font-size="10" fill="#b45309">?</text>`;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(m.ym)}\n총액 기록 없음${m.flow?`\n입금·출금 ${sgn(m.flow)}`:''}${hasDep?`\n누적 순입금 ${fmt(m.cum)}`:''}</title></rect>`});
+ return `<svg class="combo-chart" style="min-width:560px" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다의 투자계좌 총액 막대와 누적 순입금 점선. 막대가 점선보다 높은 만큼이 누적 수익">${g}${b}${ln}${hv}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>본인·배우자 구분 없음 (예전 기록)</span>${hasDep?'<span><i class="legend-dot" style="background:#1f2a44"></i>누적 순입금 (점선)</span>':''}${MS.some(m=>!m.row)?'<span style="color:#b45309">? 총액 기록 없는 달</span>':''}</div>`;
 }
 function renderPerf(){
  const box=document.getElementById('perfBox'),cardsEl=document.getElementById('perfCards');if(!box)return;
@@ -1012,16 +1017,16 @@ function renderPerf(){
  <div class="card metric"><small>시간가중 누적수익률</small><strong class="${cls(L.idx-100)}">${R.length>1?pc(L.idx/100-1):'—'}</strong><div class="sub">연평균 ${pc(c.cagr)} · 금액가중(IRR) 연 ${pc(c.irr)}</div></div>`;
  if(R.length<2){box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep)}</div><div class="muted" style="font-size:12px">두 달 이상 쌓이면 수익률을 계산해요.</div>`;return}
  const yt=c.yearsTbl.slice().reverse().map(y=>`<tr><td>${esc(y.y)}${y.to.slice(5)!=='12'?`<small>${esc(y.to.slice(5))}월까지</small>`:''}</td><td class="num ${cls(y.ret)}"><b>${pc(y.ret)}</b></td><td class="num ${cls(y.gain)}">${sgn(y.gain)}</td><td class="num">${hasDep?sgn(y.flow):'—'}</td><td class="num">${compactWon(y.end)}</td></tr>`).join('');
- const mt=R.slice().reverse().map(r=>{const ed=r.kind==='hist'?'editHistory':'editSnapshot',co=r.kind==='hist'?'history':'snapshots';
-  return `<tr><td>${esc(r.ym)}${r.gap>1?`<small>${r.gap}개월 간격</small>`:''}</td><td>${r.kind==='hist'?'<span class="pill" style="background:#eef0f4;color:#667085">직접 입력</span>':`<span class="pill">${r.date.slice(5)} 저장</span>`}</td><td class="num"><b>${fmt(r.value)}</b></td><td class="num ${cls(r.flow)}">${r.flow?sgn(r.flow):'—'}</td><td class="num ${cls(r.gain)}">${r.gain===null?'—':sgn(r.gain)}</td><td class="num ${cls(r.r)}">${r.r===null?'—':pc(r.r)}</td><td class="num">${hasDep?fmt(r.cum):'—'}</td><td class="num ${cls(r.profit)}">${hasDep?sgn(r.profit):'—'}</td><td class="num ${cls(r.idx-100)}">${pc(r.idx/100-1)}</td><td><button class="secondary btn-sm" onclick="${ed}(${jsq(r.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('${co}',${jsq(r.id)})">삭제</button></td></tr>`}).join('');
- const gaps=R.filter(r=>r.gap>1).map(r=>r.ym);
- box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep)}</div>
- ${gaps.length?`<div class="notice" style="margin-top:10px">기록이 빠진 달이 있어요 (${esc(gaps.join(', '))} 직전). 그 사이 수익은 한 번에 계산돼요. 아래 '빠진 달 총액 넣기'로 채우면 달별로 나뉘어요.</div>`:''}
+ const mt=c.months.slice().reverse().map(m=>{const r=m.row;if(!r)return `<tr style="color:#8a5a00"><td>${esc(m.ym)}</td><td><span class="pill" style="background:#fff6e5;color:#8a5a00">총액 없음</span></td><td class="num">—</td><td class="num ${cls(m.flow)}">${m.flow?sgn(m.flow):'—'}</td><td class="num">—</td><td class="num">—</td><td class="num">${hasDep?fmt(m.cum):'—'}</td><td class="num">—</td><td class="num">—</td><td><button class="secondary btn-sm" onclick="fillMissing(${jsq(m.ym)})">총액 넣기</button></td></tr>`;const ed=r.kind==='hist'?'editHistory':'editSnapshot',co=r.kind==='hist'?'history':'snapshots';
+  return `<tr><td>${esc(r.ym)}${r.gap>1?`<small>${r.gap}개월치 수익</small>`:''}</td><td>${r.kind==='hist'?'<span class="pill" style="background:#eef0f4;color:#667085">직접 입력</span>':`<span class="pill">${r.date.slice(5)} 저장</span>`}</td><td class="num"><b>${fmt(r.value)}</b></td><td class="num ${cls(m.flow)}">${m.flow?sgn(m.flow):'—'}</td><td class="num ${cls(r.gain)}">${r.gain===null?'—':sgn(r.gain)}</td><td class="num ${cls(r.r)}">${r.r===null?'—':pc(r.r)}</td><td class="num">${hasDep?fmt(r.cum):'—'}</td><td class="num ${cls(r.profit)}">${hasDep?sgn(r.profit):'—'}</td><td class="num ${cls(r.idx-100)}">${pc(r.idx/100-1)}</td><td><button class="secondary btn-sm" onclick="${ed}(${jsq(r.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('${co}',${jsq(r.id)})">삭제</button></td></tr>`}).join('');
+ const gaps=c.months.filter(m=>!m.row).map(m=>m.ym);
+ box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep,c.months)}</div>
+ ${gaps.length?`<div class="notice" style="margin-top:10px">총액 기록이 없는 달이 있어요 (${esc(gaps.join(', '))}). 입금·출금은 그달에 그려지지만, 수익은 다음 기록 달에 한꺼번에 계산돼요. 달별 기록 표의 '총액 넣기'로 그달 말 총액을 넣으면 나뉘어요.</div>`:''}
  ${c.after.length?`<div class="notice" style="margin-top:10px">마지막 기록(${esc(L.ym)}) 뒤 입금·출금 ${c.after.length}건(${sgn(c.afterSum)})은 다음 자동 저장 때 반영돼요.</div>`:''}
  <div class="chart-note">시간가중 수익률은 입금·출금 효과를 뺀 수익률이에요. 연 변동성 ${c.vol===null?'—':(c.vol*100).toFixed(1)+'%'} · 최대 낙폭 ${pc(c.mdd)}${c.mddAt?' ('+esc(c.mddAt)+')':''}</div>
  <h3 style="font-size:14px;margin:18px 0 6px">연도별 수익률</h3>
  <div class="tablewrap"><table><thead><tr><th>연도</th><th class="num">시간가중</th><th class="num">투자 수익</th><th class="num">순입금</th><th class="num">연말 총액</th></tr></thead><tbody>${yt}</tbody></table></div>
- <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">달별 기록 전체 (${R.length}개월)</summary>
+ <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">달별 기록 전체 (${c.months.length}개월)</summary>
  <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>월</th><th>기록</th><th class="num">투자계좌 총액</th><th class="num">입금·출금</th><th class="num">월 수익</th><th class="num">월 수익률</th><th class="num">누적 순입금</th><th class="num">누적 수익</th><th class="num">시간가중 누적</th><th></th></tr></thead><tbody>${mt}</tbody></table></div></details>`;
 }
 function renderPerfSim(c){
@@ -1039,6 +1044,7 @@ function editDeposit(id){
   {k:'date',label:'날짜',type:'date',req:1},{k:'owner',label:'소유자',type:'owner'},{k:'accountId',label:'계좌',type:'account'},{k:'amount',label:'금액 (출금은 음수)',type:'number',step:'1',req:1},{k:'note',label:'메모',type:'text',wide:1}],
   onSave:v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date))return '날짜를 확인하세요.';if(!v.amount)return '금액을 넣으세요.';const a=db.accounts.find(x=>x.id===v.accountId);if(!a)return '계좌를 고르세요.';Object.assign(d,v,{inst:a.institution||'',account:a.name})}});
 }
+function fillMissing(ym){const d=document.getElementById('missDet'),f=document.getElementById('historyForm');if(!f)return;if(d)d.open=true;f.year.value=Number(ym.slice(0,4));f.month.value=String(Number(ym.slice(5,7)));f.total.value='';try{f.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}setTimeout(()=>{try{f.total.focus()}catch(e){}},300)}
 function depAcctName(d){const a=d.accountId&&db.accounts.find(x=>x.id===d.accountId);return a?[a.owner,a.name].filter(Boolean).join(' · '):''}
 function renderDeposits(){
  const tb=document.getElementById('depositTable');if(!tb)return;
@@ -2265,7 +2271,7 @@ document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventL
 function renderV4(){renderDivCheck();renderTax();renderSim()}
 
 /* ---------- 새 버전 알림: 열어 둔 화면이 옛 버전이면 새로고침 안내 ---------- */
-const APP_VERSION='2026-12-21d';
+const APP_VERSION='2026-12-21e';
 async function checkNewVersion(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
