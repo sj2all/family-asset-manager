@@ -3,7 +3,8 @@
 // 이 함수가 서버에서 대신 조회해 JSON으로 돌려줍니다. Supabase 무료 플랜 한도 안에서 충분히 동작합니다.
 //
 // 요청:  POST { symbols: [{symbol:"QQQM", market:"US"}, {symbol:"005930", market:"KR"}], fx: true }
-// 응답:  { quotes: { QQQM: {price, prevClose, currency, name, time, resolved} }, errors: { SYMBOL: "사유" }, fx: { USDKRW, time } }
+// 응답:  { quotes: { QQQM: {price, prevClose, currency, name, time, resolved} }, errors: { SYMBOL: "사유" }, fx: { USDKRW, time }, fxHist: { "2026-12-18": 1412.3 } }
+// 날짜별 환율: 요청에 fxDates: ["2026-12-18", ...] 를 넣으면 그날(휴일이면 직전 거래일) USD/KRW 종가를 돌려줍니다.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
@@ -106,6 +107,46 @@ async function fetchDividends(sym: string) {
   throw new Error(lastErr);
 }
 
+// 날짜별 USD/KRW 환율(종가). 그날 값이 없으면(주말·휴일) 직전 거래일 값을 씁니다.
+export function parseFxHistory(data: any, dates: string[]) {
+  const r = data?.chart?.result?.[0];
+  if (!r) throw new Error(data?.chart?.error?.description || "결과 없음");
+  const off = Number(r.meta?.gmtoffset) || 0;
+  const ts: number[] = r.timestamp || [];
+  const closes: (number | null)[] = r.indicators?.quote?.[0]?.close || [];
+  const bars: { d: string; c: number }[] = [];
+  for (let i = 0; i < ts.length; i++) {
+    const c = Number(closes[i]);
+    if (Number.isFinite(c) && c > 0) bars.push({ d: new Date((ts[i] + off) * 1000).toISOString().slice(0, 10), c });
+  }
+  bars.sort((a, b) => a.d.localeCompare(b.d));
+  const out: Record<string, number> = {};
+  for (const date of dates) {
+    let hit: { d: string; c: number } | null = null;
+    for (const b of bars) { if (b.d <= date) hit = b; else break; }
+    if (hit && (Date.parse(date) - Date.parse(hit.d)) <= 7 * 86400000) out[date] = Math.round(hit.c * 100) / 100;
+  }
+  return out;
+}
+
+async function fetchFxHistory(dates: string[]) {
+  const list = [...new Set(dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort().slice(0, 200);
+  if (!list.length) return {};
+  const p1 = Math.floor(Date.parse(list[0] + "T00:00:00Z") / 1000) - 10 * 86400;
+  const p2 = Math.floor(Date.parse(list[list.length - 1] + "T00:00:00Z") / 1000) + 2 * 86400;
+  let lastErr = "환율 조회 실패";
+  for (const host of HOSTS) {
+    try {
+      const res = await fetch(`https://${host}/v8/finance/chart/KRW%3DX?period1=${p1}&period2=${p2}&interval=1d`, {
+        headers: { "User-Agent": UA, "Accept": "application/json" },
+      });
+      if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+      return parseFxHistory(await res.json(), list);
+    } catch (e) { lastErr = (e as Error).message || String(e); }
+  }
+  throw new Error(lastErr);
+}
+
 export async function quoteOne(symbol: string, market: string) {
   let lastErr = "심볼을 찾을 수 없음";
   for (const c of candidates(symbol, market)) {
@@ -172,6 +213,12 @@ Deno.serve(async (req: Request) => {
       } catch (_e) { /* fx 실패는 무시 */ }
     })());
   }
+  let fxHist: Record<string, number> = {};
+  if (Array.isArray(body.fxDates) && body.fxDates.length) {
+    jobs.push((async () => {
+      try { fxHist = await fetchFxHistory(body.fxDates.map((d: unknown) => String(d))); } catch (_e) { /* 실패 시 빈 값 */ }
+    })());
+  }
   await Promise.all(jobs);
-  return json({ quotes, errors, fx, dividends, divErrors });
+  return json({ quotes, errors, fx, dividends, divErrors, fxHist });
 });
