@@ -69,7 +69,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:#3366ff}th.sorted{color:#3366ff}.sortmark{font-size:10px}.sorthint{font-size:12px;margin:6px 0 4px}.sorthint button{margin-left:8px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;border-radius:28px;padding:14px 22px;font-size:15px;box-shadow:0 8px 24px #315efb55}
 dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height:94vh;box-shadow:0 20px 60px #0005;color:var(--ink)}dialog.qd::backdrop{background:#101a3288}
-#quickForm{display:block;padding:20px}#quickForm h2{margin:0 0 12px;font-size:18px}
+#quickForm,#flowForm{display:block;padding:20px}#flowForm h2{margin:0 0 12px;font-size:18px}#flowForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#flowForm .qgrid .wide{grid-column:1/-1}#quickForm h2{margin:0 0 12px;font-size:18px}
 #quickForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#quickForm .qgrid>label{min-width:0}#quickForm .qgrid .wide{grid-column:1/-1}
 #qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
 .qsms{margin:0 0 12px}.qsms textarea{width:100%;box-sizing:border-box;border:1px dashed #b9c4d8;border-radius:10px;padding:10px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:52px;background:#fbfcfe;color:var(--ink)}
@@ -156,20 +156,24 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th>배당세율</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
 </section>
 <section id="growth" class="hidden">
+<div id="perfCards" class="grid section"></div>
+<div class="card section"><div class="row"><h2>자산 추이</h2><span class="row" style="gap:8px;flex-wrap:wrap"><button class="secondary" onclick="openFlow()">+ 입금·출금</button><button onclick="saveSnapshot()">지금 자산 저장</button></span></div>
+ <p class="muted" style="font-size:12px;line-height:1.6;margin:0">시세를 받으면 하루 한 번 그날 자산이 자동으로 저장되고, 달마다 마지막 기록이 남아 추이가 이어져요. 막대는 투자계좌 총액(주식·ETF 평가액, 현금관리 예금 제외), 점선은 누적 순입금이라 둘의 차이가 누적 수익이에요. 계좌에 돈을 넣거나 뺄 때 '+ 입금·출금'에 넣어 두면 수익률에서 빠져요.</p>
+ <div id="perfBox"></div>
+ <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">빠진 달 총액 넣기</summary>
+ <p class="muted" style="font-size:12px;line-height:1.6">자동 저장이 없던 달의 투자계좌 총액을 넣으면 그래프와 수익률이 그달로 나뉘어요. 같은 달에 자동 저장이 있으면 자동 저장 값을 써요.</p>
+ <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>투자계좌 총액 (원)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">그달 총액 저장</button></form></details>
+</div>
+<div class="card section"><div class="row"><h2>입금·출금 기록</h2><span class="muted" style="font-size:11px" id="depositSum"></span></div>
+ <p class="muted" style="font-size:12px;line-height:1.6;margin:0">입금·출금은 계좌관리에 등록한 계좌에 연결돼요. 계좌별 합계로 어느 계좌에 얼마를 넣었는지 볼 수 있어요.</p>
+ <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>계좌</th><th class="num">건수</th><th class="num">누적 순입금</th><th class="num">마지막</th></tr></thead><tbody id="depByAcct"></tbody></table></div>
+ <div class="row" style="margin-top:14px"><h3 style="font-size:14px;margin:0">기록</h3><select id="depFilter" onchange="renderDeposits()" style="width:auto;font-size:12px;padding:4px 8px"></select></div>
+ <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>날짜</th><th>계좌</th><th class="num">금액</th><th>메모</th><th></th></tr></thead><tbody id="depositTable"></tbody></table></div>
+ <label id="depMore" class="hidden" style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="depShowAll" onchange="renderDeposits()" style="width:auto"> 전체 보기</label>
+</div>
 <div class="grid section">
- <div class="card metric"><small>최근 저장 자산</small><strong id="growthLatest">기록 없음</strong><div class="sub" id="growthLatestDate">월말 스냅샷 필요</div></div>
- <div class="card metric"><small>직전 기록 대비 증감</small><strong id="growthChange">—</strong><div class="sub">외부 입출금 조정 전</div></div>
  <div class="card metric"><small>누적 배당 성장</small><strong id="divGrowth">—</strong><div class="sub">전년 동기간 대비</div></div>
  <div class="card metric"><small>올해 실제 배당</small><strong id="thisYearDiv">₩0</strong><div class="sub">세후 수령액</div></div>
-</div>
-<div class="card section"><h2>과거 자산 이력 입력 (연/월 총액)</h2>
- <p class="muted" style="font-size:12px;line-height:1.6">이 앱을 쓰기 전에 관리하던 월별 총자산을 직접 입력하세요. 입력한 달은 아래 그래프에 회색 막대로 표시되고, 앞으로 저장하는 스냅샷(본인·배우자 구분)과 이어서 보입니다. 같은 달에 스냅샷이 있으면 스냅샷이 그래프에 우선 표시됩니다.</p>
- <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>총자산 (KRW)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">과거 이력 저장</button></form></div>
-<div class="card section"><div class="row"><h2>자산 성장 기록</h2><button onclick="saveSnapshot()">현재 자산 스냅샷 저장</button></div>
- <p class="muted" style="font-size:12px">로그인해서 시세를 받으면 <b>하루 한 번 자동으로 스냅샷이 저장</b>되고, 달마다 마지막 자동 기록만 남습니다(메모 '자동'). 직접 저장한 스냅샷은 그대로 둡니다. 월말 또는 원하는 시점에 저장하세요. 순입금액은 외부에서 새로 유입된 돈은 양수, 외부로 빠져나간 돈은 음수로 입력합니다. 계좌 간 현금 이동이나 주식 매수·매도는 외부 입출금이 아닙니다.</p>
- <form id="snapshotForm"><label>기준일<input name="date" type="date" required></label><label>외부 순입금액 (KRW)<input name="netFlow" type="number" step="1" value="0"></label><label>메모<input name="note" placeholder="예: 12월 월말"></label><button class="wide">자산 스냅샷 저장</button></form>
- <div class="row" style="margin-top:18px"><h3 style="font-size:14px;margin:0">월별 자산 추이</h3><span class="muted" style="font-size:11px">본인 + 배우자 누적 막대 · 막대 전체 = 총자산</span></div><div id="assetTrend" class="chart-wrap"></div>
- <div class="tablewrap" style="margin-top:14px"><table><thead><tr><th>기준일</th><th>구분</th><th class="num">총자산</th><th class="num">본인</th><th class="num">배우자</th><th class="num">전회 대비</th><th class="num">순입금</th><th class="num">입금 조정 수익</th><th>메모</th><th></th></tr></thead><tbody id="snapshotTable"></tbody></table></div>
 </div>
 <div class="split section">
  <div class="card"><h2>연도별 배당 성장</h2><div id="yearDividendBars" class="barlist"></div></div>
@@ -271,6 +275,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </section>
 <section id="sim" class="hidden">
 <div class="notice">지금 보유 현황에서 출발해 앞으로의 자산·배당·세금을 연도별로 계산합니다. 수익률은 가정이라 실제와 다를 수 있고, 금액은 원화 명목 금액입니다. 인출할 때는 세후 배당 → 현금 → 주식 매도 순서로 쓰고, 매도분의 해외주식 양도세를 소유자별 공제 후 계산합니다.</div>
+<div id="simPast" class="notice hidden" style="background:#eef4ff;color:#2a3f73;margin-top:8px;line-height:1.6"></div>
 <div class="card section"><h2>기본 가정</h2><form id="simForm" onsubmit="return false">
 <div class="simin wide">
 <label>기간 (년)<input name="years" type="number" min="1" max="50" step="1"></label>
@@ -375,12 +380,26 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <footer>봄밤가족 자산 현황 · Supabase 클라우드 개인용 · 모든 금액은 별도 표시가 없는 한 원화 환산 기준입니다.</footer>
 </main>
 <dialog id="editDlg"><form id="editForm"><h2 id="editTitle">수정</h2><div id="editNote" class="notice hidden" style="margin:0 0 12px"></div><div class="fields"></div><p id="editErr"></p><div class="actions"><button type="button" class="ghost" onclick="closeEditor()">취소</button><button type="submit">저장</button></div></form></dialog>
+<dialog id="flowDlg" class="qd"><form id="flowForm" onsubmit="return false">
+<h2>입금·출금 기록</h2>
+<div class="seg" id="flowKind" style="display:flex;width:100%"><button type="button" data-f="in" class="on" style="flex:1;padding:10px;font-size:14px">입금</button><button type="button" data-f="out" style="flex:1;padding:10px;font-size:14px">출금</button></div>
+<div class="qgrid">
+<label>날짜<input name="date" type="date" required></label>
+<label>금액 (원)<input name="amount" type="number" min="0" step="1" inputmode="numeric" placeholder="예: 3000000"></label>
+<label>소유자<select name="owner"><option>본인</option><option>배우자</option></select></label>
+<label>계좌<select name="accountId"></select></label>
+<label class="wide">메모<input name="note" placeholder="예: 월적립, 성과금"></label>
+</div>
+<p class="muted" style="font-size:12px;margin:10px 0 0">투자계좌로 새로 들어온 돈과 빼서 쓴 돈만 넣어요. 계좌 사이 이동, 매수·매도, 배당은 넣지 않아요.</p>
+<p id="flowErr" style="color:#bd3343;font-size:13px;margin:8px 0 0;min-height:1em"></p>
+<div class="qactions"><button type="button" class="ghost" onclick="document.getElementById('flowDlg').close()">닫기</button><button type="button" class="secondary" onclick="saveFlow(true)">저장 후 계속</button><button type="button" onclick="saveFlow(false)">저장</button></div>
+</form></dialog>
 <dialog id="quickDlg" class="qd"><form id="quickForm" onsubmit="return false">
 <h2>빠른 기록</h2>
 <div class="qsms"><textarea id="qSmsText" rows="2" placeholder="배당 문자를 여기에 붙여넣으면 배당 기록이 자동으로 채워져요 (선택)" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
 <div class="inl"><span><button type="button" class="secondary" id="qSmsPaste">문자 붙여넣기</button> <button type="button" class="ghost" id="qSmsClear">지우기</button></span><span id="qSmsDemo"></span></div>
 <div id="qSmsInfo" class="qsmsinfo hidden"></div></div>
-<div class="seg" id="qKind"><button type="button" data-k="BUY">매수</button><button type="button" data-k="SELL">매도</button><button type="button" data-k="DIV">배당</button></div>
+<div class="seg" id="qKind"><button type="button" data-k="BUY">매수</button><button type="button" data-k="SELL">매도</button><button type="button" data-k="DIV">배당</button><button type="button" id="qFlowBtn" onclick="closeQuick();openFlow()">입출금</button></div>
 <div class="qgrid">
 <label class="wide">종목<select name="pick" id="qPick"></select></label>
 <div class="wide qgrid hidden" id="qNew" style="margin-top:0">
@@ -413,7 +432,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location}catch(e){}}
 (function(){try{const u=new URL(location.href);if(['password','email','pass','pwd'].some(k=>u.searchParams.has(k))){history.replaceState(null,'',u.pathname);window.__urlLeak=true}}catch(e){}})();
 const KEY='family_asset_manager_v1';
-const blank={trades:[],openingBalances:[],securities:[],assetCategories:['나스닥','SCHD','개별주','TSLA','기타'],cash:[],dividends:[],snapshots:[],accounts:[],accountTypes:['일반 위탁','ISA','연금저축','IRP','DC형 퇴직연금','해외주식','기타'],fx:1350,fxMode:'auto',fxAuto:null,quotes:{},otherAssets:[],targets:{},goal:0,krColor:false,updated:null};
+const blank={deposits:[],trades:[],openingBalances:[],securities:[],assetCategories:['나스닥','SCHD','개별주','TSLA','기타'],cash:[],dividends:[],snapshots:[],accounts:[],accountTypes:['일반 위탁','ISA','연금저축','IRP','DC형 퇴직연금','해외주식','기타'],fx:1350,fxMode:'auto',fxAuto:null,quotes:{},otherAssets:[],targets:{},goal:0,krColor:false,updated:null};
 let db=load();if(!Array.isArray(db.snapshots))db.snapshots=[];if(!Array.isArray(db.openingBalances))db.openingBalances=[];if(!Array.isArray(db.assetCategories)||!db.assetCategories.length)db.assetCategories=['나스닥','SCHD','개별주','TSLA','기타'];if(!Array.isArray(db.accounts))db.accounts=[];if(!Array.isArray(db.accountTypes)||!db.accountTypes.length)db.accountTypes=['일반 위탁','ISA','연금저축','IRP','DC형 퇴직연금','해외주식','기타'];if(!db.accountTypes.includes('DC형 퇴직연금'))db.accountTypes.push('DC형 퇴직연금');
 function ensureAccounts(){normalizeDb();['본인','배우자'].forEach(owner=>{if(!db.accounts.some(a=>a.owner===owner)){db.accounts.push({id:uid(),owner,institution:'기타',type:'일반 위탁',name:'기존 통합 계좌',number:''})}});const fallback=owner=>db.accounts.find(a=>a.owner===owner)?.id;['trades','openingBalances','securities','cash','dividends'].forEach(k=>(db[k]||[]).forEach(x=>{if(!x.accountId)x.accountId=fallback(x.owner)}));localStorage.setItem(KEY,JSON.stringify(db))}
 let supabaseClient=null, currentUser=null, saveTimer=null, cloudReady=false;
@@ -473,7 +492,7 @@ function ownerPortfolio(owner){let hs=holdings().filter(h=>h.owner===owner);let 
 function portfolioNow(){let hs=holdings();let stocks=hs.reduce((a,h)=>a+h.wonValue,0),cash=allCash(),self=ownerPortfolio('본인'),spouse=ownerPortfolio('배우자'),o=otherTotals();return {total:stocks+cash,stocks,cash,self,spouse,other:o.assets,debt:o.debts,netWorth:stocks+cash+o.assets-o.debts}}
 function monthKey(d){return (d||'').slice(0,7)}
 function yearDividends(){let out={};db.dividends.filter(d=>d.status==='RECEIVED').forEach(d=>{let y=(d.date||'').slice(0,4);out[y]=(out[y]||0)+won(num(d.gross)-num(d.tax),d.currency)});return out}
-function saveSnapshot(){let v=portfolioNow(),date=document.querySelector('#snapshotForm [name=date]').value||today(),flow=num(document.querySelector('#snapshotForm [name=netFlow]').value),note=document.querySelector('#snapshotForm [name=note]').value;let idx=(db.snapshots||[]).findIndex(x=>x.date===date);let snap={id:idx>=0?db.snapshots[idx].id:uid(),date,...v,netFlow:flow,note};if(!db.snapshots)db.snapshots=[];if(idx>=0)db.snapshots[idx]=snap;else db.snapshots.push(snap);save();alert('자산 스냅샷을 저장했습니다.');}
+function saveSnapshot(){const date=today(),idx=(db.snapshots||[]).findIndex(x=>x.date===date);const snap={id:idx>=0?db.snapshots[idx].id:uid(),date,...portfolioNow(),netFlow:0,note:'직접 저장'};if(!db.snapshots)db.snapshots=[];if(idx>=0)db.snapshots[idx]=snap;else db.snapshots.push(snap);save();try{showToast('오늘 자산을 저장했어요')}catch(e){}}
 function renderCategorySelects(){document.querySelectorAll('.categorySelect').forEach(sel=>{let cur=sel.value;sel.innerHTML='<option value="미분류">미분류</option>'+db.assetCategories.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');if([...db.assetCategories,'미분류'].includes(cur))sel.value=cur;else sel.value='미분류';});const list=document.getElementById('categoriesList');if(list)list.innerHTML=db.assetCategories.map(c=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${esc(c)}</span><span><button class="secondary btn-sm" data-n="${esc(c)}" onclick="renameCategory(this.dataset.n)">이름 변경</button> <button class="danger btn-sm" onclick="removeAssetCategory(${jsq(c)})">삭제</button></span></div>`).join('');}
 function removeAssetCategory(c){if(!confirm(`'${c}' 분류를 삭제할까요? 해당 종목은 미분류로 표시됩니다.`))return;db.assetCategories=db.assetCategories.filter(x=>x!==c);db.securities.forEach(s=>{if(s.category===c)s.category='미분류'});db.openingBalances.forEach(x=>{if(x.category===c)x.category='미분류'});db.trades.forEach(x=>{if(x.category===c)x.category='미분류'});save();}
 function refreshSecurityOptions(){const owner=document.querySelector('#tradeForm [name=owner]')?.value||'본인',accountId=document.querySelector('#tradeForm [name=accountId]')?.value,dl=document.getElementById('securityOptions');if(!dl)return;const items=[...db.securities,...db.openingBalances,...db.trades].filter(x=>x.owner===owner&&(!accountId||x.accountId===accountId));const unique=[...new Map(items.map(x=>[String(x.symbol).toUpperCase(),x])).values()];dl.innerHTML=unique.map(x=>`<option value="${esc(x.symbol)}">${esc(x.name||x.symbol)}</option>`).join('');}
@@ -505,7 +524,7 @@ function render(){
 function renderAccountTypes(){const sel=document.querySelector('#accountForm [name=type]');if(sel){const cur=sel.value;sel.innerHTML=db.accountTypes.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');if(db.accountTypes.includes(cur))sel.value=cur;}const list=document.getElementById('accountTypesList');if(list)list.innerHTML=db.accountTypes.map(t=>{let used=db.accounts.some(a=>a.type===t);return `<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><span>${esc(t)} ${used?'<span class="pill">사용 중</span>':''}</span><span><button class="secondary btn-sm" onclick="renameAccountType(this.dataset.type)" data-type="${esc(t)}">이름 변경</button> <button class="danger btn-sm" ${used?'disabled title="사용 중인 계좌 종류"':''} onclick="removeAccountType(this.dataset.type)" data-type="${esc(t)}">삭제</button></span></div>`}).join('');}
 function removeAccountType(type){if(db.accounts.some(a=>a.type===type)){alert('이 종류를 사용하는 계좌가 있어 삭제할 수 없습니다. 먼저 해당 계좌의 종류를 변경하세요.');return;}if(db.accountTypes.length<=1){alert('계좌 종류는 최소 1개 이상 필요합니다.');return;}if(confirm(`계좌 종류 '${type}'을(를) 삭제할까요?`)){db.accountTypes=db.accountTypes.filter(x=>x!==type);save();}}
 function renderAccountSelects(){document.querySelectorAll('.accountSelect').forEach(sel=>{let owner=sel.closest('form')?.querySelector('[name=owner]')?.value||'본인',cur=sel.value;let opts=db.accounts.filter(a=>a.owner===owner);sel.innerHTML=opts.map(a=>`<option value="${a.id}">${esc(a.name)} · ${esc(a.institution)} (${esc(a.type)})</option>`).join('')||'<option value="">계좌를 먼저 등록하세요</option>';if(opts.some(a=>a.id===cur))sel.value=cur;});}
-function deleteAccount(id){if(db.accounts.length<=2){alert('기본 계좌는 삭제할 수 없습니다.');return}if([...db.trades,...db.openingBalances,...db.securities,...db.cash,...db.dividends].some(x=>x.accountId===id)){alert('거래·보유·배당·현금이 연결된 계좌는 삭제할 수 없습니다. 먼저 관련 데이터를 정리하세요.');return}if(confirm('계좌를 삭제할까요?')){db.accounts=db.accounts.filter(a=>a.id!==id);save()}}
+function deleteAccount(id){if(db.accounts.length<=2){alert('기본 계좌는 삭제할 수 없습니다.');return}if([...db.trades,...db.openingBalances,...db.securities,...db.cash,...db.dividends,...(db.deposits||[])].some(x=>x.accountId===id)){alert('거래·보유·배당·현금이 연결된 계좌는 삭제할 수 없습니다. 먼저 관련 데이터를 정리하세요.');return}if(confirm('계좌를 삭제할까요?')){db.accounts=db.accounts.filter(a=>a.id!==id);save()}}
 function moveCounts(accountId){return {trades:db.trades.filter(x=>x.accountId===accountId).length,openingBalances:db.openingBalances.filter(x=>x.accountId===accountId).length,securities:db.securities.filter(x=>x.accountId===accountId).length,dividends:db.dividends.filter(x=>x.accountId===accountId).length,cash:db.cash.filter(x=>x.accountId===accountId).length};}
 function renderMoveAccounts(){
  const owner=document.getElementById('moveOwner')?.value||'본인';
@@ -526,10 +545,10 @@ function updateMovePreview(){
 function moveAccountData(sourceId,targetId){
  const source=db.accounts.find(a=>a.id===sourceId),target=db.accounts.find(a=>a.id===targetId);
  if(!source||!target||source.owner!==target.owner||sourceId===targetId){alert('같은 소유자의 서로 다른 계좌를 선택하세요.');return;}
- const c=moveCounts(sourceId),total=c.trades+c.openingBalances+c.securities+c.dividends+c.cash;
+ const c=moveCounts(sourceId),nDep=(db.deposits||[]).filter(x=>x.accountId===sourceId).length,total=c.trades+c.openingBalances+c.securities+c.dividends+c.cash+nDep;
  if(!total){alert('원본 계좌에 이동할 데이터가 없습니다.');return;}
- if(!confirm(`${source.name}의 데이터를 ${target.name}(으)로 이동할까요?\n거래 ${c.trades}건, 기초 잔고 ${c.openingBalances}건, 종목 설정 ${c.securities}건, 배당 ${c.dividends}건, 현금 ${c.cash}건`))return;
- db.trades.forEach(x=>{if(x.accountId===sourceId)x.accountId=targetId;});
+ if(!confirm(`${source.name}의 데이터를 ${target.name}(으)로 이동할까요?\n거래 ${c.trades}건, 기초 잔고 ${c.openingBalances}건, 종목 설정 ${c.securities}건, 배당 ${c.dividends}건, 현금 ${c.cash}건, 입금·출금 ${nDep}건`))return;
+ db.trades.forEach(x=>{if(x.accountId===sourceId)x.accountId=targetId;});(db.deposits||[]).forEach(x=>{if(x.accountId===sourceId)x.accountId=targetId;});
  db.dividends.forEach(x=>{if(x.accountId===sourceId)x.accountId=targetId;});db.openingBalances.forEach(x=>{if(x.accountId===sourceId)x.accountId=targetId;});
  db.cash.filter(x=>x.accountId===sourceId).forEach(x=>{const existing=db.cash.find(y=>y.accountId===targetId&&y.currency===x.currency);if(existing)existing.amount=num(existing.amount)+num(x.amount);else{x.accountId=targetId;}});
  db.cash=db.cash.filter(x=>x.accountId!==sourceId);
@@ -557,8 +576,6 @@ document.getElementById('moveOwner').addEventListener('change',renderMoveAccount
 document.getElementById('tradeForm').date.value=today();
 document.getElementById('openingForm').date.value=today();
 document.querySelector('#tradeForm [name=symbol]').addEventListener('change',fillTradeSecurity);document.querySelector('#tradeForm [name=symbol]').addEventListener('input',fillTradeSecurity);document.querySelector('#tradeForm [name=owner]').addEventListener('change',refreshSecurityOptions);document.querySelector('#tradeForm [name=accountId]').addEventListener('change',refreshSecurityOptions);document.querySelector('#openingForm [name=symbol]').addEventListener('change',()=>{let f=document.getElementById('openingForm'),sym=f.symbol.value.trim().toUpperCase(),sec=db.securities.find(x=>x.accountId===f.accountId.value&&String(x.symbol).toUpperCase()===sym);if(sec){f.name.value=sec.name||'';f.market.value=sec.market||'US';f.currency.value=sec.currency||'USD';f.category.value=sec.category||'미분류';}});
-document.getElementById('snapshotForm').date.value=today();
-document.getElementById('snapshotForm').onsubmit=e=>{e.preventDefault();saveSnapshot()};
 document.getElementById('divForm').date.value=today();
 document.querySelector('#divForm [name=owner]').addEventListener('change',()=>{renderAccountSelects();renderDividendSymbols()});document.querySelector('#divForm [name=accountId]').addEventListener('change',renderDividendSymbols);
 document.getElementById('dividendSymbol').addEventListener('change',e=>{let sec=db.securities.find(s=>s.accountId===document.querySelector('#divForm [name=accountId]').value&&s.symbol===e.target.value);if(sec)document.querySelector('#divForm [name=currency]').value=sec.currency||'USD'});
@@ -832,10 +849,9 @@ function editAccount(id){
 }
 function editSnapshot(id){
  const s=db.snapshots.find(x=>x.id===id);if(!s)return;
- openEditor({title:'자산 스냅샷 수정',values:s,fields:[
-  {k:'date',label:'기준일',type:'date',req:1},{k:'total',label:'총자산 (KRW)',type:'number',step:'1',req:1},{k:'self',label:'본인 (KRW)',type:'number',step:'1'},{k:'spouse',label:'배우자 (KRW)',type:'number',step:'1'},
-  {k:'netFlow',label:'외부 순입금액 (KRW)',type:'number',step:'1'},{k:'note',label:'메모',type:'text',wide:1}],
-  onSave:v=>{if(db.snapshots.some(x=>x.id!==id&&x.date===v.date))return '같은 날짜의 스냅샷이 이미 있습니다.';Object.assign(s,v)}});
+ openEditor({title:'저장된 자산 수정',values:{date:s.date,stocks:s.stocks!=null?s.stocks:num(s.total)-num(s.cash),note:s.note||''},note:'투자계좌 총액은 주식·ETF 평가액이에요(현금관리 예금 제외). 입금·출금은 입금·출금 기록에 넣어요.',fields:[
+  {k:'date',label:'기준일',type:'date',req:1},{k:'stocks',label:'투자계좌 총액 (원)',type:'number',step:'1',req:1},{k:'note',label:'메모',type:'text',wide:1}],
+  onSave:v=>{if(db.snapshots.some(x=>x.id!==id&&x.date===v.date))return '같은 날짜의 기록이 이미 있습니다.';s.date=v.date;s.stocks=v.stocks;s.total=v.stocks+num(s.cash);s.note=v.note;s.auto=false}});
 }
 function editOther(id){
  const o=db.otherAssets.find(x=>x.id===id);if(!o)return;
@@ -913,10 +929,160 @@ function localDate(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear(
 function ymKey(y,m){return y+'-'+String(m).padStart(2,'0')}
 function jsq(v){return esc(JSON.stringify(String(v??'')))}
 
+/* ---------- 장기 투자 성과: 월별 계좌총액 + 입출금 내역 + 지수 비교 ---------- */
+function monthEnd(ym){const [y,m]=ym.split('-').map(Number);return localDate(new Date(y,m,0))}
+function perfPoints(){
+ const m={};
+ (db.history||[]).forEach(h=>{if(!/^\d{4}-\d{2}$/.test(String(h.ym)))return;m[h.ym]={id:h.id,ym:h.ym,date:monthEnd(h.ym),value:num(h.total),self:0,spouse:0,kind:'hist',manualFlow:num(h.flow)}});
+ [...(db.snapshots||[])].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(s=>{const ym=String(s.date).slice(0,7);if(!/^\d{4}-\d{2}$/.test(ym))return;
+  const v=s.stocks!=null&&Number.isFinite(Number(s.stocks))?num(s.stocks):num(s.total)-num(s.cash);
+  m[ym]={id:s.id,ym,date:String(s.date),value:v,self:num(s.self),spouse:num(s.spouse),kind:'snap',manualFlow:num(s.netFlow)}});
+ return Object.values(m).sort((a,b)=>a.date.localeCompare(b.date));
+}
+function xirr(cfs){
+ if(cfs.length<2||!cfs.some(c=>c.v>0)||!cfs.some(c=>c.v<0))return null;
+ const t0=Date.parse(cfs[0].d),f=r=>cfs.reduce((a,c)=>a+c.v/Math.pow(1+r,(Date.parse(c.d)-t0)/(365.25*864e5)),0);
+ let lo=-0.99,hi=10,flo=f(lo),fhi=f(hi);if(!Number.isFinite(flo)||!Number.isFinite(fhi)||flo*fhi>0)return null;
+ for(let i=0;i<200;i++){const mid=(lo+hi)/2,fm=f(mid);if(Math.abs(fm)<1)return mid;if(fm*flo>0){lo=mid;flo=fm}else hi=mid}
+ return (lo+hi)/2;
+}
+function perfCalc(){
+ const pts=perfPoints(),deps=(db.deposits||[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d.date))).slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const rows=[];let prev=null,idx=100,cum=0,opening=0;
+ pts.forEach(p=>{
+  const from=prev?prev.date:'0000-00-00',inP=deps.filter(d=>d.date>from&&d.date<=p.date);
+  let flow=inP.reduce((a,d)=>a+num(d.amount),0),fromList=inP.length>0;
+  if(!fromList&&p.manualFlow)flow=p.manualFlow;
+  if(!prev&&!fromList&&p.value>0){opening=p.value;cum+=p.value;flow=0}
+  cum+=flow;
+  let r=null,gain=null;
+  if(prev){const base=prev.value+flow;gain=p.value-prev.value-flow;r=base>0?gain/base:null;if(r!==null)idx*=1+r}
+  const [y1,m1]=prev?prev.ym.split('-').map(Number):[0,0],[y2,m2]=p.ym.split('-').map(Number);
+  rows.push({...p,flow,cum,gain,r,idx,profit:p.value-cum,gap:prev?(y2-y1)*12+(m2-m1):0});
+  prev=p;
+ });
+ const last=rows.at(-1),after=last?deps.filter(d=>d.date>last.date):[];
+ const years=rows.length>1?(Date.parse(last.date)-Date.parse(rows[0].date))/(365.25*864e5):0;
+ const cagr=years>0.5?Math.pow(last.idx/100,1/years)-1:null;
+ const rs=rows.filter(r=>r.r!==null&&r.gap===1).map(r=>r.r),mean=rs.reduce((a,x)=>a+x,0)/(rs.length||1);
+ const vol=rs.length>5?Math.sqrt(rs.reduce((a,x)=>a+(x-mean)**2,0)/(rs.length-1))*Math.sqrt(12):null;
+ let peak=0,mdd=0,mddAt='';rows.forEach(r=>{if(r.idx>peak)peak=r.idx;const dd=peak>0?r.idx/peak-1:0;if(dd<mdd){mdd=dd;mddAt=r.ym}});
+ const cfs=[];if(opening&&rows[0])cfs.push({d:rows[0].date,v:-opening});
+ if(last){deps.filter(d=>d.date<=last.date).forEach(d=>cfs.push({d:d.date,v:-num(d.amount)}));rows.forEach(r=>{if(r.manualFlow&&!deps.some(d=>d.date.slice(0,7)===r.ym))cfs.push({d:r.date,v:-r.manualFlow})});cfs.push({d:last.date,v:last.value})}
+ cfs.sort((a,b)=>a.d.localeCompare(b.d));
+ // 연도별
+ const yearsTbl=[];if(rows.length>1){const ys=[...new Set(rows.map(r=>r.ym.slice(0,4)))];ys.forEach(y=>{
+  let e=-1;for(let i=rows.length-1;i>=0;i--)if(rows[i].ym.slice(0,4)===y){e=i;break}
+  let s=-1;for(let i=e;i>=0;i--)if(rows[i].ym.slice(0,4)<y){s=i;break}
+  if(s<0)s=0;if(e<=s)return;
+  const flow=rows.slice(s+1,e+1).reduce((a,r)=>a+r.flow,0);
+  yearsTbl.push({y,from:rows[s].ym,to:rows[e].ym,ret:rows[e].idx/rows[s].idx-1,flow,end:rows[e].value,gain:rows.slice(s+1,e+1).reduce((a,r)=>a+(r.gain||0),0)})})}
+ const lastYm=last?last.ym:null,ago=last?rows.filter(r=>r.date>localDate(new Date(Date.parse(last.date)-365*864e5))):[];
+ const flow12=ago.reduce((a,r)=>a+r.flow,0);
+ return {rows,deps,after,afterSum:after.reduce((a,d)=>a+num(d.amount),0),years,cagr,vol,mdd,mddAt,irr:xirr(cfs),yearsTbl,last,lastYm,flow12,opening};
+}
+function axisWon(v){const s=v<0?'−':'',a=Math.abs(v);if(a>=1e8)return s+(a/1e8).toFixed(a>=1e9?0:1).replace(/\.0$/,'')+'억';if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만';return s+Math.round(a)}
+function perfBarSvg(R,hasDep){
+ const k=ym=>{const [y,m]=ym.split('-').map(Number);return y*12+m-1},i0=k(R[0].ym),n=k(R.at(-1).ym)-i0+1;
+ const W=760,H=310,L=54,R0=12,T=16,B=30,pw=W-L-R0,ph=H-T-B,st=pw/n,bw=Math.max(2,Math.min(26,st*.7));
+ const vs=R.flatMap(r=>hasDep?[r.value,r.cum]:[r.value]);const hi=Math.max(1,...vs)*1.06,lo=Math.min(0,...vs);
+ const Y=v=>T+(1-(v-lo)/(hi-lo))*ph,X=r=>L+(k(r.ym)-i0+.5)*st;let g='',b='',ln='',hv='';
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*(1-i/4),y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R0}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${esc(axisWon(v))}</text>`}
+ const yEvery=n>36?1:0;
+ for(let j=0;j<n;j++){const y=Math.floor((i0+j)/12),m=(i0+j)%12+1,x=L+(j+.5)*st;
+  if(yEvery?(m===1||j===0):(j===0||j===n-1||m===1||(n<=18)||(n<=36&&m%3===1)))g+=`<text x="${x}" y="${H-10}" text-anchor="middle" font-size="11" fill="#68758a">${yEvery?y:String(y).slice(2)+'.'+String(m).padStart(2,'0')}</text>`}
+ const base=Y(Math.max(lo,0));
+ R.forEach(r=>{const x=X(r)-bw/2,top=Y(r.value),h=Math.max(0,base-top);
+  if(r.kind==='snap'&&r.self+r.spouse>0){const hs=h*r.self/(r.self+r.spouse);b+=`<rect x="${x}" y="${base-hs}" width="${bw}" height="${hs}" fill="#4f7df3"/><rect x="${x}" y="${top}" width="${bw}" height="${h-hs}" fill="#f0a34a"/>`}
+  else b+=`<rect x="${x}" y="${top}" width="${bw}" height="${h}" fill="#aab4c6"/>`});
+ if(hasDep){let d='';R.forEach((r,i)=>{const x=X(r),y=Y(r.cum);d+=i?`H${x.toFixed(1)}V${y.toFixed(1)}`:`M${(x-st/2).toFixed(1)} ${y.toFixed(1)}H${x.toFixed(1)}`});d+=`H${(X(R.at(-1))+st/2).toFixed(1)}`;ln=`<path d="${d}" fill="none" stroke="#1f2a44" stroke-width="1.6" stroke-dasharray="5 4"/>`}
+ R.forEach(r=>{const x=X(r)-st/2;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(r.ym)}\n투자계좌 총액 ${fmt(r.value)}${r.kind==='snap'&&r.self+r.spouse>0?`\n본인 약 ${compactWon(r.value*r.self/(r.self+r.spouse))} · 배우자 약 ${compactWon(r.value*r.spouse/(r.self+r.spouse))}`:''}${hasDep?`\n누적 순입금 ${fmt(r.cum)}\n누적 수익 ${sgn(r.profit)}`:''}${r.r!==null?`\n월 수익률 ${pct(r.r*100,1)}`:''}</title></rect>`});
+ return `<svg class="combo-chart" style="min-width:560px" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다의 투자계좌 총액 막대와 누적 순입금 점선. 막대가 점선보다 높은 만큼이 누적 수익">${g}${b}${ln}${hv}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>본인·배우자 구분 없음 (예전 기록)</span>${hasDep?'<span><i class="legend-dot" style="background:#1f2a44"></i>누적 순입금 (점선)</span>':''}</div>`;
+}
+function renderPerf(){
+ const box=document.getElementById('perfBox'),cardsEl=document.getElementById('perfCards');if(!box)return;
+ const c=perfCalc(),R=c.rows;
+ renderPerfSim(c);renderDeposits();
+ const pc=v=>v===null||!Number.isFinite(v)?'—':pct(v*100,1);
+ if(!R.length){cardsEl.innerHTML='';box.innerHTML='<div class="empty">아직 기록이 없어요. 시세를 받으면 하루 한 번 자동으로 저장돼요.</div>';return}
+ const L=c.last,hasDep=c.deps.length>0||c.opening>0,first=R.find(r=>r.value>0)||R[0],prev=R.at(-2);
+ cardsEl.innerHTML=`<div class="card metric"><small>투자계좌 총액 · ${esc(L.ym)}</small><strong>${compactWon(L.value)}</strong><div class="sub">${prev?`전 기록(${esc(prev.ym)}) 대비 <span class="${cls(L.value-prev.value)}">${(L.value-prev.value<0?'−':'+')+compactWon(Math.abs(L.value-prev.value))}</span>`:'첫 기록'}</div></div>
+ <div class="card metric"><small>누적 순입금</small><strong>${hasDep?compactWon(L.cum):'—'}</strong><div class="sub">${hasDep?`${esc(first.ym)}부터 · 출금은 뺌`:'입금·출금을 넣으면 계산돼요'}</div></div>
+ <div class="card metric"><small>누적 수익</small><strong class="${hasDep?cls(L.profit):''}">${hasDep?(L.profit<0?'−':'+')+compactWon(Math.abs(L.profit)):'—'}</strong><div class="sub">${hasDep&&L.cum>0?'순입금 대비 '+pc(L.profit/L.cum):'총액 − 누적 순입금'}</div></div>
+ <div class="card metric"><small>시간가중 누적수익률</small><strong class="${cls(L.idx-100)}">${R.length>1?pc(L.idx/100-1):'—'}</strong><div class="sub">연평균 ${pc(c.cagr)} · 금액가중(IRR) 연 ${pc(c.irr)}</div></div>`;
+ if(R.length<2){box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep)}</div><div class="muted" style="font-size:12px">두 달 이상 쌓이면 수익률을 계산해요.</div>`;return}
+ const yt=c.yearsTbl.slice().reverse().map(y=>`<tr><td>${esc(y.y)}${y.to.slice(5)!=='12'?`<small>${esc(y.to.slice(5))}월까지</small>`:''}</td><td class="num ${cls(y.ret)}"><b>${pc(y.ret)}</b></td><td class="num ${cls(y.gain)}">${sgn(y.gain)}</td><td class="num">${hasDep?sgn(y.flow):'—'}</td><td class="num">${compactWon(y.end)}</td></tr>`).join('');
+ const mt=R.slice().reverse().map(r=>{const ed=r.kind==='hist'?'editHistory':'editSnapshot',co=r.kind==='hist'?'history':'snapshots';
+  return `<tr><td>${esc(r.ym)}${r.gap>1?`<small>${r.gap}개월 간격</small>`:''}</td><td>${r.kind==='hist'?'<span class="pill" style="background:#eef0f4;color:#667085">직접 입력</span>':`<span class="pill">${r.date.slice(5)} 저장</span>`}</td><td class="num"><b>${fmt(r.value)}</b></td><td class="num ${cls(r.flow)}">${r.flow?sgn(r.flow):'—'}</td><td class="num ${cls(r.gain)}">${r.gain===null?'—':sgn(r.gain)}</td><td class="num ${cls(r.r)}">${r.r===null?'—':pc(r.r)}</td><td class="num">${hasDep?fmt(r.cum):'—'}</td><td class="num ${cls(r.profit)}">${hasDep?sgn(r.profit):'—'}</td><td class="num ${cls(r.idx-100)}">${pc(r.idx/100-1)}</td><td><button class="secondary btn-sm" onclick="${ed}(${jsq(r.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('${co}',${jsq(r.id)})">삭제</button></td></tr>`}).join('');
+ const gaps=R.filter(r=>r.gap>1).map(r=>r.ym);
+ box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep)}</div>
+ ${gaps.length?`<div class="notice" style="margin-top:10px">기록이 빠진 달이 있어요 (${esc(gaps.join(', '))} 직전). 그 사이 수익은 한 번에 계산돼요. 아래 '빠진 달 총액 넣기'로 채우면 달별로 나뉘어요.</div>`:''}
+ ${c.after.length?`<div class="notice" style="margin-top:10px">마지막 기록(${esc(L.ym)}) 뒤 입금·출금 ${c.after.length}건(${sgn(c.afterSum)})은 다음 자동 저장 때 반영돼요.</div>`:''}
+ <div class="chart-note">시간가중 수익률은 입금·출금 효과를 뺀 수익률이에요. 연 변동성 ${c.vol===null?'—':(c.vol*100).toFixed(1)+'%'} · 최대 낙폭 ${pc(c.mdd)}${c.mddAt?' ('+esc(c.mddAt)+')':''}</div>
+ <h3 style="font-size:14px;margin:18px 0 6px">연도별 수익률</h3>
+ <div class="tablewrap"><table><thead><tr><th>연도</th><th class="num">시간가중</th><th class="num">투자 수익</th><th class="num">순입금</th><th class="num">연말 총액</th></tr></thead><tbody>${yt}</tbody></table></div>
+ <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">달별 기록 전체 (${R.length}개월)</summary>
+ <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>월</th><th>기록</th><th class="num">투자계좌 총액</th><th class="num">입금·출금</th><th class="num">월 수익</th><th class="num">월 수익률</th><th class="num">누적 순입금</th><th class="num">누적 수익</th><th class="num">시간가중 누적</th><th></th></tr></thead><tbody>${mt}</tbody></table></div></details>`;
+}
+function renderPerfSim(c){
+ const el=document.getElementById('simPast');if(!el)return;
+ if(!c||c.rows.length<13||c.cagr===null){el.classList.add('hidden');return}
+ el.classList.remove('hidden');const pc=v=>v===null||!Number.isFinite(v)?'—':pct(v*100,1);
+ el.innerHTML=`<b>내 과거 실적</b> (${esc(c.rows[0].ym)}~${esc(c.last.ym)}, 성장 분석 탭) · 시간가중 연평균 ${pc(c.cagr)} · 연 변동성 ${c.vol===null?'—':(c.vol*100).toFixed(1)+'%'} · 최대 낙폭 ${pc(c.mdd)} · 최근 12개월 순입금 ${c.deps.length?sgn(c.flow12):'—'}. 수익률 가정을 정할 때 참고하세요. 지난 수익이 앞으로도 이어진다는 뜻은 아니에요.`;
+}
+/* 입금·출금 내역 */
+function depOwnerOpts(){return ['본인','배우자','공동']}
+function editDeposit(id){
+ const d=(db.deposits||[]).find(x=>x.id===id);if(!d)return;
+ const own=['본인','배우자'].includes(d.owner)?d.owner:'본인';
+ openEditor({title:'입금·출금 수정',note:d.accountId?'':(d.account?`예전 기록의 계좌 이름: ${[d.inst,d.account].filter(Boolean).join(' · ')}`:''),values:{date:d.date,owner:own,accountId:d.accountId||'',amount:d.amount,note:d.note||''},fields:[
+  {k:'date',label:'날짜',type:'date',req:1},{k:'owner',label:'소유자',type:'owner'},{k:'accountId',label:'계좌',type:'account'},{k:'amount',label:'금액 (출금은 음수)',type:'number',step:'1',req:1},{k:'note',label:'메모',type:'text',wide:1}],
+  onSave:v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date))return '날짜를 확인하세요.';if(!v.amount)return '금액을 넣으세요.';const a=db.accounts.find(x=>x.id===v.accountId);if(!a)return '계좌를 고르세요.';Object.assign(d,v,{inst:a.institution||'',account:a.name})}});
+}
+function depAcctName(d){const a=d.accountId&&db.accounts.find(x=>x.id===d.accountId);return a?[a.owner,a.name].filter(Boolean).join(' · '):''}
+function renderDeposits(){
+ const tb=document.getElementById('depositTable');if(!tb)return;
+ const all=(db.deposits||[]).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ const sel=document.getElementById('depFilter'),cur=sel?sel.value:'';
+ const groups={};all.forEach(d=>{const k=d.accountId&&db.accounts.some(a=>a.id===d.accountId)?d.accountId:'__none';const g=groups[k]||(groups[k]={n:0,sum:0,last:''});g.n++;g.sum+=num(d.amount);if(d.date>g.last)g.last=d.date});
+ const keys=Object.keys(groups).sort((a,b)=>groups[b].sum-groups[a].sum),nm=k=>k==='__none'?'계좌 미지정':depAcctName({accountId:k});
+ if(sel){sel.innerHTML='<option value="">전체 계좌</option>'+keys.map(k=>`<option value="${esc(k)}">${esc(nm(k))} (${groups[k].n})</option>`).join('');sel.value=keys.includes(cur)?cur:''}
+ const f=sel?sel.value:'',list=f?all.filter(d=>(f==='__none'?!(d.accountId&&db.accounts.some(a=>a.id===d.accountId)):d.accountId===f)):all;
+ const sum=all.reduce((a,d)=>a+num(d.amount),0);
+ document.getElementById('depositSum').textContent=all.length?`${all.length}건 · 합계 ${fmt(sum)}`:'';
+ const st=document.getElementById('depByAcct');if(st)st.innerHTML=keys.map(k=>`<tr${k==='__none'?' style="color:#b45309"':''}><td>${esc(nm(k))}</td><td class="num">${groups[k].n}건</td><td class="num ${cls(groups[k].sum)}"><b>${sgn(groups[k].sum)}</b></td><td class="num">${esc(groups[k].last)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">아직 입금·출금 기록이 없어요.</td></tr>';
+ const lim=document.getElementById('depShowAll')?.checked||f?list.length:12;
+ tb.innerHTML=list.slice(0,lim).map(d=>{const an=depAcctName(d);return `<tr><td>${esc(d.date)}</td><td>${an?esc(an):`<span style="color:#b45309">계좌 미지정</span>${d.account?`<small>${esc([d.inst,d.account].filter(Boolean).join(' · '))}</small>`:''}`}</td><td class="num ${cls(d.amount)}"><b>${sgn(d.amount)}</b></td><td>${esc(d.note||'')}</td><td><button class="secondary btn-sm" onclick="editDeposit(${jsq(d.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('deposits',${jsq(d.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">아직 입금·출금 기록이 없어요. 위 + 입금·출금 버튼으로 넣어요.</td></tr>';
+ const more=document.getElementById('depMore');if(more)more.classList.toggle('hidden',!!f||list.length<=12);
+}
+let flowDir='in';
+function flowForm(){return document.getElementById('flowForm')}
+function setFlowDir(d){flowDir=d==='out'?'out':'in';document.querySelectorAll('#flowKind button').forEach(b=>b.classList.toggle('on',b.dataset.f===flowDir))}
+function fillFlowAccounts(want){const f=flowForm(),o=f.owner.value,list=db.accounts.filter(a=>a.owner===o);f.accountId.innerHTML=list.map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.institution||'')}</option>`).join('')||'<option value="">이 소유자의 계좌가 없어요</option>';if(want!==undefined&&[...f.accountId.options].some(x=>x.value===want))f.accountId.value=want}
+function openFlow(){
+ const f=flowForm();f.reset();document.getElementById('flowErr').textContent='';
+ let last={};try{last=JSON.parse(localStorage.getItem('fam_flow_last')||'{}')||{}}catch(e){}
+ f.date.value=today();f.owner.value=last.owner==='배우자'?'배우자':'본인';fillFlowAccounts(last.accountId);setFlowDir('in');
+ document.getElementById('flowDlg').showModal();
+}
+function saveFlow(more){
+ const f=flowForm(),err=document.getElementById('flowErr'),amt=Math.round(num(f.amount.value));err.textContent='';
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(f.date.value||'')){err.textContent='날짜를 확인해 주세요.';return}
+ if(!(amt>0)){err.textContent='금액을 넣어 주세요.';return}
+ const a=db.accounts.find(x=>x.id===f.accountId.value);if(!a){err.textContent='계좌를 골라 주세요. 계좌관리 탭에서 먼저 계좌를 만들 수 있어요.';return}
+ if(!Array.isArray(db.deposits))db.deposits=[];
+ db.deposits.push({id:uid(),date:f.date.value,owner:f.owner.value,accountId:a.id,inst:a.institution||'',account:a.name,amount:flowDir==='out'?-amt:amt,note:(f.note.value||'').trim()});
+ try{localStorage.setItem('fam_flow_last',JSON.stringify({owner:f.owner.value,accountId:f.accountId.value}))}catch(e){}
+ save();try{showToast((flowDir==='out'?'출금 ':'입금 ')+fmt(amt)+' 기록했어요')}catch(e){}
+ if(more){f.amount.value='';f.note.value='';f.amount.focus()}else document.getElementById('flowDlg').close();
+}
+document.querySelectorAll('#flowKind button').forEach(b=>b.addEventListener('click',()=>setFlowDir(b.dataset.f)));
+flowForm().owner.addEventListener('change',()=>fillFlowAccounts());
+
 /* ---------- 보안: 불러온 데이터 정화 (정상 값은 절대 변경하지 않음) ---------- */
 function cleanId(v){return String(v).replace(/[^A-Za-z0-9_-]/g,'')}
 function sanitizeDb(){
- ['trades','openingBalances','securities','cash','dividends','snapshots','accounts','otherAssets','history'].forEach(k=>{
+ ['trades','openingBalances','securities','cash','dividends','snapshots','accounts','otherAssets','history','deposits'].forEach(k=>{
   if(!Array.isArray(db[k]))db[k]=[];
   db[k]=db[k].filter(x=>x&&typeof x==='object'&&!Array.isArray(x));
   db[k].forEach(x=>{
@@ -962,7 +1128,7 @@ async function signOutNow(reason){
 
 /* ---------- 데이터 안전장치: 업그레이드 전 백업 · 빈 데이터 덮어쓰기 방지 ---------- */
 let preUpgradeRaw=null,loadedCount=0,allowEmptySave=false;
-function recordCount(x){return ['trades','openingBalances','securities','cash','dividends','snapshots','history','otherAssets'].reduce((a,k)=>a+(Array.isArray(x?.[k])?x[k].length:0),0)}
+function recordCount(x){return ['trades','openingBalances','securities','cash','dividends','snapshots','history','otherAssets','deposits'].reduce((a,k)=>a+(Array.isArray(x?.[k])?x[k].length:0),0)}
 function downloadPreUpgrade(){if(!preUpgradeRaw)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([preUpgradeRaw],{type:'application/json'}));a.download='family-assets-before-upgrade-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 function dismissUpgrade(){document.getElementById('upgradeBanner').classList.add('hidden');preUpgradeRaw=null}
 
@@ -1248,34 +1414,7 @@ function renderDashSummary(all,da){
 }
 
 /* ---------- 성장 분석: 과거 이력 + 누적 막대 ---------- */
-function assetSeries(){
- const byYm={};
- (db.history||[]).forEach(h=>{byYm[h.ym]={id:h.id,kind:'hist',ym:h.ym,date:h.ym,total:num(h.total),self:0,spouse:0,netFlow:0,note:h.note||''}});
- [...db.snapshots].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(s=>{const ym=String(s.date).slice(0,7);byYm[ym]={id:s.id,kind:'snap',ym,date:s.date,total:num(s.total),self:num(s.self),spouse:num(s.spouse),netFlow:num(s.netFlow),note:s.note||''}});
- return Object.values(byYm).sort((a,b)=>a.ym.localeCompare(b.ym));
-}
-function drawAssetStack(series){
- const el=document.getElementById('assetTrend');
- if(!series.length){el.innerHTML='<div class="empty">기록이 없습니다. 과거 이력을 입력하거나 스냅샷을 저장하면 월별 막대가 표시됩니다.</div>';return}
- const n=series.length,bw=30,step=Math.max(44,bw+16),L=64,R=20,T=34,B=46,H=320,W=Math.max(680,L+R+n*step),ph=H-T-B;
- const max=Math.max(1,...series.map(d=>d.total))*1.12;let grid='';
- for(let i=0;i<=4;i++){const y=T+ph*i/4;grid+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
- const lblEvery=n>36?3:n>18?2:1;let bars='';
- series.forEach((d,i)=>{
-  const cx=L+step*(i+.5),x=cx-bw/2,split=d.self+d.spouse>0,ht=d.total/max*ph,base=T+ph;
-  if(split){const sT=d.self+d.spouse,hs=d.self/sT*ht,hp=ht-hs;
-   bars+=`<rect x="${x}" y="${base-hs}" width="${bw}" height="${hs}" fill="#4f7df3"><title>${d.ym} 본인 ${fmt(d.self)}</title></rect><rect x="${x}" y="${base-ht}" width="${bw}" height="${hp}" fill="#f0a34a"><title>${d.ym} 배우자 ${fmt(d.spouse)}</title></rect>`}
-  else bars+=`<rect x="${x}" y="${base-ht}" width="${bw}" height="${ht}" fill="#aab4c6"><title>${d.ym} 총액 ${fmt(d.total)} (본인·배우자 구분 없음)</title></rect>`;
-  if(n<=24||i%lblEvery===0)bars+=`<text x="${cx}" y="${base-ht-6}" text-anchor="middle" font-size="10" fill="#344054">${compactWon(d.total).replace('₩','')}</text>`;
-  if(i%lblEvery===0||i===n-1)bars+=`<text x="${cx}" y="${H-24}" text-anchor="middle" font-size="11" fill="#68758a">${d.ym.slice(2)}</text>`;
- });
- el.innerHTML=`<svg class="combo-chart" style="min-width:0;width:${W}px;max-width:none" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 총자산 누적 막대 그래프. 막대 전체 높이가 총자산이고 본인과 배우자 몫이 위아래로 쌓입니다.">${grid}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>총액만 기록 (과거 이력)</span></div><div class="chart-note">막대 전체 높이 = 그 달의 총자산 · 단위: 억/만 원 · 막대 위 숫자는 총액</div>`;
-}
 function renderGrowth(){
- const series=assetSeries(),latest=series.at(-1),prev=series.at(-2);
- document.getElementById('growthLatest').textContent=latest?fmt(latest.total):'기록 없음';
- document.getElementById('growthLatestDate').textContent=latest?(latest.kind==='hist'?latest.ym+' · 과거 입력':latest.date):'과거 이력을 입력하거나 스냅샷을 저장하세요';
- const change=latest&&prev?latest.total-prev.total:null,gc=document.getElementById('growthChange');gc.textContent=change===null?'—':sgn(change);gc.className=change===null?'':cls(change);
  // 배당 성장 (기존 계산 유지)
  const years=yearDividends(),ys=Object.keys(years).sort(),today0=new Date();let curr=0,prior=0;
  db.dividends.filter(d=>d.status==='RECEIVED').forEach(d=>{const dt=new Date((d.date||'')+'T00:00:00');if(!d.date||isNaN(dt))return;const amt=won(num(d.gross)-num(d.tax),d.currency);
@@ -1283,11 +1422,7 @@ function renderGrowth(){
   if(dt.getFullYear()===today0.getFullYear()-1&&(dt.getMonth()<today0.getMonth()||(dt.getMonth()===today0.getMonth()&&dt.getDate()<=today0.getDate())))prior+=amt});
  const growth=prior?((curr-prior)/prior*100):null;document.getElementById('divGrowth').textContent=growth===null?'비교 데이터 없음':pct(growth,1);
  document.getElementById('thisYearDiv').textContent=fmt(curr);
- drawAssetStack(series);
- // 표: 과거 이력 + 스냅샷 전부
- const all=[...db.history.map(h=>({id:h.id,kind:'hist',key:h.ym+'-00',label:h.ym,total:num(h.total),self:0,spouse:0,netFlow:0,note:h.note||''})),...db.snapshots.map(s=>({id:s.id,kind:'snap',key:s.date,label:s.date,total:num(s.total),self:num(s.self),spouse:num(s.spouse),netFlow:num(s.netFlow),note:s.note||''}))].sort((a,b)=>a.key.localeCompare(b.key));
- document.getElementById('snapshotTable').innerHTML=all.slice().reverse().map(x=>{const i=all.indexOf(x),p=i>0?all[i-1]:null,delta=p?x.total-p.total:0,adj=p?delta-x.netFlow:0,edit=x.kind==='hist'?'editHistory':'editSnapshot',coll=x.kind==='hist'?'history':'snapshots';
-  return `<tr><td>${esc(x.label)}</td><td>${x.kind==='hist'?'<span class="pill" style="background:#eef0f4;color:#667085">과거 입력</span>':'<span class="pill">스냅샷</span>'}</td><td class="num"><b>${fmt(x.total)}</b></td><td class="num">${x.kind==='snap'&&x.self+x.spouse>0?fmt(x.self):'—'}</td><td class="num">${x.kind==='snap'&&x.self+x.spouse>0?fmt(x.spouse):'—'}</td><td class="num ${p?cls(delta):''}">${p?sgn(delta):'—'}</td><td class="num">${x.kind==='snap'?fmt(x.netFlow):'—'}</td><td class="num ${p&&x.kind==='snap'?cls(adj):''}">${p&&x.kind==='snap'?sgn(adj):'—'}</td><td>${esc(x.note)}</td><td><button class="secondary btn-sm" onclick="${edit}(${jsq(x.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('${coll}',${jsq(x.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">기록이 없습니다.</td></tr>';
+ renderPerf();
  const maxY=Math.max(1,...ys.map(y=>years[y]));
  document.getElementById('yearDividendBars').innerHTML=ys.length?ys.map(y=>`<div class="barrow"><span>${esc(y)}</span><div class="barbg"><div class="barfill" style="width:${years[y]/maxY*100}%"></div></div><b style="text-align:right">${fmt(years[y])}</b></div>`).join(''):'<div class="empty">실제 수령 배당 내역을 등록하면 연도별로 비교합니다.</div>';
  const months=Array.from({length:12},(_,i)=>i+1).map(m=>[m+'월',db.dividends.filter(d=>d.status==='RECEIVED'&&Number(String(d.date||'').slice(5,7))===m).reduce((a,d)=>a+won(num(d.gross)-num(d.tax),d.currency),0)]);
@@ -1609,7 +1744,7 @@ function openQuick(kind,accountId,symbol,preset){
 function closeQuick(){document.getElementById('quickDlg').close()}
 function setQuickKind(k,want){
  qKind=k;const f=qf();
- document.querySelectorAll('#qKind button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+ document.querySelectorAll('#qKind button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  f.querySelectorAll('.qt').forEach(e=>e.classList.toggle('hidden',k==='DIV'));
  f.querySelectorAll('.qd1').forEach(e=>e.classList.toggle('hidden',k!=='DIV'));
  document.getElementById('qAll').classList.toggle('hidden',k!=='SELL');
@@ -1691,7 +1826,7 @@ function saveQuick(more){
 }
 (function initQuick(){
  const f=qf();if(!f)return;
- document.querySelectorAll('#qKind button').forEach(b=>b.addEventListener('click',()=>setQuickKind(b.dataset.k)));
+ document.querySelectorAll('#qKind button[data-k]').forEach(b=>b.addEventListener('click',()=>setQuickKind(b.dataset.k)));
  document.getElementById('qPick').addEventListener('change',onQuickPick);
  f.owner.addEventListener('change',()=>{fillQuickAccounts();updateQuick()});
  f.accountId.addEventListener('change',updateQuick);
@@ -2130,7 +2265,7 @@ document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventL
 function renderV4(){renderDivCheck();renderTax();renderSim()}
 
 /* ---------- 새 버전 알림: 열어 둔 화면이 옛 버전이면 새로고침 안내 ---------- */
-const APP_VERSION='2026-12-21c';
+const APP_VERSION='2026-12-21d';
 async function checkNewVersion(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
