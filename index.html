@@ -69,7 +69,8 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:#3366ff}th.sorted{color:#3366ff}.sortmark{font-size:10px}.sorthint{font-size:12px;margin:6px 0 4px}.sorthint button{margin-left:8px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;border-radius:28px;padding:14px 22px;font-size:15px;box-shadow:0 8px 24px #315efb55}
 dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height:94vh;box-shadow:0 20px 60px #0005;color:var(--ink)}dialog.qd::backdrop{background:#101a3288}
-#quickForm,#flowForm{display:block;padding:20px}#flowForm h2{margin:0 0 12px;font-size:18px}#flowForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#flowForm .qgrid .wide{grid-column:1/-1}#quickForm h2{margin:0 0 12px;font-size:18px}
+#quickForm,#flowForm,#offForm{display:block;padding:20px}#offForm h2{margin:0 0 12px;font-size:18px}#offForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}
+body.offline .no-offline{display:none!important}dialog#offView{border:0;padding:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;background:#fff}dialog#offView::backdrop{background:#101a32}#offView .offbar{display:flex;justify-content:space-between;align-items:center;gap:8px;height:44px;padding:0 12px;background:#101a32;color:#fff;font-size:13px}#offView iframe{border:0;width:100%;height:calc(100% - 44px);display:block;background:#f5f7fb}#flowForm h2{margin:0 0 12px;font-size:18px}#flowForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#flowForm .qgrid .wide{grid-column:1/-1}#quickForm h2{margin:0 0 12px;font-size:18px}
 #quickForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#quickForm .qgrid>label{min-width:0}#quickForm .qgrid .wide{grid-column:1/-1}
 #qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
 .qsms{margin:0 0 12px}.qsms textarea{width:100%;box-sizing:border-box;border:1px dashed #b9c4d8;border-radius:10px;padding:10px;font:inherit;font-size:16px;line-height:1.4;resize:vertical;min-height:52px;background:#fbfcfe;color:var(--ink)}
@@ -94,20 +95,22 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </style>
 </head>
 <body>
-<header><div><h1>봄밤가족 자산 현황</h1><p>부부 통합 자산 · 투자 · 배당 관리</p></div><div class="row"><span id="authStatus" style="font-size:12px;color:#c8d2e6">클라우드 연결</span><span id="quoteStatus" style="font-size:12px;color:#c8d2e6">시세 확인 전</span><button class="secondary" onclick="refreshQuotes()">시세 새로고침</button><button class="secondary" onclick="signOutNow()">로그아웃</button></div></header>
+<header><div><h1>봄밤가족 자산 현황</h1><p>부부 통합 자산 · 투자 · 배당 관리</p></div><div class="row"><span id="authStatus" style="font-size:12px;color:#c8d2e6">클라우드 연결</span><span id="quoteStatus" style="font-size:12px;color:#c8d2e6">시세 확인 전</span><button class="secondary no-offline" onclick="refreshQuotes()">시세 새로고침</button><button class="secondary no-offline" onclick="signOutNow()">로그아웃</button></div></header>
 <section id="loginPanel" style="max-width:440px;margin:10vh auto;padding:24px;background:white;border:1px solid #e7ebf2;border-radius:16px;box-shadow:0 8px 30px #18294a10">
 <h2 style="margin-top:0">봄밤가족 자산 현황 로그인</h2><p class="muted" style="font-size:13px;line-height:1.6">관리자 계정으로 로그인하세요. 회원가입은 Supabase 대시보드에서 관리자만 생성합니다.</p>
 <p id="loginNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></p>
 <form id="loginForm" method="post" action="javascript:void(0)" onsubmit="return false" autocomplete="on" style="display:grid;grid-template-columns:1fr;gap:12px"><label>이메일<input name="email" type="email" autocomplete="username" required></label><label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label><button type="submit">로그인</button></form><p id="loginError" style="color:#bd3343;font-size:12px"></p>
 </section>
 <main id="appMain" class="hidden">
+<div id="offBanner" class="notice banner hidden" style="background:#e9f7f0;color:#1f5f43"><span id="offBannerText"></span><button class="btn-sm" onclick="offLock()">잠그기</button></div>
 <div id="newVerBanner" class="notice banner hidden"><span><b>새 버전이 나왔어요.</b> 새로고침하면 바로 적용돼요.</span><button class="btn-sm" onclick="location.reload()">새로고침</button></div>
 <div id="upgradeBanner" class="notice banner hidden"><span><b>데이터 구조가 업그레이드되었습니다.</b> 기존에 입력한 숫자는 그대로 유지됩니다. 만약을 위해 업그레이드 이전 상태의 백업 파일을 받아 두세요.</span><span><button class="secondary btn-sm" onclick="downloadPreUpgrade()">업그레이드 전 백업 받기</button> <button class="ghost btn-sm" onclick="dismissUpgrade()">닫기</button></span></div>
 <div class="toolbar">
-  <button class="ghost" onclick="exportData()">백업 내보내기</button>
-  <label class="btn" style="display:inline-flex;flex-direction:row;align-items:center;gap:7px">백업 복원<input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label>
+  <button class="ghost no-offline" onclick="exportData()">백업 내보내기</button>
+  <label class="btn no-offline" style="display:inline-flex;flex-direction:row;align-items:center;gap:7px">백업 복원<input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label>
   <button class="ghost" onclick="downloadCSV()">거래내역 CSV</button>
   <button class="ghost" onclick="downloadHoldingsCSV()">보유현황 CSV</button>
+  <button class="ghost no-offline" onclick="openOfflineExport()">오프라인 보기 파일</button>
   <span class="muted" id="lastUpdated" style="font-size:12px"></span>
 </div>
 <div class="tabs">
@@ -368,8 +371,9 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card section"><h2>목표 · 표시 설정</h2><form id="prefForm"><label>목표 순자산 (KRW)<input name="goal" type="number" min="0" step="1000000" placeholder="비워두면 목표 없음"></label><label>상승 / 하락 색상<select name="krColor"><option value="0">초록 상승 · 빨강 하락</option><option value="1">한국식: 빨강 상승 · 파랑 하락</option></select></label><button>저장</button></form></div>
 <div class="card section"><h2>목표 비중 (리밸런싱 기준)</h2><p class="muted" style="font-size:12px">투자 분류별 목표 비중을 입력하면 대시보드 '투자 유형별 보유 현황'에 현재 비중과의 차이, 맞추려면 사거나 팔 금액이 표시됩니다. 주식 평가금액 기준이며 현금은 제외합니다.</p><form id="targetForm"><div id="targetInputs" class="wide" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div><div id="targetSum" class="wide muted"></div><button class="wide">목표 비중 저장</button></form></div>
 <div class="card section"><h2>투자 분류 관리</h2><p class="muted" style="font-size:12px">종목을 묶어 볼 분류를 관리합니다. 예: 나스닥, SCHD, 개별주, TSLA. 기존 분류를 삭제하면 해당 종목은 미분류로 표시됩니다.</p><form id="categoryForm"><label>새 투자 분류<input name="categoryName" placeholder="예: 나스닥" required></label><button>분류 추가</button></form><div id="categoriesList" style="margin-top:12px"></div></div>
-<div class="card section"><h2>데이터 관리</h2><p>데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><button class="ghost" onclick="exportData()">JSON 백업 다운로드</button> <button class="danger" onclick="resetData()">전체 데이터 초기화</button></div>
-<div class="card section"><h2>비밀번호 변경</h2><form id="pwForm" autocomplete="off" action="javascript:void(0)" onsubmit="return false">
+<div class="card section no-offline"><h2>데이터 관리</h2><p>데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><button class="ghost" onclick="exportData()">JSON 백업 다운로드</button> <button class="danger" onclick="resetData()">전체 데이터 초기화</button></div>
+<div class="card section no-offline"><h2>오프라인 보기 파일</h2><p class="muted" style="font-size:13px;line-height:1.6">지금 데이터를 비밀번호로 잠근 HTML 파일 하나로 만들어요. 인터넷이 안 되는 PC에서도 브라우저로 열면 같은 화면이 뜨고, 탭 이동과 시뮬레이션 숫자 바꿔 보기를 할 수 있어요. 거기서 바꾼 값은 저장되지 않아요.</p><button class="secondary" onclick="openOfflineExport()">오프라인 보기 파일 만들기</button></div>
+<div class="card section no-offline"><h2>비밀번호 변경</h2><form id="pwForm" autocomplete="off" action="javascript:void(0)" onsubmit="return false">
 <label>현재 비밀번호<input name="cur" type="password" autocomplete="current-password" required></label>
 <label>새 비밀번호 (10자 이상)<input name="np" type="password" autocomplete="new-password" minlength="10" required></label>
 <label>새 비밀번호 확인<input name="np2" type="password" autocomplete="new-password" minlength="10" required></label>
@@ -377,7 +381,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <p class="muted" style="font-size:12px;line-height:1.6">변경하면 안전을 위해 자동으로 로그아웃되며, 새 비밀번호로 다시 로그인하면 됩니다. 비밀번호를 잊어버린 경우에는 Supabase 대시보드 → Authentication → Users에서 해당 사용자의 비밀번호를 재설정하세요.</p></div>
 <div class="notice"><b>시세 유의사항</b><br>Supabase Edge Function(quotes)이 Yahoo Finance 공개 시세를 대신 조회합니다. 공식 거래소 실시간 시세가 아니며 지연·제한·오류가 발생할 수 있습니다. 한국 종목은 약 15~20분 지연될 수 있습니다. 투자 판단 전 증권사 화면에서 가격을 확인하세요.</div>
 </section>
-<button class="fab" id="fabQuick" onclick="openQuick()">+ 기록</button>
+<button class="fab no-offline" id="fabQuick" onclick="openQuick()">+ 기록</button>
 <footer>봄밤가족 자산 현황 · Supabase 클라우드 개인용 · 모든 금액은 별도 표시가 없는 한 원화 환산 기준입니다.</footer>
 </main>
 <dialog id="editDlg"><form id="editForm"><h2 id="editTitle">수정</h2><div id="editNote" class="notice hidden" style="margin:0 0 12px"></div><div class="fields"></div><p id="editErr"></p><div class="actions"><button type="button" class="ghost" onclick="closeEditor()">취소</button><button type="submit">저장</button></div></form></dialog>
@@ -427,10 +431,29 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="qactions"><button type="button" class="ghost" onclick="closeQuick()">닫기</button><button type="button" class="secondary" id="qSaveMore">저장 후 계속</button><button type="button" id="qSave">저장</button></div>
 </form></dialog>
 <div id="toast" class="toast hidden"></div>
+<dialog id="offDlg" class="qd"><form id="offForm" onsubmit="return false" autocomplete="off">
+<h2>오프라인 보기 파일 만들기</h2>
+<div id="offStep1">
+<p class="muted" style="font-size:13px;line-height:1.6;margin:0">지금 데이터를 HTML 파일 하나에 담아요. 회사 PC처럼 인터넷이 안 되는 곳에서 브라우저로 열면 같은 화면이 떠요. 탭 이동과 시뮬레이션 숫자 바꿔 보기는 되고, 바꾼 값은 저장되지 않아요.</p>
+<div class="qgrid"><label>파일 비밀번호 (6자 이상)<input name="pw" type="password" autocomplete="new-password"></label><label>비밀번호 확인<input name="pw2" type="password" autocomplete="new-password"></label></div>
+<p class="muted" style="font-size:12px;line-height:1.6;margin:10px 0 0">파일을 열 때만 쓰는 비밀번호예요. 로그인 비밀번호와 다르게 정하세요. 잊으면 파일을 새로 만들면 돼요.</p>
+<p id="offErr" style="color:#bd3343;font-size:13px;margin:8px 0 0;min-height:1em"></p>
+<div class="qactions"><button type="button" class="ghost" onclick="closeOffDlg()">닫기</button><button type="button" id="offMake" onclick="makeOfflineFile()">파일 만들기</button></div>
+</div>
+<div id="offStep2" class="hidden">
+<div class="notice" id="offInfo" style="margin-top:0"></div>
+<p class="muted" style="font-size:12px;line-height:1.6;margin:0">메일로 보내면 보낸편지함과 회사 메일 서버에 사본이 남아요. 파일은 비밀번호 없이는 열리지 않아요.</p>
+<div class="qactions"><button type="button" class="ghost" onclick="previewOfflineFile()">여기서 열어 보기</button><button type="button" class="secondary" onclick="downloadOfflineFile()">파일 저장</button><button type="button" id="offShare" onclick="shareOfflineFile()">공유·메일로 보내기</button></div>
+<div class="qactions" style="margin-top:6px"><button type="button" class="ghost" onclick="closeOffDlg()">닫기</button></div>
+</div>
+</form></dialog>
+<dialog id="offView"><div class="offbar"><span>오프라인 보기 미리 열기 · 여기서 본 화면은 저장되지 않아요</span><button type="button" class="btn-sm" onclick="closeOffView()">닫기</button></div><iframe id="offFrame" title="오프라인 보기 미리 열기"></iframe></dialog>
 <script src="vendor/supabase-js-2.120.1.js"></script>
 <script src="config.js"></script>
 <script>
-if(window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location}catch(e){}}
+const OFFLINE=window.__OFFLINE_VIEW__||null;
+const APP_SRC=(()=>{try{return OFFLINE?'':'<!doctype html>\n'+document.documentElement.outerHTML}catch(e){return ''}})();
+if(!OFFLINE&&window.top!==window.self){document.documentElement.style.display='none';try{window.top.location=window.self.location}catch(e){}}
 (function(){try{const u=new URL(location.href);if(['password','email','pass','pwd'].some(k=>u.searchParams.has(k))){history.replaceState(null,'',u.pathname);window.__urlLeak=true}}catch(e){}})();
 const KEY='family_asset_manager_v1';
 const blank={deposits:[],trades:[],openingBalances:[],securities:[],assetCategories:['나스닥','SCHD','개별주','TSLA','기타'],cash:[],dividends:[],snapshots:[],accounts:[],accountTypes:['일반 위탁','ISA','연금저축','IRP','DC형 퇴직연금','해외주식','기타'],fx:1350,fxMode:'auto',fxAuto:null,quotes:{},otherAssets:[],targets:{},goal:0,krColor:false,updated:null};
@@ -438,7 +461,7 @@ let db=load();if(!Array.isArray(db.snapshots))db.snapshots=[];if(!Array.isArray(
 function ensureAccounts(){normalizeDb();['본인','배우자'].forEach(owner=>{if(!db.accounts.some(a=>a.owner===owner)){db.accounts.push({id:uid(),owner,institution:'기타',type:'일반 위탁',name:'기존 통합 계좌',number:''})}});const fallback=owner=>db.accounts.find(a=>a.owner===owner)?.id;['trades','openingBalances','securities','cash','dividends'].forEach(k=>(db[k]||[]).forEach(x=>{if(!x.accountId)x.accountId=fallback(x.owner)}));localStorage.setItem(KEY,JSON.stringify(db))}
 let supabaseClient=null, currentUser=null, saveTimer=null, cloudReady=false;
 let serverVer=null,userDirty=false,editSeq=0,cloudSaving=false,saveAgain=false;
-function load(){try{return {...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(blank)}}
+function load(){if(OFFLINE)return {...structuredClone(blank),...structuredClone(OFFLINE.data||{})};try{return {...structuredClone(blank),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return structuredClone(blank)}}
 function save(kind){if(kind!=='quotes'){userDirty=true;editSeq++}localStorage.setItem(KEY,JSON.stringify(db));render();if(cloudReady&&currentUser){clearTimeout(saveTimer);saveTimer=setTimeout(persistCloud,450)}}
 async function persistCloud(){if(!cloudReady||!currentUser)return;if(!allowEmptySave&&loadedCount>0&&recordCount(db)===0){alert('저장할 데이터가 비어 있어 클라우드 저장을 중단했습니다. 기존 데이터를 보호하기 위한 조치입니다. 새로고침 후 다시 확인하세요.');return}
  if(cloudSaving){saveAgain=true;return}cloudSaving=true;const seq=editSeq;
@@ -780,6 +803,7 @@ function quoteErrMsg(e){const st=e?.context?.status;if(st===404)return "시세 �
 async function refreshQuotes(){
  const st=document.getElementById('quoteStatus');
  if(quoting)return;
+ if(OFFLINE){showToast('오프라인 보기에서는 시세를 새로 받지 않아요');return}
  if(!supabaseClient||!currentUser){st.textContent='로그인 후 시세를 조회할 수 있습니다';return}
  const items=heldItems(),stale=Date.now()-7*864e5,divs=items.map(i=>i.symbol).filter(x=>{const a=db.divAuto[x];return !a||!a.fetchedAt||new Date(a.fetchedAt).getTime()<stale});quoting=true;st.textContent='시세 조회 중…';
  try{
@@ -2273,10 +2297,130 @@ document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventL
 function renderV4(){renderDivCheck();renderTax();renderSim()}
 
 /* ---------- 새 버전 알림: 열어 둔 화면이 옛 버전이면 새로고침 안내 ---------- */
-const APP_VERSION='2026-12-21e';
-async function checkNewVersion(){try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
+/* ---------- 오프라인 보기 파일 (회사 PC처럼 인터넷이 막힌 곳에서 보기) ---------- */
+// 앱 코드와 지금 데이터를 HTML 파일 하나에 담고 비밀번호로 암호화한다(PBKDF2-SHA256 + AES-GCM 256).
+// 파일을 열면 비밀번호 화면이 먼저 뜨고, 맞으면 같은 화면이 인터넷 없이 열린다. 바꾼 값은 저장되지 않는다.
+const OFF_ITER=310000,OFF_MIN_PW=6;
+const OFF_CSP="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+let offFile=null,offLock_html='';
+function offB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+async function offGzip(u8){if(typeof CompressionStream==='undefined')return null;try{const s=new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}catch(e){return null}}
+function offStamp(d){const p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())}
+function offLabel(iso){const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleString('ko-KR',{year:'numeric',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'})}
+// 앱 코드(페이지가 처음 열릴 때 찍어 둔 원본)에 데이터를 넣어 인터넷 없이 도는 HTML을 만든다.
+function buildOfflineApp(exportedAt){
+ const MARK="const KEY='family_asset_manager_v1'";
+ let s=APP_SRC;if(!s||s.indexOf(MARK)<0)throw new Error('앱 코드를 읽지 못했어요. 새로고침한 뒤 다시 해 보세요.');
+ s=s.replace(/<script\b[^>]*\bsrc\s*=[^>]*>\s*<\/script>/gi,'');
+ s=s.replace(/<meta[^>]+http-equiv=["']?Content-Security-Policy[^>]*>/i,'<meta http-equiv="Content-Security-Policy" content="'+OFF_CSP+'">');
+ const k=s.indexOf(MARK),at=s.lastIndexOf('<script',k);if(at<0)throw new Error('앱 코드를 읽지 못했어요.');
+ const boot={exportedAt,version:APP_VERSION,data:JSON.parse(JSON.stringify(db))};
+ const js=JSON.stringify(boot).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+ // 이 PC의 브라우저 저장소에는 아무것도 남기지 않도록 메모리 저장소로 바꿔 끼운다.
+ const shim='window.__OFFLINE_VIEW__='+js+';(function(){var m={},st={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]},clear:function(){m={}},key:function(i){return Object.keys(m)[i]||null},get length(){return Object.keys(m).length}};["localStorage","sessionStorage"].forEach(function(n){try{Object.defineProperty(window,n,{value:st,configurable:true})}catch(e){}})})();';
+ return s.slice(0,at)+'<script>'+shim+'<\/script>\n'+s.slice(at);
+}
+async function encryptOffline(html,pw){
+ const enc=new TextEncoder();let bytes=enc.encode(html);const gz=await offGzip(bytes);if(gz)bytes=gz;
+ const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+ const base=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:OFF_ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);
+ const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,bytes));
+ return {p:{v:1,kdf:'PBKDF2-SHA256',iter:OFF_ITER,salt:offB64(salt),iv:offB64(iv),gz:!!gz},c:offB64(ct)};
+}
+// 비밀번호 화면. 맞는 비밀번호면 풀어낸 앱 화면으로 이 페이지를 바꾼다. 인터넷 요청은 하지 않는다.
+function offLockPage(enc,label){
+ const lock="(function(){var f=document.getElementById('f'),pw=document.getElementById('pw'),b=document.getElementById('b'),e=document.getElementById('e');"
+ +"function u8(s){var t=atob(s),a=new Uint8Array(t.length);for(var i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a}"
+ +"function say(t){e.textContent=t}"
+ +"f.addEventListener('submit',function(ev){ev.preventDefault();var c=window.crypto&&window.crypto.subtle;"
+ +"if(!c||typeof TextEncoder==='undefined'){say('이 화면에서는 열 수 없어요. 파일을 PC에 저장한 뒤 Chrome이나 Edge로 열어 주세요.');return}"
+ +"var P=JSON.parse(document.getElementById('p').textContent);"
+ +"if(P.gz&&typeof DecompressionStream==='undefined'){say('이 브라우저로는 열 수 없어요. 최신 Chrome이나 Edge로 열어 주세요.');return}"
+ +"if(!pw.value){say('비밀번호를 넣어 주세요.');return}b.disabled=true;say('여는 중…');"
+ +"c.importKey('raw',new TextEncoder().encode(pw.value),'PBKDF2',false,['deriveKey'])"
+ +".then(function(k){return c.deriveKey({name:'PBKDF2',salt:u8(P.salt),iterations:P.iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])})"
+ +".then(function(key){return c.decrypt({name:'AES-GCM',iv:u8(P.iv)},key,u8(document.getElementById('c').textContent.replace(/\\s+/g,'')))})"
+ +".then(function(buf){if(!P.gz)return new TextDecoder().decode(buf);return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},function(){throw 'pw'})"
+ +".then(function(html){pw.value='';document.open();document.write(html);document.close()})"
+ +".catch(function(x){b.disabled=false;pw.select();say(x==='pw'?'비밀번호가 맞지 않아요.':'파일을 여는 중에 문제가 생겼어요. 파일이 잘렸거나 바뀌었을 수 있어요.')})});"
+ +"pw.focus()})();";
+ return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+ +'<meta http-equiv="Content-Security-Policy" content="'+OFF_CSP+'"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">'
+ +'<title>자산 현황 · 오프라인 보기</title><style>body{margin:0;background:#f5f7fb;color:#172033;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI","Malgun Gothic",sans-serif}'
+ +'.box{max-width:420px;margin:12vh auto;padding:26px;background:#fff;border:1px solid #e7ebf2;border-radius:16px;box-shadow:0 8px 30px #18294a10}h1{font-size:19px;margin:0 0 8px}'
+ +'.m{color:#718096;font-size:13px;line-height:1.6;margin:0 0 14px}form{display:flex;gap:8px}input{flex:1;min-width:0;border:1px solid #dce2ec;border-radius:8px;padding:11px;font:inherit}'
+ +'button{border:0;border-radius:9px;padding:11px 16px;background:#315efb;color:#fff;font-weight:650;cursor:pointer;font:inherit}button:disabled{opacity:.6}.e{color:#bd3343;font-size:13px;min-height:1.2em;margin:10px 0 4px}.s{margin:0;font-size:12px}</style></head><body>'
+ +'<div class="box"><h1>자산 현황 · 오프라인 보기</h1><p class="m">'+esc(label)+'에 만든 파일이에요. 비밀번호를 넣으면 인터넷 없이 열려요.</p>'
+ +'<form id="f" autocomplete="off"><input id="pw" type="password" placeholder="파일 비밀번호" autocomplete="off" aria-label="파일 비밀번호"><button id="b" type="submit">열기</button></form>'
+ +'<p id="e" class="e" role="alert"></p><p class="m s">여기서 바꾼 값은 저장되지 않아요. 창을 닫거나 30분 동안 쓰지 않으면 다시 잠겨요.</p></div>'
+ +'<script type="application/json" id="p">'+JSON.stringify(enc.p)+'<\/script>'
+ +'<script type="text/plain" id="c">'+enc.c.replace(/(.{1,4096})/g,'$1\n')+'<\/script>'
+ +'<script>'+lock+'<\/script></body></html>';
+}
+function openOfflineExport(){
+ const f=document.getElementById('offForm');f.reset();offFile=null;offLock_html='';
+ document.getElementById('offErr').textContent='';document.getElementById('offStep1').classList.remove('hidden');document.getElementById('offStep2').classList.add('hidden');
+ const b=document.getElementById('offMake');b.disabled=false;b.textContent='파일 만들기';
+ document.getElementById('offDlg').showModal();
+}
+function closeOffDlg(){document.getElementById('offDlg').close()}
+async function makeOfflineFile(){
+ const f=document.getElementById('offForm'),err=document.getElementById('offErr'),btn=document.getElementById('offMake');
+ const pw=f.pw.value,pw2=f.pw2.value;err.textContent='';
+ if(pw.length<OFF_MIN_PW){err.textContent='비밀번호는 '+OFF_MIN_PW+'자 이상으로 정해 주세요.';f.pw.focus();return}
+ if(pw!==pw2){err.textContent='두 비밀번호가 달라요.';f.pw2.focus();return}
+ if(!(window.crypto&&crypto.subtle)){err.textContent='이 브라우저에서는 암호화를 쓸 수 없어요.';return}
+ btn.disabled=true;btn.textContent='만드는 중…';
+ try{
+  const now=new Date(),label=offLabel(now.toISOString());
+  const app=buildOfflineApp(now.toISOString());
+  const enc=await encryptOffline(app,pw);
+  offLock_html=offLockPage(enc,label);
+  offFile=new File([offLock_html],'asset-view-'+offStamp(now)+'.html',{type:'text/html'});
+  f.pw.value='';f.pw2.value='';
+  const mb=(offFile.size/1048576).toFixed(1);
+  document.getElementById('offInfo').innerHTML='<b>파일을 만들었어요.</b> '+esc(offFile.name)+' · '+mb+'MB<br>회사 PC에서 첨부 파일을 저장한 뒤 Chrome이나 Edge로 열고 비밀번호를 넣으면 돼요. 메일 화면 안의 미리보기로는 열리지 않을 수 있어요.';
+  let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[offFile]}))}catch(e){}
+  document.getElementById('offShare').classList.toggle('hidden',!canShare);
+  document.getElementById('offStep1').classList.add('hidden');document.getElementById('offStep2').classList.remove('hidden');
+ }catch(e){console.error(e);err.textContent=e&&e.message?e.message:'파일을 만들지 못했어요.'}
+ finally{btn.disabled=false;btn.textContent='파일 만들기'}
+}
+async function shareOfflineFile(){
+ if(!offFile)return;
+ try{if(navigator.canShare&&navigator.canShare({files:[offFile]})){await navigator.share({files:[offFile],title:'자산 현황 오프라인 보기'});return}}
+ catch(e){if(e&&e.name==='AbortError')return;console.error(e)}
+ downloadOfflineFile();
+}
+function downloadOfflineFile(){
+ if(!offFile)return;const a=document.createElement('a');a.href=URL.createObjectURL(offFile);a.download=offFile.name;a.rel='noopener';document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
+}
+// 보내기 전에 이 화면 안에서 비밀번호를 넣어 열어 보는 미리보기(저장소는 메모리만 씀).
+function previewOfflineFile(){
+ if(!offLock_html)return;const fr=document.getElementById('offFrame');fr.srcdoc=offLock_html;
+ document.getElementById('offView').showModal();
+}
+function closeOffView(){const fr=document.getElementById('offFrame');fr.removeAttribute('srcdoc');fr.src='about:blank';document.getElementById('offView').close()}
+// 오프라인 파일로 열렸을 때: 로그인·클라우드·시세 없이 담긴 데이터로만 그린다.
+function offLock(){location.reload()}
+function bootOffline(){
+ document.body.classList.add('offline');
+ document.getElementById('loginPanel').classList.add('hidden');document.getElementById('appMain').classList.remove('hidden');
+ ensureAccounts();
+ const lab=offLabel(OFFLINE.exportedAt);
+ document.getElementById('authStatus').textContent='오프라인 보기';
+ document.getElementById('quoteStatus').textContent=lab?'시세 '+lab+' 기준':'';
+ document.getElementById('offBannerText').innerHTML='<b>오프라인 보기</b> · '+(lab?esc(lab)+'에 내보낸 자료예요. ':'')+'인터넷 없이 열려 있고, 여기서 바꾼 값은 저장되지 않아요.';
+ document.getElementById('offBanner').classList.remove('hidden');
+ render();
+ let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
+}
+const APP_VERSION='2026-12-22a';
+async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
-bootCloud();
+if(OFFLINE)bootOffline();else bootCloud();
 </script>
 </body></html>
