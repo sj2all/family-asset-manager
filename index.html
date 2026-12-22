@@ -33,6 +33,8 @@ form .wide{grid-column:1/-1}form button{align-self:end}
 .chart-wrap{width:100%;overflow-x:auto;margin-top:14px}.combo-chart{width:100%;min-width:620px;height:auto;display:block}.chart-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}.legend-dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}.chart-note{font-size:12px;color:var(--muted);margin-top:8px}
 .pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#edf2ff;color:#3c59c4;font-size:11px}
 .empty{padding:25px;text-align:center;color:var(--muted)}
+.pcbars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;grid-template-rows:1fr;align-items:end;height:132px;margin:6px 0 14px;padding:0 2px}.pcbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;background:none;border:0;padding:0;margin:0;color:var(--muted);cursor:pointer;min-width:0;border-radius:6px}.pcbar .v{font-size:10px;line-height:1.1;margin-bottom:3px;white-space:nowrap;color:#526078;font-weight:600}.pcbar .b{width:72%;max-width:34px;min-height:3px;background:#c9d6ff;border-radius:6px 6px 2px 2px;transition:background .15s}.pcbar.has .b{background:#7d9bff}.pcbar.top .b{background:var(--blue)}.pcbar.on .b{background:#1f3fb8}.pcbar.on .m{color:var(--ink);font-weight:800}.pcbar .m{font-size:11px;margin-top:5px;line-height:1.15;text-align:center}.pcbar .m small{display:block;font-size:9px;color:var(--muted);font-weight:500}.pcgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pccell{background:#f7f9fd;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;color:var(--ink);cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:3px;font:inherit}.pccell .ym{font-size:12px;color:var(--muted);font-weight:600}.pccell .amt{font-size:19px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pccell .cnt{font-size:11px;color:var(--muted)}.pccell.zero{opacity:.55}.pccell.zero .amt{font-size:15px;color:var(--muted)}.pccell.top{border-color:#b9c8ff;background:#eef2ff}.pccell.on{border-color:var(--blue);box-shadow:0 0 0 2px #315efb33;background:#fff}.pcdetail{grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:#fff}.pcdetail .hd{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted);padding:6px 0 4px;border-bottom:1px solid var(--line)}.pcdetail .hd b{color:var(--ink);font-size:13px}.pcitem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.pcitem:last-child{border-bottom:0}.pcitem .d{color:var(--muted);font-size:12px}.pcitem .n{min-width:0}.pcitem .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcitem .n small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pcitem .a{text-align:right;white-space:nowrap}.pcitem .a b{display:block}.pcitem .a small{display:block;color:var(--muted);font-size:11px}@media(max-width:800px){.pcgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:480px){.pcgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.pccell{padding:9px 10px}.pccell .amt{font-size:17px}.pcbars{gap:2px;height:118px}.pcbar .v{font-size:9px}.pcbar .m{font-size:10px}}
+
 footer{color:var(--muted);font-size:11px;padding:25px 0 45px}
 @media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}form{grid-template-columns:repeat(2,minmax(0,1fr))}header{padding:16px}}
 @media(max-width:480px){main{padding:0 11px;margin:14px auto}.grid{gap:8px}.card{padding:13px}.metric strong{font-size:19px}form{grid-template-columns:1fr}.tabs button{padding:9px 12px}}
@@ -159,7 +161,6 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
  <div class="card"><h2>연도별 배당 성장</h2><div id="yearDividendBars" class="barlist"></div></div>
  <div class="card"><h2>월별 배당 수령 패턴</h2><div id="monthDividendBars" class="barlist"></div></div>
 </div>
-<div class="card section"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><p class="muted" style="font-size:12px">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다.</p><div class="tablewrap"><table><thead><tr><th>예상 지급일</th><th>소유자</th><th>종목</th><th class="num">예상 세후 배당</th><th>통화 환산</th></tr></thead><tbody id="payoutCalendar"></tbody></table></div></div>
 </section>
 <section id="holdings" class="hidden">
 <div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
@@ -221,6 +222,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">₩0</strong></div>
 </div>
 <div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
+<div class="card section" id="payCalCard"><div class="row"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><span class="muted" id="payCalSum" style="font-size:12px"></span></div><p class="muted" style="font-size:12px;margin-top:0">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다. 막대나 달을 누르면 그 달 종목이 보여요.</p><div id="payCalBars" class="pcbars" role="list" aria-label="12개월 예상 배당 막대"></div><div id="payCalGrid" class="pcgrid"></div></div>
 <div class="card section"><div class="row"><h2>월별 배당 계획 vs 실적</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="divYear" style="width:auto"></select></label></div>
 <p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 설정·데이터 탭의 계좌 관리에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
 <div id="divPlanChart" class="chart-wrap"></div>
@@ -540,7 +542,7 @@ function render(){
  renderOwnerSummary(hs);
  const recent=[];let now=new Date();for(let i=5;i>=0;i--){let d=new Date(now.getFullYear(),now.getMonth()-i,1);let key=ymKey(d.getFullYear(),d.getMonth()+1);let v=db.dividends.filter(x=>x.status==='RECEIVED'&&x.date?.slice(0,7)===key).reduce((a,x)=>a+won(num(x.gross)-num(x.tax),x.currency),0);recent.push([key.slice(5)+'월',v])}
  let max=Math.max(1,...recent.map(x=>x[1]));document.getElementById('monthlyBars').innerHTML=recent.map(([m,v])=>`<div class="barrow"><span>${m}</span><div class="barbg"><div class="barfill" style="width:${v/max*100}%"></div></div><b style="text-align:right">${Math.round(v).toLocaleString('ko-KR')}원</b></div>`).join('');
- renderHoldings();renderExtras();renderGrowth();renderOthers();renderTargets();syncSettingsForms();renderDivPlan();renderDivTable();
+ renderHoldings();renderExtras();renderGrowth();renderOthers();renderTargets();syncSettingsForms();renderDivPlan();renderPayoutCalendar();renderDivTable();
  document.getElementById('openingTable').innerHTML=sortRows('openingTable',db.openingBalances.slice().reverse(),{date:b=>b.date,owner:b=>b.owner,account:b=>accountName(b.accountId),symbol:b=>(b.name||'')+' '+b.symbol,category:b=>b.category||'',qty:b=>num(b.quantity),price:b=>num(b.price)}).map(b=>`<tr><td>${esc(b.date)}</td><td>${esc(b.owner)}</td><td>${esc(accountName(b.accountId))}</td><td>${esc(b.name)} (${esc(b.symbol)})</td><td>${esc(b.category||'미분류')}</td><td class="num">${num(b.quantity).toLocaleString('ko-KR')}</td><td class="num">${num(b.price).toLocaleString('ko-KR')} ${esc(b.currency)}</td><td><button class="secondary btn-sm" onclick="editOpening(${jsq(b.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('openingBalances',${jsq(b.id)})">삭제</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">직접 등록한 기초 잔고가 없습니다.</td></tr>';
  const rlz=replay().realized;
  document.getElementById('tradesTable').innerHTML=sortRows('tradesTable',db.trades.slice().reverse(),{date:t=>t.date,owner:t=>t.owner,account:t=>accountName(t.accountId),side:t=>t.side,symbol:t=>(t.name||'')+' '+t.symbol,qty:t=>num(t.quantity),price:t=>num(t.price),cur:t=>t.currency,pnl:t=>rlz[t.id]?rlz[t.id].pnl:-Infinity}).map(t=>{const r=rlz[t.id];return `<tr><td>${t.date}</td><td>${esc(t.owner)}</td><td>${esc(accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}</td><td>${esc(t.name)} (${esc(t.symbol)})</td><td class="num">${t.quantity}</td><td class="num">${t.price}</td><td>${t.currency}</td><td class="num ${r?cls(r.pnl):''}">${r?sgnPx(r.pnl,r.cur):'—'}</td><td><button class="secondary btn-sm" onclick="editTrade(${jsq(t.id)})">수정</button> <button class="danger btn-sm" onclick="removeItem('trades',${jsq(t.id)})">삭제</button></td></tr>`}).join('')||'<tr><td colspan="10" class="empty">거래 내역이 없습니다.</td></tr>';
@@ -1303,6 +1305,41 @@ function payoutForecast(){
  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
+/* ---------- 배당관리: 월별 예상 배당 캘린더 (향후 12개월) ---------- */
+let payCalSel=null;
+function payCalMonths(fc){
+ const now=new Date(),ms=[];
+ for(let i=0;i<12;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1);ms.push({key:ymKey(d.getFullYear(),d.getMonth()+1),y:d.getFullYear(),m:d.getMonth()+1,items:[],krw:0})}
+ const by={};ms.forEach(x=>by[x.key]=x);
+ (fc||[]).forEach(x=>{const b=by[String(x.date).slice(0,7)];if(b){b.items.push(x);b.krw+=num(x.krw)}});
+ return ms;
+}
+function payCalCols(){const mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};return mq('(max-width:480px)')?2:mq('(max-width:800px)')?3:4}
+function renderPayoutCalendar(){
+ const bars=document.getElementById('payCalBars'),grid=document.getElementById('payCalGrid'),sumEl=document.getElementById('payCalSum');if(!bars||!grid)return;
+ const ms=payCalMonths(payoutForecast()),total=ms.reduce((a,x)=>a+x.krw,0);
+ if(!ms.some(x=>x.items.length)){bars.innerHTML='';bars.style.display='none';sumEl.textContent='';grid.innerHTML='<div class="empty" style="grid-column:1/-1">보유 종목을 클릭해 배당 설정을 입력하면 예상 일정이 표시됩니다.</div>';return}
+ bars.style.display='';
+ if(!payCalSel||!ms.some(x=>x.key===payCalSel))payCalSel=(ms.find(x=>x.items.length)||ms[0]).key;
+ const max=Math.max(1,...ms.map(x=>x.krw)),topK=ms.reduce((a,x)=>x.krw>a.krw?x:a,ms[0]).key;
+ sumEl.innerHTML=`12개월 합계 <b>${fmt(total)}</b> · 월평균 ${compactWon(total/12)}`;
+ bars.innerHTML=ms.map((x,i)=>{const h=x.krw>0?Math.max(6,x.krw/max*100):2,lab=(i===0||x.m===1)?`<small>'${String(x.y).slice(2)}</small>`:'';
+  return `<button type="button" role="listitem" class="pcbar${x.krw>0?' has':''}${x.key===topK&&x.krw>0?' top':''}${x.key===payCalSel?' on':''}" onclick="selPayCal('${x.key}')" aria-label="${x.y}년 ${x.m}월 예상 ${fmt(x.krw)}" title="${x.y}년 ${x.m}월 · ${fmt(x.krw)}"><span class="v">${x.krw>0?compactWon(x.krw).replace('₩',''):''}</span><span class="b" style="height:calc((100% - 36px) * ${(h/100).toFixed(3)})"></span><span class="m">${x.m}월${lab}</span></button>`}).join('');
+ const cols=payCalCols(),selIdx=ms.findIndex(x=>x.key===payCalSel),rowEnd=Math.min(ms.length-1,Math.floor(selIdx/cols)*cols+cols-1);
+ let html='';
+ ms.forEach((x,i)=>{
+  const owners=[...new Set(x.items.map(it=>it.owner))];
+  html+=`<button type="button" class="pccell${x.krw>0?'':' zero'}${x.key===topK&&x.krw>0?' top':''}${x.key===payCalSel?' on':''}" onclick="selPayCal('${x.key}')" aria-expanded="${x.key===payCalSel}"><span class="ym">${x.y}년 ${x.m}월</span><span class="amt">${x.krw>0?fmt(x.krw):'예정 없음'}</span><span class="cnt">${x.items.length?x.items.length+'건 · '+owners.map(esc).join('·'):'&nbsp;'}</span></button>`;
+  if(i===rowEnd){const s=ms[selIdx];
+   const bo={};s.items.forEach(it=>{bo[it.owner]=(bo[it.owner]||0)+num(it.krw)});
+   html+=`<div class="pcdetail" id="payCalDetail"><div class="hd"><b>${s.y}년 ${s.m}월 예상 세후 배당 ${fmt(s.krw)}</b><span>${Object.entries(bo).map(([o,v])=>esc(o)+' '+fmt(v)).join(' · ')}</span></div>`+
+    (s.items.length?s.items.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||num(b.krw)-num(a.krw)).map(it=>`<div class="pcitem"><span class="d">${esc(String(it.date).slice(5).replace('-','/'))}</span><span class="n"><b>${esc(it.name)}</b><small>${esc(it.symbol)} · ${esc(it.owner)} · ${esc(it.account)}</small></span><span class="a"><b>${fmt(it.krw)}</b>${it.currency!=='KRW'?`<small>${num(it.amount).toLocaleString('en-US',{maximumFractionDigits:2})} ${esc(it.currency)}</small>`:''}</span></div>`).join(''):'<div class="empty" style="padding:14px">이 달에는 예상 배당이 없어요.</div>')+'</div>'}
+ });
+ grid.innerHTML=html;
+}
+function selPayCal(k){payCalSel=k;renderPayoutCalendar()}
+let payCalRz=null,payCalLastCols=0;addEventListener('resize',()=>{clearTimeout(payCalRz);payCalRz=setTimeout(()=>{const c=payCalCols();if(c!==payCalLastCols){payCalLastCols=c;renderPayoutCalendar()}},150)});
+
 /* ---------- 배당: 월별 계획 vs 실적 ---------- */
 let divYear=null;
 function dividendYearData(year){
@@ -1544,8 +1581,6 @@ function renderGrowth(){
  const months=Array.from({length:12},(_,i)=>i+1).map(m=>[m+'월',db.dividends.filter(d=>d.status==='RECEIVED'&&Number(String(d.date||'').slice(5,7))===m).reduce((a,d)=>a+won(num(d.gross)-num(d.tax),d.currency),0)]);
  const maxM=Math.max(1,...months.map(x=>x[1]));
  document.getElementById('monthDividendBars').innerHTML=months.map(([m,v])=>`<div class="barrow"><span>${m}</span><div class="barbg"><div class="barfill" style="width:${v/maxM*100}%"></div></div><b style="text-align:right">${fmt(v)}</b></div>`).join('');
- const fc=payoutForecast();
- document.getElementById('payoutCalendar').innerHTML=fc.length?fc.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.owner)} · ${esc(x.account)}</td><td>${esc(x.name)} (${esc(x.symbol)})</td><td class="num">${x.amount.toLocaleString('en-US',{maximumFractionDigits:2})} ${esc(x.currency)}</td><td class="num">${fmt(x.krw)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">보유 종목을 클릭해 배당 설정을 입력하면 예상 일정이 표시됩니다.</td></tr>';
 }
 function editHistory(id){
  const h=db.history.find(x=>x.id===id);if(!h)return;
@@ -2511,7 +2546,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-22d';
+const APP_VERSION='2026-12-22e';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
