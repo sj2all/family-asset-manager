@@ -55,7 +55,7 @@ dialog#editDlg::backdrop{background:#101a3288}
 .piebox circle.seg1{transition:opacity .15s,stroke-width .15s}.piebox.hl circle.seg1{opacity:.28}.piebox.hl circle.seg1.on{opacity:1;stroke-width:40}
 .legend{flex:1;min-width:270px;display:grid;gap:2px}.lg{display:grid;grid-template-columns:12px 1fr auto 56px;gap:10px;align-items:center;font-size:13px;padding:7px 8px;border-radius:9px;cursor:default}.lg:hover,.lg.on{background:#f3f6fc}
 .lg i{width:12px;height:12px;border-radius:4px;display:block}.lg b{font-weight:650;text-align:right}.lg .amt{color:#344054;text-align:right}.lg small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
-.clickable{cursor:pointer}.clickable:hover td{background:#f6f8fe}
+.achips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:-2px 0 6px;-webkit-overflow-scrolling:touch}.achips button{flex:0 0 auto;padding:7px 12px;border-radius:999px;background:white;color:#344054;border:1px solid var(--line);font-size:13px;font-weight:600}.achips button.on{background:var(--blue);color:white;border-color:var(--blue)}.achips small{opacity:.7;font-weight:500;margin-left:3px}.avsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0 12px}.avsum div{background:#f7f9fd;border-radius:11px;padding:10px 11px}.avsum small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.avsum b{font-size:17px;letter-spacing:-.3px}.avsum span{display:block;font-size:12px;margin-top:2px}@media(max-width:560px){.avsum{grid-template-columns:repeat(2,minmax(0,1fr))}}table.av td,table.av th{padding:10px 7px}table.av td small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;font-weight:400}table.av td:first-child{white-space:normal;min-width:0}.clickable{cursor:pointer}.clickable:hover td{background:#f6f8fe}
 tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;color:var(--muted);font-size:12px;font-weight:650}
 .dvbox{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafbfe}.dvon{flex-direction:row!important;align-items:center;gap:8px!important;font-size:14px!important;font-weight:650;color:var(--ink)!important}
 .dvon input,.dvmode input{width:auto}.dvbody.off{opacity:.4;pointer-events:none}
@@ -165,10 +165,12 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
 <div class="notice">시세는 로그인할 때 받고, 화면을 보고 있는 동안 장이 열린 시간(한국 평일 09:00~15:30, 미국 정규장)에는 1분마다, 미국 장 전·장 후에는 2분마다, 그 밖에는 10분마다 자동으로 갱신됩니다. 한국 종목은 네이버 증권 시세라 거의 실시간이고, 미국 종목은 장 전·장 후 가격도 가격 아래에 함께 보여 줍니다(평가금액은 정규장 가격 기준). 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div>
 <div id="quoteNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></div>
-<div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label>
+<div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label><label>계좌<select id="hAcct"><option value="ALL">전체 계좌</option></select></label>
 <label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
 <span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준 · 배당 포함 수익률 = (평가손익 + 실제 받은 세후 배당) ÷ 매입금액, 예상 배당은 넣지 않음</span></div>
-<div class="tablewrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
+<div id="hAcctChips" class="achips" aria-label="계좌 바로 고르기"></div>
+<div id="acctView" class="card hidden"></div>
+<div class="tablewrap" id="hTableWrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
 <div class="card section" style="margin-top:22px"><h2>보유자산 직접 등록 · 매수 거래 불필요</h2><p class="muted" style="font-size:12px">이미 보유 중인 주식·ETF를 현재 잔고로 등록합니다. 과거 매수 거래를 만들지 않으며, 등록 즉시 보유자산과 대시보드에 반영됩니다. 이후 매수·매도는 아래 잔고에 이어서 계산됩니다. 같은 계좌·종목에 과거 거래 내역이 이미 있다면 중복 합산될 수 있으니 기준일과 기존 거래를 먼저 확인하세요.</p>
 <form id="openingForm">
 <label>기준일<input name="date" type="date" required></label>
@@ -683,7 +685,9 @@ function otherTotals(){let assets=0,debts=0;(db.otherAssets||[]).forEach(o=>{con
 function realizedSummary(){const r=replay().realized,y=String(new Date().getFullYear());let all=0,year=0;db.trades.forEach(t=>{const x=r[t.id];if(!x)return;const w=won(x.pnl,x.cur);all+=w;if((t.date||'').startsWith(y))year+=w});return {all,year}}
 
 /* ---------- 보유 종목 화면 ---------- */
-let hOwner='ALL',hSort='value',hView=(()=>{try{return localStorage.getItem('fam_hview')==='symbol'?'symbol':'account'}catch(e){return 'account'}})();
+// 소유자·계좌 선택은 이 기기에 기억한다(다음에 열어도 같은 계좌가 바로 보이게).
+let hFilt=(()=>{try{const v=JSON.parse(localStorage.getItem('fam_hfilter')||'{}');return {owner:['본인','배우자'].includes(v.owner)?v.owner:'ALL',acct:typeof v.acct==='string'&&v.acct?v.acct:'ALL'}}catch(e){return {owner:'ALL',acct:'ALL'}}})();
+let hOwner=hFilt.owner,hAcct=hFilt.acct,hSort='value',hView=(()=>{try{return localStorage.getItem('fam_hview')==='symbol'?'symbol':'account'}catch(e){return 'account'}})();
 function sortHoldings(rows){
  if(hSort==='name')return rows.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
  const by={value:h=>-h.wonValue,ret:h=>-(h.retPct??-1e9),retAsc:h=>(h.retPct??1e9),pnl:h=>-h.wonProfit,day:h=>-(h.dayPct??-1e9),dayAsc:h=>(h.dayPct??1e9)};
@@ -711,9 +715,46 @@ function groupBySymbol(hs,da,owner){
  return Object.values(g).map(x=>{x.avg=x.qty>0&&!x.mixedCur?x.cost/x.qty:null;x.retPct=x.wonCost>0?x.wonProfit/x.wonCost*100:null;x.localRetPct=(x.avg>0&&x.quoteCurrency===x.currency)?(x.price/x.avg-1)*100:null;
   x.divWon=owner&&owner!=='ALL'?(da.symOwner[owner+'|'+x.symbol]||0):(da.sym[x.symbol]||0);x.totRet=x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null;x.yieldPct=x.wonValue>0?x.wonAnnual/x.wonValue*100:0;return x});
 }
+function saveHFilter(){try{localStorage.setItem('fam_hfilter',JSON.stringify({owner:hOwner,acct:hAcct}))}catch(_){}}
+// 보유 종목이나 현금이 있는 계좌만, 계좌 등록 순서대로.
+function heldAccounts(all){const ids=new Set(all.map(h=>h.accountId));db.cash.forEach(c=>{if(num(c.amount))ids.add(c.accountId)});return db.accounts.filter(a=>ids.has(a.id))}
+function acctLabel(a,withOwner){const nm=a.name||'계좌';return (withOwner&&!String(nm).startsWith(a.owner)?a.owner+' · ':'')+nm}
+function renderHAcctPickers(all){
+ const accs=heldAccounts(all);
+ if(hAcct!=='ALL'&&!accs.some(a=>a.id===hAcct)){hAcct='ALL';saveHFilter()}
+ if(hAcct!=='ALL'&&hOwner!=='ALL'){const a=accs.find(x=>x.id===hAcct);if(a&&a.owner!==hOwner){hAcct='ALL';saveHFilter()}}
+ const shown=accs.filter(a=>hOwner==='ALL'||a.owner===hOwner),wo=hOwner==='ALL';
+ const sel=document.getElementById('hAcct');
+ if(sel){sel.innerHTML='<option value="ALL">전체 계좌</option>'+shown.map(a=>`<option value="${esc(a.id)}">${esc(acctLabel(a,wo))}</option>`).join('');sel.value=hAcct}
+ const ow=document.getElementById('hOwner');if(ow)ow.value=hOwner;
+ const box=document.getElementById('hAcctChips');
+ if(box){const cnt={};all.forEach(h=>{cnt[h.accountId]=(cnt[h.accountId]||0)+1});
+  box.innerHTML=`<button type="button" data-acct="ALL" class="${hAcct==='ALL'?'on':''}">전체</button>`+shown.map(a=>`<button type="button" data-acct="${esc(a.id)}" class="${hAcct===a.id?'on':''}">${esc(acctLabel(a,wo))}${cnt[a.id]?`<small>${cnt[a.id]}</small>`:''}</button>`).join('')}
+}
+function pickHAcct(id){hAcct=id||'ALL';saveHFilter();renderHoldings();const v=document.getElementById(hAcct==='ALL'?'hTableWrap':'acctView');if(v&&hAcct!=='ALL'&&v.getBoundingClientRect().top<0)v.scrollIntoView({block:'start'})}
+// 한 계좌만 골랐을 때: 종목·수량·평단·현재가·평가금액·손익만 간단히.
+function renderAcctView(rows,accountId){
+ const a=db.accounts.find(x=>x.id===accountId)||{name:'계좌',owner:''},box=document.getElementById('acctView');
+ const cash=db.cash.filter(c=>c.accountId===accountId).reduce((s,c)=>s+won(c.amount,c.currency),0);
+ const t=rows.reduce((s,h)=>{s.cost+=h.wonCost;s.val+=h.wonValue;s.day+=h.dayWon;s.prev+=h.prevWonValue;s.div+=h.divWon||0;return s},{cost:0,val:0,day:0,prev:0,div:0}),pnl=t.val-t.cost;
+ const sub=[a.institution,a.type].filter(Boolean).map(esc).join(' · ');
+ const body=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
+<td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${qtyFmt(h.qty)}주</small></td>
+<td class="num"><b>${px(h.avg,h.currency)}</b><small>현재 ${px(h.price,h.quoteCurrency)}${h.prev?` <span class="${cls(h.dayPct)}">${pct(h.dayPct)}</span>`:''}</small></td>
+<td class="num"><b>${fmt(h.wonValue)}</b><small>매입 ${fmt(h.wonCost)}</small></td>
+<td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small class="${cls(h.retPct)}">${pct(h.retPct)}</small></td></tr>`).join(''):'<tr><td colspan="4" class="empty">이 계좌에는 보유 종목이 없어요.</td></tr>';
+ box.innerHTML=`<div class="row"><h2 style="margin:0">${esc(acctLabel(a,true))}</h2>${sub?`<small class="muted">${sub}</small>`:''}</div>
+<div class="avsum"><div><small>평가금액</small><b>${fmt(t.val)}</b>${cash?`<span class="muted">현금 포함 ${fmt(t.val+cash)}</span>`:''}</div><div><small>매입금액</small><b>${fmt(t.cost)}</b><span class="muted">${rows.length}종목</span></div><div><small>평가손익</small><b class="${cls(pnl)}">${sgn(pnl)}</b><span class="${cls(pnl)}">${pct(t.cost?pnl/t.cost*100:NaN)}</span></div><div><small>오늘 손익</small><b class="${cls(t.day)}">${t.prev?sgn(t.day):'—'}</b><span class="muted">${t.div>0?'받은 배당 '+fmt(t.div):'&nbsp;'}</span></div></div>
+<div class="tablewrap"><table class="av"><thead><tr><th>종목 · 수량</th><th class="num">평단<small style="display:block;font-weight:400">현재가</small></th><th class="num">평가금액</th><th class="num">손익<small style="display:block;font-weight:400">수익률</small></th></tr></thead><tbody>${body}</tbody></table></div>
+<p class="muted" style="font-size:12px;margin:10px 0 0;line-height:1.5">평단은 이 계좌의 직접 등록 잔고와 이후 매수 거래(수수료 포함)를 합친 평균이에요. 매도해도 평단은 바뀌지 않아요. 미국 종목 평단·현재가는 달러, 금액은 원화 환산이에요. 종목 줄을 누르면 수정 창이 열려요.</p>`;
+}
 function renderHoldings(){
  const all=holdings(),totalVal=all.reduce((a,h)=>a+h.wonValue,0),da=divActual(),dm=da.acct;all.forEach(h=>{h.share=totalVal?h.wonValue/totalVal*100:0;h.divWon=dm[h.accountId+'|'+h.symbol]||0;h.totRet=h.wonCost>0?(h.wonProfit+h.divWon)/h.wonCost*100:null});
- const filtered=all.filter(h=>hOwner==='ALL'||h.owner===hOwner);
+ renderHAcctPickers(all);
+ const filtered=all.filter(h=>(hOwner==='ALL'||h.owner===hOwner)&&(hAcct==='ALL'||h.accountId===hAcct));
+ const one=hAcct!=='ALL';
+ document.getElementById('acctView').classList.toggle('hidden',!one);document.getElementById('hTableWrap').classList.toggle('hidden',one);
+ if(one){renderAcctView(sortHoldings(filtered),hAcct);renderDashSummary(all,da);renderQuoteNotice();return}
  if(hView==='symbol'){renderHoldingsBySymbol(filtered,da);renderDashSummary(all,da);renderQuoteNotice();return}
  const rows=sortHoldings(filtered);
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
@@ -943,7 +984,10 @@ function renameAccountType(t){
 }
 
 /* ---------- 폼 핸들러 ---------- */
-document.getElementById('hOwner').onchange=e=>{hOwner=e.target.value;renderHoldings()};
+document.getElementById('hOwner').onchange=e=>{hOwner=e.target.value;if(hAcct!=='ALL'){const a=db.accounts.find(x=>x.id===hAcct);if(!a||(hOwner!=='ALL'&&a.owner!==hOwner))hAcct='ALL'}saveHFilter();renderHoldings()};
+document.getElementById('hAcct').onchange=e=>pickHAcct(e.target.value);
+document.getElementById('hAcctChips').addEventListener('click',e=>{const b=e.target.closest('button[data-acct]');if(b)pickHAcct(b.dataset.acct)});
+document.getElementById('acctView').addEventListener('click',e=>{if(e.target.closest('button'))return;const tr=e.target.closest('tr[data-a]');if(tr)editHolding(tr.dataset.a,tr.dataset.s)});
 document.getElementById('hView').value=hView;document.getElementById('hView').onchange=e=>{hView=e.target.value==='symbol'?'symbol':'account';try{localStorage.setItem('fam_hview',hView)}catch(_){}renderHoldings()};
 document.getElementById('hSort').onchange=e=>{hSort=e.target.value;renderHoldings()};
 document.getElementById('otherForm').onsubmit=e=>{e.preventDefault();const v=formObj(e.target);db.otherAssets.push({id:uid(),kind:v.kind,owner:v.owner,type:v.type.trim(),name:v.name.trim(),currency:v.currency,amount:num(v.amount),note:(v.note||'').trim(),updated:today()});save();e.target.reset();syncOtherTypes()};
@@ -2457,7 +2501,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-22b';
+const APP_VERSION='2026-12-22c';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
