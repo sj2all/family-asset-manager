@@ -69,7 +69,7 @@ tr.totalrow td{background:#f3f6fc;font-weight:650}td.subhead{background:#fafbfe;
 th.sortable{cursor:pointer;user-select:none;white-space:nowrap}th.sortable:hover{color:#3366ff}th.sorted{color:#3366ff}.sortmark{font-size:10px}.sorthint{font-size:12px;margin:6px 0 4px}.sorthint button{margin-left:8px}
 .fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;border-radius:28px;padding:14px 22px;font-size:15px;box-shadow:0 8px 24px #315efb55}
 dialog.qd{border:0;border-radius:16px;padding:0;width:min(520px,96vw);max-height:94vh;box-shadow:0 20px 60px #0005;color:var(--ink)}dialog.qd::backdrop{background:#101a3288}
-#quickForm,#flowForm,#offForm{display:block;padding:20px}#offForm h2{margin:0 0 12px;font-size:18px}#offForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}
+#quickForm,#flowForm,#offForm{display:block;padding:20px}#offForm h2{margin:0 0 12px;font-size:18px}#offForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}.pwmask{-webkit-text-security:disc}#offForm .offcnt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--muted)}#offForm .offcnt label.chk{flex-direction:row;align-items:center;gap:6px;margin:0;font-size:12px}#offForm .offcnt label.chk input{width:auto;height:auto}#offPwCount.ok{color:#1f7a4d}
 body.offline .no-offline{display:none!important}dialog#offView{border:0;padding:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;background:#fff}dialog#offView::backdrop{background:#101a32}#offView .offbar{display:flex;justify-content:space-between;align-items:center;gap:8px;height:44px;padding:0 12px;background:#101a32;color:#fff;font-size:13px}#offView iframe{border:0;width:100%;height:calc(100% - 44px);display:block;background:#f5f7fb}#flowForm h2{margin:0 0 12px;font-size:18px}#flowForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#flowForm .qgrid .wide{grid-column:1/-1}#quickForm h2{margin:0 0 12px;font-size:18px}
 #quickForm .qgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:end}#quickForm .qgrid>label{min-width:0}#quickForm .qgrid .wide{grid-column:1/-1}
 #qKind{display:flex;width:100%}#qKind button{flex:1;padding:10px;font-size:14px}
@@ -437,7 +437,8 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <h2>오프라인 보기 파일 만들기</h2>
 <div id="offStep1">
 <p class="muted" style="font-size:13px;line-height:1.6;margin:0">지금 데이터를 HTML 파일 하나에 담아요. 회사 PC처럼 인터넷이 안 되는 곳에서 브라우저로 열면 같은 화면이 떠요. 탭 이동과 시뮬레이션 숫자 바꿔 보기는 되고, 바꾼 값은 저장되지 않아요.</p>
-<div class="qgrid"><label>파일 비밀번호 (6자 이상)<input name="pw" type="password" autocomplete="new-password"></label><label>비밀번호 확인<input name="pw2" type="password" autocomplete="new-password"></label></div>
+<div class="qgrid"><label>파일 비밀번호 (6자 이상)<input id="offPw" name="pw" type="text" class="pwmask" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label><label>비밀번호 확인<input id="offPw2" name="pw2" type="text" class="pwmask" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true"></label></div>
+<div class="offcnt"><span id="offPwCount">지금 0자</span><label class="chk"><input type="checkbox" id="offPwShow">비밀번호 보이기</label></div>
 <p class="muted" style="font-size:12px;line-height:1.6;margin:10px 0 0">파일을 열 때만 쓰는 비밀번호예요. 로그인 비밀번호와 다르게 정하세요. 잊으면 파일을 새로 만들면 돼요.</p>
 <p id="offErr" style="color:#bd3343;font-size:13px;margin:8px 0 0;min-height:1em"></p>
 <div class="qactions"><button type="button" class="ghost" onclick="closeOffDlg()">닫기</button><button type="button" id="offMake" onclick="makeOfflineFile()">파일 만들기</button></div>
@@ -2422,7 +2423,7 @@ function offLockPage(enc,label){
  +"var P=JSON.parse(document.getElementById('p').textContent);"
  +"if(P.gz&&typeof DecompressionStream==='undefined'){say('이 브라우저로는 열 수 없어요. 최신 Chrome이나 Edge로 열어 주세요.');return}"
  +"if(!pw.value){say('비밀번호를 넣어 주세요.');return}b.disabled=true;say('여는 중…');"
- +"c.importKey('raw',new TextEncoder().encode(pw.value),'PBKDF2',false,['deriveKey'])"
+ +"c.importKey('raw',new TextEncoder().encode(pw.value.normalize?pw.value.normalize('NFC'):pw.value),'PBKDF2',false,['deriveKey'])"
  +".then(function(k){return c.deriveKey({name:'PBKDF2',salt:u8(P.salt),iterations:P.iter,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['decrypt'])})"
  +".then(function(key){return c.decrypt({name:'AES-GCM',iv:u8(P.iv)},key,u8(document.getElementById('c').textContent.replace(/\\s+/g,'')))})"
  +".then(function(buf){if(!P.gz)return new TextDecoder().decode(buf);return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()},function(){throw 'pw'})"
@@ -2442,8 +2443,17 @@ function offLockPage(enc,label){
  +'<script type="text/plain" id="c">'+enc.c.replace(/(.{1,4096})/g,'$1\n')+'<\/script>'
  +'<script>'+lock+'<\/script></body></html>';
 }
+// 비밀번호 칸: 아이폰 Safari의 '강력한 암호' 자동 채우기가 값을 바꾸거나 비우지 않도록 type=text + 가림 표시를 쓰고,
+// 가림 표시를 못 하는 브라우저에서만 password 칸으로 바꾼다. 입력할 때마다 값을 따로 기억해 두고 글자 수를 보여 준다.
+let offPwSeen={pw:'',pw2:''};
+function offPwEls(){return [document.getElementById('offPw'),document.getElementById('offPw2')]}
+function offPwMaskOk(){try{return !!(window.CSS&&CSS.supports&&CSS.supports('-webkit-text-security','disc'))}catch(e){return false}}
+function offPwVal(i){const el=offPwEls()[i],k=i?'pw2':'pw',v=el?String(el.value||''):'';return v||offPwSeen[k]||''}
+function offPwCount(){const n=Array.from(offPwVal(0).normalize('NFC')).length,c=document.getElementById('offPwCount');if(!c)return;c.textContent='지금 '+n+'자'+(n>=OFF_MIN_PW?' · 좋아요':' · '+OFF_MIN_PW+'자 이상');c.classList.toggle('ok',n>=OFF_MIN_PW)}
+function offPwShow(on){offPwEls().forEach(el=>{if(!el)return;el.classList.toggle('pwmask',!on);el.type=(on||offPwMaskOk())?'text':'password'})}
+(function(){const els=offPwEls();els.forEach((el,i)=>{if(!el)return;const k=i?'pw2':'pw',keep=()=>{offPwSeen[k]=String(el.value||'');offPwCount()};['input','keyup','change','compositionend','paste'].forEach(ev=>el.addEventListener(ev,()=>setTimeout(keep,0)))});const sh=document.getElementById('offPwShow');if(sh)sh.addEventListener('change',()=>offPwShow(sh.checked))})();
 function openOfflineExport(){
- const f=document.getElementById('offForm');f.reset();offFile=null;offLock_html='';
+ const f=document.getElementById('offForm');f.reset();offFile=null;offLock_html='';offPwSeen={pw:'',pw2:''};offPwShow(false);offPwCount();
  document.getElementById('offErr').textContent='';document.getElementById('offStep1').classList.remove('hidden');document.getElementById('offStep2').classList.add('hidden');
  const b=document.getElementById('offMake');b.disabled=false;b.textContent='파일 만들기';
  document.getElementById('offDlg').showModal();
@@ -2451,9 +2461,9 @@ function openOfflineExport(){
 function closeOffDlg(){document.getElementById('offDlg').close()}
 async function makeOfflineFile(){
  const f=document.getElementById('offForm'),err=document.getElementById('offErr'),btn=document.getElementById('offMake');
- const pw=f.pw.value,pw2=f.pw2.value;err.textContent='';
- if(pw.length<OFF_MIN_PW){err.textContent='비밀번호는 '+OFF_MIN_PW+'자 이상으로 정해 주세요.';f.pw.focus();return}
- if(pw!==pw2){err.textContent='두 비밀번호가 달라요.';f.pw2.focus();return}
+ const [pwEl,pw2El]=offPwEls(),pw=offPwVal(0).normalize('NFC'),pw2=offPwVal(1).normalize('NFC'),len=Array.from(pw).length;err.textContent='';
+ if(len<OFF_MIN_PW){err.textContent=len?'비밀번호가 지금 '+len+'자로 읽혀요. '+OFF_MIN_PW+'자 이상 넣어 주세요.':'비밀번호 칸이 비어 있는 걸로 읽혀요. '+OFF_MIN_PW+'자 이상 넣어 주세요.';if(pwEl)pwEl.focus();return}
+ if(pw!==pw2){err.textContent='두 비밀번호가 달라요. \'비밀번호 보이기\'를 켜서 확인해 보세요.';if(pw2El)pw2El.focus();return}
  if(!(window.crypto&&crypto.subtle)){err.textContent='이 브라우저에서는 암호화를 쓸 수 없어요.';return}
  btn.disabled=true;btn.textContent='만드는 중…';
  try{
@@ -2462,7 +2472,7 @@ async function makeOfflineFile(){
   const enc=await encryptOffline(app,pw);
   offLock_html=offLockPage(enc,label);
   offFile=new File([offLock_html],'asset-view-'+offStamp(now)+'.html',{type:'text/html'});
-  f.pw.value='';f.pw2.value='';
+  offPwEls().forEach(el=>{if(el)el.value=''});offPwSeen={pw:'',pw2:''};offPwCount();
   const mb=(offFile.size/1048576).toFixed(1);
   document.getElementById('offInfo').innerHTML='<b>파일을 만들었어요.</b> '+esc(offFile.name)+' · '+mb+'MB<br>회사 PC에서 첨부 파일을 저장한 뒤 Chrome이나 Edge로 열고 비밀번호를 넣으면 돼요. 메일 화면 안의 미리보기로는 열리지 않을 수 있어요.';
   let canShare=false;try{canShare=!!(navigator.canShare&&navigator.canShare({files:[offFile]}))}catch(e){}
@@ -2501,7 +2511,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-22c';
+const APP_VERSION='2026-12-22d';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
