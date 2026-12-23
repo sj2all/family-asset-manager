@@ -334,6 +334,10 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <h3 style="font-size:14px;margin:14px 0 6px">환율 (1단위 = 원)</h3>
 <div id="eduFx" class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"></div>
 <div class="row" style="justify-content:flex-start;gap:8px;margin-top:8px"><input id="eduFxNew" maxlength="3" placeholder="통화 (예: JPY)" style="width:140px;height:34px;padding:5px 7px"><button type="button" class="secondary" onclick="eduAddFx()">+ 통화</button></div>
+<h3 style="font-size:14px;margin:14px 0 6px">아이 학년</h3>
+<p class="muted" style="font-size:12px;margin:0 0 6px">기준 학년도의 학년(G)을 넣으면 표의 학년도 아래에 그해 학년이 나와요. 12학년 다음은 대학 1~4학년으로 세요.</p>
+<div class="tablewrap"><table class="compact"><thead><tr><th>이름</th><th>기준 학년도</th><th>그때 학년 (G)</th><th></th></tr></thead><tbody id="eduKids"></tbody></table></div>
+<div class="row" style="justify-content:flex-start;margin-top:8px"><button type="button" class="secondary" onclick="eduAddKid()">+ 아이</button></div>
 </div>
 <div class="card section"><h2>선택지와 시나리오</h2>
 <p class="muted" style="font-size:12px;margin:4px 0 8px">아이마다 고를 길(고등학교, 대학 지역 등)을 선택지로 만들고, 시나리오마다 하나씩 골라요. 비용 항목은 선택지에 묶으면 그 선택지를 고른 시나리오에만 들어가요.</p>
@@ -2403,8 +2407,9 @@ function eduNorm(e){e=e&&typeof e==='object'&&!Array.isArray(e)?e:{};const str=(
  const items=(Array.isArray(e.items)?e.items:[]).filter(x=>x&&typeof x==='object').map(x=>{const from=Math.round(num(x.from))||0,kind=EDU_KINDS[x.kind]?x.kind:'month';
   const g=groups.find(g=>g.id===x.group),opt=g&&g.opts.includes(x.opt)?x.opt:'';
   return {id:str(x.id||eduId(),20),name:str(x.name,60),who:str(x.who,20),group:g&&opt?g.id:'',opt,cur:(String(x.cur||'KRW').toUpperCase().replace(/[^A-Z]/g,'').slice(0,3))||'KRW',amt:num(x.amt),kind,from,to:kind==='once'?from:Math.max(from,Math.round(num(x.to))||from),priceYear:Math.round(num(x.priceYear))||from,grow:EDU_GROW[x.grow]?x.grow:'infl',living:!!x.living,support:!!x.support}});
+ const kids=(Array.isArray(e.kids)?e.kids:[]).filter(k=>k&&typeof k==='object').map(k=>({name:str(k.name,20).trim(),year:Math.round(num(k.year))||new Date().getFullYear(),grade:Math.round(num(k.grade))})).slice(0,6);
  const keys=presets.map(p=>p.key);
- return {infl:e.infl===undefined||e.infl===''?3:num(e.infl),cont:e.cont===undefined||e.cont===''?5:num(e.cont),supportEnd:/^\d{4}-\d{2}$/.test(String(e.supportEnd||''))?e.supportEnd:'',note:str(e.note,60),fx,groups,presets,items,
+ return {kids,infl:e.infl===undefined||e.infl===''?3:num(e.infl),cont:e.cont===undefined||e.cont===''?5:num(e.cont),supportEnd:/^\d{4}-\d{2}$/.test(String(e.supportEnd||''))?e.supportEnd:'',note:str(e.note,60),fx,groups,presets,items,
   view:keys.includes(e.view)?e.view:(keys[0]||''),simOn:keys.includes(e.simOn)?e.simOn:''};
 }
 function eduModel(){return eduNorm(db.edu)}
@@ -2424,12 +2429,15 @@ function eduPreset(m,key){return m.presets.find(p=>p.key===key)||null}
 function eduPhases(key){const m=eduModel(),p=eduPreset(m,key);if(!p)return [];const r=eduCalc(m,p.pick);
  return Object.keys(r.cal).map(Number).sort((a,b)=>a-b).filter(y=>r.cal[y]>0).map(y=>({name:'교육비 '+(p.name||p.key),start:y,end:y,amount:r.cal[y],growth:0,edu:true}))}
 const syLabel=Y=>`${Y}-${String(Y+1).slice(2)}`;
+function eduGrades(m,Y){return (m.kids||[]).map(k=>{const g=k.grade+(Y-k.year);const t=g>=1&&g<=12?'G'+g:g>12&&g<=16?'대학 '+(g-12)+'학년':'';return t?(k.name?k.name+' ':'')+t:''}).filter(Boolean)}
+function eduSyCell(m,Y){const g=eduGrades(m,Y);return `${syLabel(Y)}${g.length?`<small style="display:block;color:#68758a;font-size:11px;line-height:1.35;margin-top:2px">${g.map(esc).join('<br>')}</small>`:''}`}
 function renderEdu(){
  const sec=document.getElementById('edu');if(!sec)return;const m=eduModel(),f=document.getElementById('eduBaseForm');
  if(f&&!f.contains(document.activeElement)){f.elements.infl.value=m.infl;f.elements.cont.value=m.cont;f.elements.supportEnd.value=m.supportEnd;f.elements.note.value=m.note}
- const editing=sec.querySelector('.card')&&sec.contains(document.activeElement)&&document.activeElement.closest('#eduFx,#eduGroups,#eduPresets,#eduPresetHead,#eduItems');
+ const editing=sec.querySelector('.card')&&sec.contains(document.activeElement)&&document.activeElement.closest('#eduFx,#eduKids,#eduGroups,#eduPresets,#eduPresetHead,#eduItems');
  if(!editing){
  document.getElementById('eduFx').innerHTML=Object.keys(m.fx).map(k=>`<label class="edu-fx"><b>${esc(k)}</b><input data-fx="${esc(k)}" type="number" inputmode="decimal" step="0.01" value="${esc(m.fx[k])}"><button type="button" class="ghost" data-fxdel="${esc(k)}" title="통화 삭제">×</button></label>`).join('')||'<span class="muted" style="font-size:12px">KRW 말고 쓰는 통화를 추가해 주세요.</span>';
+ document.getElementById('eduKids').innerHTML=m.kids.map((k,i)=>`<tr data-k="${i}"><td><input data-kk="name" placeholder="이름" value="${esc(k.name)}"></td><td><input data-kk="year" type="number" placeholder="연도" value="${esc(k.year)}"><small class="muted"> -${String(k.year+1).slice(2)}</small></td><td><input data-kk="grade" type="number" placeholder="G" value="${esc(k.grade)}"></td><td><button type="button" class="ghost" data-kdel="${i}">삭제</button></td></tr>`).join('')||'<tr><td colspan="4" class="empty">아이를 추가하면 학년도 옆에 학년이 나와요.</td></tr>';
  document.getElementById('eduGroups').innerHTML=m.groups.map((g,i)=>`<tr data-g="${i}"><td><input data-gk="name" placeholder="예: 고등학교" value="${esc(g.name)}" class="w-xl"></td><td><input data-gk="opts" placeholder="예: 학교1, 학교2" value="${esc(g.opts.join(', '))}" class="w-xl"></td><td><button type="button" class="ghost" data-gdel="${i}">삭제</button></td></tr>`).join('')||'<tr><td colspan="3" class="empty">선택지가 없으면 모든 항목이 늘 들어가요.</td></tr>';
  document.getElementById('eduPresetHead').innerHTML=`<tr><th>시나리오</th><th>이름</th>${m.groups.map(g=>`<th>${esc(g.name||'선택지')}</th>`).join('')}<th></th></tr>`;
  document.getElementById('eduPresets').innerHTML=m.presets.map((p,i)=>`<tr data-p="${i}"><td><input data-pk="key" value="${esc(p.key)}" class="w-s"></td><td><input data-pk="name" placeholder="이름" value="${esc(p.name)}" class="w-l"></td>${m.groups.map(g=>`<td><select data-pg="${esc(g.id)}">${g.opts.map(o=>`<option${p.pick[g.id]===o?' selected':''}>${esc(o)}</option>`).join('')}</select></td>`).join('')}<td><button type="button" class="ghost" data-pdel="${i}">삭제</button></td></tr>`).join('')||`<tr><td colspan="${3+m.groups.length}" class="empty">시나리오를 추가해 주세요.</td></tr>`;
@@ -2453,10 +2461,10 @@ function renderEduOut(m){
  if(!m.items.length||!m.presets.length){host.innerHTML='';return}
  const R=m.presets.map(p=>({p,r:eduCalc(m,p.pick)})),ys=[...new Set(R.flatMap(x=>Object.keys(x.r.sy).map(Number)))].sort((a,b)=>a-b);
  const cw=v=>v?compactWon(v):'—';
- const cmp=`<div class="card section"><h2>시나리오별 학년도 비용</h2><div class="tablewrap"><table class="compact"><thead><tr><th>학년도</th>${R.map(x=>`<th class="num">${esc(x.p.key)}${x.p.name?' '+esc(x.p.name):''}</th>`).join('')}</tr></thead><tbody>${ys.map(Y=>`<tr><td>${syLabel(Y)}</td>${R.map(x=>`<td class="num">${cw(x.r.sy[Y])}</td>`).join('')}</tr>`).join('')}<tr class="totalrow"><td><b>합계</b></td>${R.map(x=>`<td class="num"><b>${cw(x.r.tot)}</b></td>`).join('')}</tr></tbody></table></div>
+ const cmp=`<div class="card section"><h2>시나리오별 학년도 비용</h2><div class="tablewrap"><table class="compact"><thead><tr><th>학년도</th>${R.map(x=>`<th class="num">${esc(x.p.key)}${x.p.name?' '+esc(x.p.name):''}</th>`).join('')}</tr></thead><tbody>${ys.map(Y=>`<tr><td>${eduSyCell(m,Y)}</td>${R.map(x=>`<td class="num">${cw(x.r.sy[Y])}</td>`).join('')}</tr>`).join('')}<tr class="totalrow"><td><b>합계</b></td>${R.map(x=>`<td class="num"><b>${cw(x.r.tot)}</b></td>`).join('')}</tr></tbody></table></div>
 <div class="row" style="justify-content:flex-start;gap:6px;margin-top:10px;flex-wrap:wrap"><span class="muted" style="font-size:13px">자세히 볼 시나리오</span>${m.presets.map(p=>`<button type="button" class="${p.key===m.view?'':'ghost'}" onclick="eduView('${esc(p.key).replace(/'/g,'')}')">${esc(p.key)}</button>`).join('')}</div></div>`;
  const V=R.find(x=>x.p.key===m.view)||R[0],r=V.r,cy=Object.keys(r.cal).map(Number).sort((a,b)=>a-b);
- const det=`<div class="grid section" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card"><h2>${esc(V.p.key)}${V.p.name?' · '+esc(V.p.name):''} · 학년도별</h2><div class="tablewrap"><table class="compact"><thead><tr><th>학년도</th>${r.whos.map(w=>`<th class="num">${esc(w)}</th>`).join('')}<th class="num">합계</th></tr></thead><tbody>${ys.filter(Y=>r.sy[Y]).map(Y=>`<tr><td>${syLabel(Y)}</td>${r.whos.map(w=>`<td class="num">${cw(r.who[Y]&&r.who[Y][w])}</td>`).join('')}<td class="num"><b>${cw(r.sy[Y])}</b></td></tr>`).join('')}</tbody></table></div></div>
+ const det=`<div class="grid section" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))"><div class="card"><h2>${esc(V.p.key)}${V.p.name?' · '+esc(V.p.name):''} · 학년도별</h2><div class="tablewrap"><table class="compact"><thead><tr><th>학년도</th>${r.whos.map(w=>`<th class="num">${esc(w)}</th>`).join('')}<th class="num">합계</th></tr></thead><tbody>${ys.filter(Y=>r.sy[Y]).map(Y=>`<tr><td>${eduSyCell(m,Y)}</td>${r.whos.map(w=>`<td class="num">${cw(r.who[Y]&&r.who[Y][w])}</td>`).join('')}<td class="num"><b>${cw(r.sy[Y])}</b></td></tr>`).join('')}</tbody></table></div></div>
 <div class="card"><h2>돈이 나가는 해 (시뮬레이션에 들어가는 금액)</h2><div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">금액</th></tr></thead><tbody>${cy.map(y=>`<tr><td>${y}</td><td class="num">${cw(r.cal[y])}</td></tr>`).join('')}<tr class="totalrow"><td><b>합계</b></td><td class="num"><b>${cw(r.tot)}</b></td></tr></tbody></table></div>
 <p class="muted" style="font-size:12px;margin:8px 0 0">시뮬레이션에 연결된 시나리오: <b>${m.simOn?esc(m.simOn):'없음'}</b>. 미래 시뮬레이션 탭의 '교육비 연결'에서 바꿀 수 있어요.</p></div></div>`;
  host.innerHTML=cmp+det;
@@ -2465,6 +2473,7 @@ function readEdu(){
  const m=eduModel(),f=document.getElementById('eduBaseForm');if(!f)return m;
  const e={...m,infl:f.elements.infl.value===''?3:num(f.elements.infl.value),cont:f.elements.cont.value===''?5:num(f.elements.cont.value),supportEnd:f.elements.supportEnd.value,note:f.elements.note.value.trim(),fx:{}};
  document.querySelectorAll('#eduFx input[data-fx]').forEach(i=>{e.fx[i.dataset.fx]=num(i.value)});
+ e.kids=[];document.querySelectorAll('#eduKids tr[data-k]').forEach(tr=>{const g=k=>tr.querySelector(`[data-kk="${k}"]`).value;e.kids.push({name:g('name').trim(),year:Math.round(num(g('year'))),grade:Math.round(num(g('grade')))})});
  e.groups=[];document.querySelectorAll('#eduGroups tr[data-g]').forEach(tr=>{const old=m.groups[Number(tr.dataset.g)]||{};e.groups.push({id:old.id||eduId(),name:tr.querySelector('[data-gk="name"]').value.trim(),opts:tr.querySelector('[data-gk="opts"]').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean)})});
  e.presets=[];document.querySelectorAll('#eduPresets tr[data-p]').forEach(tr=>{const pick={};tr.querySelectorAll('select[data-pg]').forEach(s=>pick[s.dataset.pg]=s.value);e.presets.push({key:tr.querySelector('[data-pk="key"]').value.trim(),name:tr.querySelector('[data-pk="name"]').value.trim(),pick})});
  e.items=[];document.querySelectorAll('#eduItems tr[data-i]').forEach(tr=>{const g=k=>tr.querySelector(`[data-ik="${k}"]`),old=m.items[Number(tr.dataset.i)]||{},go=g('gopt').value.split('|');
@@ -2475,11 +2484,13 @@ function eduPut(e,msg){db.edu=eduNorm(e);planMC=null;planEduCmpRes=null;document
 function eduSave(){eduPut(readEdu(),'교육 계획을 저장했어요')}
 function eduView(k){const e=readEdu();e.view=k;eduPut(e)}
 function eduAddFx(){const i=document.getElementById('eduFxNew'),c=String(i.value||'').toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==3||c==='KRW'){alert('세 글자 통화 코드를 넣어 주세요.');return}const e=readEdu();if(!e.fx[c])e.fx[c]=1;i.value='';eduPut(e)}
+function eduAddKid(){const e=readEdu();e.kids.push({name:'',year:new Date().getFullYear(),grade:1});eduPut(e)}
 function eduAddGroup(){const e=readEdu();e.groups.push({id:eduId(),name:'새 선택지',opts:['선택 1','선택 2']});eduPut(e)}
 function eduAddPreset(){const e=readEdu();let c=65;while(e.presets.some(p=>p.key===String.fromCharCode(c))&&c<90)c++;e.presets.push({key:String.fromCharCode(c),name:'',pick:{}});eduPut(e)}
 function eduAddItem(){const e=readEdu(),y=new Date().getFullYear()+1;e.items.push({id:eduId(),name:'새 항목',who:'',cur:'KRW',amt:0,kind:'month',from:y,to:y,priceYear:new Date().getFullYear(),grow:'infl'});eduPut(e)}
-document.addEventListener('click',ev=>{const b=ev.target.closest('#edu button[data-fxdel],#edu button[data-gdel],#edu button[data-pdel],#edu button[data-idel]');if(!b)return;const e=readEdu();
+document.addEventListener('click',ev=>{const b=ev.target.closest('#edu button[data-fxdel],#edu button[data-kdel],#edu button[data-gdel],#edu button[data-pdel],#edu button[data-idel]');if(!b)return;const e=readEdu();
  if(b.dataset.fxdel){delete e.fx[b.dataset.fxdel]}
+ else if(b.dataset.kdel!==undefined){e.kids.splice(Number(b.dataset.kdel),1)}
  else if(b.dataset.gdel!==undefined){const g=e.groups[Number(b.dataset.gdel)];if(!g||!confirm(`선택지 '${g.name}'를 지울까요? 여기에 묶인 항목은 늘 포함으로 바뀌어요.`))return;e.groups.splice(Number(b.dataset.gdel),1);e.items.forEach(it=>{if(it.group===g.id){it.group='';it.opt=''}})}
  else if(b.dataset.pdel!==undefined){const p=e.presets[Number(b.dataset.pdel)];if(!p||!confirm(`시나리오 ${p.key}를 지울까요?`))return;e.presets.splice(Number(b.dataset.pdel),1)}
  else{const it=e.items[Number(b.dataset.idel)];if(!it||!confirm(`항목 '${it.name}'를 지울까요?`))return;e.items.splice(Number(b.dataset.idel),1)}
@@ -2695,7 +2706,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-23c';
+const APP_VERSION='2026-12-23d';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
