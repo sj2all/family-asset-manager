@@ -95,6 +95,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 .tablewrap th:first-child{background:#fafbfe;z-index:3}.tablewrap tfoot td:first-child{background:#fafbfe}tr.totalrow td:first-child{background:#f3f6fc}td.subhead:first-child{background:#fafbfe}.clickable:hover td:first-child{background:#f6f8fe}
 @media(max-width:800px){.tabs{position:sticky;top:0;z-index:30;background:var(--bg);margin:0 -16px 14px;padding:8px 16px}.tablewrap td:first-child{max-width:42vw;white-space:normal;min-width:110px}}
 .tabs{position:-webkit-sticky;position:sticky;top:0;z-index:40;background:var(--bg);padding-top:8px;box-shadow:0 1px 0 var(--line)}
+.hero{padding:18px 18px 14px}.herotop{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}.hero small{display:block;color:var(--muted);font-size:12px;font-weight:600;margin:0 0 3px}.hero .hint{display:inline;font-weight:400;font-size:11px;color:var(--muted)}.herotop strong{display:block;font-size:30px;letter-spacing:-.6px;line-height:1.15}.heroday{text-align:right}.heroday b{font-size:19px}.herogrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 18px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.herogrid b{display:block;font-size:17px;letter-spacing:-.3px}.herogrid .sub,.heroday .sub{font-size:11.5px;margin-top:2px}.herogrid .clickable{cursor:pointer}.heronote{font-size:11px;color:var(--muted);margin-top:12px}@media(max-width:560px){.herogrid{grid-template-columns:repeat(2,minmax(0,1fr))}.herotop strong{font-size:26px}.heroday{text-align:left}}details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary h2{margin:0}details.fold>summary h2::before{content:"▸ ";color:var(--muted)}details.fold[open]>summary h2::before{content:"▾ "}details.fold>summary .muted{font-size:12px}details.fold[open]>summary{margin-bottom:12px}details.help{margin:0 0 8px}details.help>summary{cursor:pointer;font-size:12px;color:var(--muted)}.dflowstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 12px}.dflowstats b{display:block;font-size:17px}.dflowstats small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px}.dflowstats .hint{display:inline;font-size:11px;font-weight:400}
 </style>
 </head>
 <body>
@@ -109,34 +110,37 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div id="newVerBanner" class="notice banner hidden"><span><b>새 버전이 나왔어요.</b> 새로고침하면 바로 적용돼요.</span><button class="btn-sm" onclick="location.reload()">새로고침</button></div>
 <div id="upgradeBanner" class="notice banner hidden"><span><b>데이터 구조가 업그레이드되었습니다.</b> 기존에 입력한 숫자는 그대로 유지됩니다. 만약을 위해 업그레이드 이전 상태의 백업 파일을 받아 두세요.</span><span><button class="secondary btn-sm" onclick="downloadPreUpgrade()">업그레이드 전 백업 받기</button> <button class="ghost btn-sm" onclick="dismissUpgrade()">닫기</button></span></div>
 <div class="toolbar">
-  <button class="ghost no-offline" onclick="exportData()">백업 내보내기</button>
-  <label class="btn no-offline" style="display:inline-flex;flex-direction:row;align-items:center;gap:7px">백업 복원<input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label>
-  <button class="ghost" onclick="downloadCSV()">거래내역 CSV</button>
-  <button class="ghost" onclick="downloadHoldingsCSV()">보유현황 CSV</button>
-  <button class="ghost no-offline" onclick="openOfflineExport()">오프라인 보기 파일</button>
   <span class="muted" id="lastUpdated" style="font-size:12px"></span>
 </div>
 <div class="tabs">
-<button class="active" data-tab="dashboard">대시보드</button><button data-tab="growth">성장 분석</button><button data-tab="holdings">보유자산</button><button data-tab="trades">매수·매도</button><button data-tab="dividends">배당관리</button><button data-tab="tax">세금</button><button data-tab="sim">미래 시뮬레이션</button><button data-tab="edu">교육 계획</button><button data-tab="cash">현금관리</button><button data-tab="others">기타자산·부채</button><button data-tab="settings">설정·데이터</button>
+<button class="active" data-tab="dashboard">홈</button><button data-tab="dividends">배당</button><button data-tab="growth">성장 분석</button><button data-tab="trades">거래·잔고</button><button data-tab="tax">세금</button><button data-tab="sim">미래 시뮬레이션</button><button data-tab="edu">교육 계획</button><button data-tab="cash">현금·기타</button><button data-tab="settings">설정·데이터</button>
 </div>
 <section id="dashboard">
-<div class="grid">
- <div class="card metric"><small>가족 총자산</small><strong id="totalAssets">₩0</strong><div class="sub">주식 평가액 + 현금</div></div>
- <div class="card metric"><small>주식 평가금액</small><strong id="stockValue">₩0</strong><div class="sub" id="stockProfit">평가손익 ₩0</div><div class="muted" style="font-size:11px">시세가 없으면 수동 현재가 → 매입단가 순으로 평가</div></div>
- <div class="card metric"><small>연간 예상 배당 (세후)</small><strong id="annualDiv">₩0</strong><div class="sub" id="monthlyDiv">월평균 ₩0</div></div>
- <div class="card metric"><small>누적 실제 배당</small><strong id="receivedDiv">₩0</strong><div class="sub">세후 실제 수령 기준</div></div>
-</div>
-<div class="grid" style="margin-top:12px">
- <div class="card metric"><small>투자 원금 (매입금액)</small><strong id="costBasis">₩0</strong><div class="sub">보유 종목 매입가 합계</div></div>
- <div class="card metric"><small>총 평가손익</small><strong id="totalPnl">₩0</strong><div class="sub" id="totalPnlSub">수익률 —</div></div>
- <div class="card metric"><small>오늘 변동 (전일 종가 대비)</small><strong id="dayPnl">—</strong><div class="sub" id="dayPnlSub">시세 연동 후 표시됩니다</div></div>
- <div class="card metric"><small>순자산</small><strong id="netWorth">₩0</strong><div class="sub" id="netWorthSub"></div><div id="goalBarWrap" class="barbg hidden" style="margin-top:8px"><div class="barfill" id="goalFill" style="width:0"></div></div></div>
+<div class="card hero">
+ <div class="herotop"><div><small>순자산</small><strong id="netWorth">₩0</strong><div class="sub" id="netWorthSub"></div><div id="goalBarWrap" class="barbg hidden" style="margin-top:8px;max-width:260px"><div class="barfill" id="goalFill" style="width:0"></div></div></div>
+ <div class="heroday"><small>오늘 변동 <span class="hint">전일 종가 대비</span></small><b id="dayPnl">—</b><div class="sub" id="dayPnlSub">시세 연동 후 표시됩니다</div></div></div>
+ <div class="herogrid">
+  <div><small>가족 총자산 <span class="hint">주식 + 현금</span></small><b id="totalAssets">₩0</b></div>
+  <div><small>주식 평가금액</small><b id="stockValue">₩0</b></div>
+  <div><small>투자 원금 <span class="hint">매입금액</span></small><b id="costBasis">₩0</b></div>
+  <div><small>총 평가손익</small><b id="totalPnl">₩0</b><div class="sub" id="totalPnlSub">수익률 —</div></div>
+  <div class="clickable" onclick="goTab('dividends')"><small>연간 예상 배당 <span class="hint">세후</span></small><b id="annualDiv">₩0</b><div class="sub" id="monthlyDiv">월평균 ₩0</div></div>
+  <div class="clickable" onclick="goTab('dividends')"><small>누적 실제 배당 <span class="hint">세후 수령</span></small><b id="receivedDiv">₩0</b><div class="sub">자세히는 배당 탭</div></div>
+ </div>
+ <div class="heronote">주식은 시세 → 수동 현재가 → 매입단가 순으로 평가해요. 순자산 = 주식 + 현금 + 기타 자산 − 부채.</div>
 </div>
 <div id="dashDivCheck" class="notice banner hidden" style="background:#eef4ff;color:#36528b"><span id="dashDivCheckText"></span><button class="btn-sm" onclick="goTab('dividends')">배당 기록하기</button></div>
+<div class="row section" id="hSec" style="margin-top:22px"><h2 style="margin:0">보유 종목</h2><span class="muted" style="font-size:12px">줄을 누르면 수정 · 배당 설정</span></div>
+<details class="help"><summary>시세는 언제 바뀌나요?</summary><div class="notice" style="margin-top:8px">시세는 로그인할 때 받고, 화면을 보고 있는 동안 장이 열린 시간(한국 평일 09:00~15:30, 미국 정규장)에는 1분마다, 미국 장 전·장 후에는 2분마다, 그 밖에는 10분마다 자동으로 갱신됩니다. 한국 종목은 네이버 증권 시세라 거의 실시간이고, 미국 종목은 장 전·장 후 가격도 가격 아래에 함께 보여 줍니다(평가금액은 정규장 가격 기준). 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div></details>
+<div id="quoteNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></div>
+<div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label><label>계좌<select id="hAcct"><option value="ALL">전체 계좌</option></select></label>
+<label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
+<span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준 · 배당 포함 수익률 = (평가손익 + 실제 받은 세후 배당) ÷ 매입금액, 예상 배당은 넣지 않음</span></div>
+<div id="hAcctChips" class="achips" aria-label="계좌 바로 고르기"></div>
+<div id="acctView" class="card hidden"></div>
+<div class="tablewrap" id="hTableWrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">현재가<small>평균단가</small></th><th class="num">평가금액<small>매입금액</small></th><th class="num">평가손익<small>수익률</small></th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">오늘 손익<small>전일대비</small></th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
 <div class="card section"><div class="row"><h2>소유자별 자산 합계</h2><span class="muted" style="font-size:12px">+ 이익 / − 손실 · 원화 환산</span></div><div class="tablewrap" id="ownerSummary"></div></div>
-<div class="card section"><div class="row"><h2>월별 실제 배당금</h2><span class="muted" style="font-size:12px">최근 6개월</span></div><div id="monthlyBars" class="barlist"></div></div>
 <div class="card section"><div class="row"><h2>투자 유형별 보유 현황</h2><div class="seg"><button id="catBtnCategory" onclick="setCatView('category')">분류별</button><button id="catBtnSymbol" onclick="setCatView('symbol')">종목별</button></div></div><div id="categorySummary" class="piebox"></div><div class="chart-note">부부 합산 · 주식 평가금액 기준입니다. 분류는 종목 '수정'에서 바꿀 수 있습니다.</div></div>
-<div class="card section"><div class="row"><h2>보유 종목 요약</h2><span class="muted" style="font-size:12px">종목 기준 합산 · 소유자/계좌 무관 · 평균단가는 가중평균</span></div><div class="tablewrap"><table class="compact"><thead><tr><th>종목</th><th>분류</th><th>시장</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함<small>실제 받은 배당</small></th><th class="num">전일대비</th><th class="num">연 예상배당<small>참고용</small></th></tr></thead><tbody id="dashHoldings"></tbody></table></div></div>
 </section>
 <section id="growth" class="hidden">
 <div id="perfCards" class="grid section"></div>
@@ -154,26 +158,29 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
  <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>날짜</th><th>계좌</th><th class="num">금액</th><th>메모</th><th></th></tr></thead><tbody id="depositTable"></tbody></table></div>
  <label id="depMore" class="hidden" style="display:flex;gap:6px;align-items:center;font-size:12px;margin-top:8px"><input type="checkbox" id="depShowAll" onchange="renderDeposits()" style="width:auto"> 전체 보기</label>
 </div>
-<div class="grid section">
- <div class="card metric"><small>누적 배당 성장</small><strong id="divGrowth">—</strong><div class="sub">전년 동기간 대비</div></div>
- <div class="card metric"><small>올해 실제 배당</small><strong id="thisYearDiv">₩0</strong><div class="sub">세후 수령액</div></div>
-</div>
-<div class="split section">
- <div class="card"><h2>연도별 배당 성장</h2><div id="yearDividendBars" class="barlist"></div></div>
- <div class="card"><h2>월별 배당 수령 패턴</h2><div id="monthDividendBars" class="barlist"></div></div>
-</div>
 </section>
-<section id="holdings" class="hidden">
-<div class="row section"><h2>보유 종목 및 시세</h2><button onclick="refreshQuotes()">현재가 업데이트</button></div>
-<div class="notice">시세는 로그인할 때 받고, 화면을 보고 있는 동안 장이 열린 시간(한국 평일 09:00~15:30, 미국 정규장)에는 1분마다, 미국 장 전·장 후에는 2분마다, 그 밖에는 10분마다 자동으로 갱신됩니다. 한국 종목은 네이버 증권 시세라 거의 실시간이고, 미국 종목은 장 전·장 후 가격도 가격 아래에 함께 보여 줍니다(평가금액은 정규장 가격 기준). 미국 종목은 티커(예: QQQM, TSLA), 한국 종목은 6자리 코드(예: 005930)를 입력하고 시장을 '한국'으로 지정하세요. 시세 제공처 사정에 따라 지연·실패할 수 있으며, 그 경우 '수정'에서 수동 현재가를 넣을 수 있습니다. <b>종목 줄을 클릭하면</b> 수정 창이 열리고, 거기서 배당(연 배당률·월별 비중)도 설정합니다.</div>
-<div id="quoteNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></div>
-<div class="filters" style="margin-top:4px"><label>보기<select id="hView"><option value="account">소유자·계좌별</option><option value="symbol">종목별 합산 (부부 합산)</option></select></label><label>소유자<select id="hOwner"><option value="ALL">전체</option><option>본인</option><option>배우자</option></select></label><label>계좌<select id="hAcct"><option value="ALL">전체 계좌</option></select></label>
-<label>정렬<select id="hSort"><option value="value">평가금액 큰 순</option><option value="ret">수익률 높은 순</option><option value="retAsc">수익률 낮은 순</option><option value="pnl">평가손익 큰 순</option><option value="day">전일 상승률 순</option><option value="dayAsc">전일 하락률 순</option><option value="name">종목명 순</option></select></label>
-<span class="muted" style="font-size:11px">금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준 · 배당 포함 수익률 = (평가손익 + 실제 받은 세후 배당) ÷ 매입금액, 예상 배당은 넣지 않음</span></div>
-<div id="hAcctChips" class="achips" aria-label="계좌 바로 고르기"></div>
-<div id="acctView" class="card hidden"></div>
-<div class="tablewrap" id="hTableWrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th class="num">현재가</th><th class="num">전일대비</th><th class="num">매입금액</th><th class="num">평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">오늘 손익</th><th class="num">배당률</th><th class="num">비중</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
-<div class="card section" style="margin-top:22px"><h2>보유자산 직접 등록 · 매수 거래 불필요</h2><p class="muted" style="font-size:12px">이미 보유 중인 주식·ETF를 현재 잔고로 등록합니다. 과거 매수 거래를 만들지 않으며, 등록 즉시 보유자산과 대시보드에 반영됩니다. 이후 매수·매도는 아래 잔고에 이어서 계산됩니다. 같은 계좌·종목에 과거 거래 내역이 이미 있다면 중복 합산될 수 있으니 기준일과 기존 거래를 먼저 확인하세요.</p>
+<section id="trades" class="hidden">
+<div class="grid section" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="card metric"><small>누적 실현손익 (매도 기준)</small><strong id="realizedAll">₩0</strong><div class="sub">평균단가법 · 수수료 반영 · 현재 환율 환산</div></div>
+<div class="card metric"><small>올해 실현손익</small><strong id="realizedYear">₩0</strong><div class="sub">올해 매도 거래 합계</div></div>
+</div>
+<div class="card section"><div class="row"><h2>거래 이력</h2><button type="button" class="btn-sm" onclick="openQuick('BUY')">+ 매수·매도 기록</button></div><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>구분</th><th>종목</th><th class="num">수량</th><th class="num">단가</th><th>통화</th><th class="num">실현손익</th><th></th></tr></thead><tbody id="tradesTable"></tbody></table></div></div>
+<details class="card section fold"><summary><h2>매수·매도 직접 입력</h2><span class="muted">모든 칸을 직접 채우는 양식</span></summary><p class="muted" style="font-size:12px;margin-top:0">휴대폰에서는 오른쪽 아래 <b>+ 기록</b> 버튼이 더 빠릅니다. 보유 종목을 고르면 나머지가 자동으로 채워집니다.</p><form id="tradeForm">
+<label>거래일<input name="date" type="date" required></label>
+<label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
+<label>계좌<select name="accountId" class="accountSelect" required></select></label>
+<label>거래구분<select name="side"><option value="BUY">매수</option><option value="SELL">매도</option></select></label>
+<label>티커<input name="symbol" placeholder="기존 종목 선택 또는 신규 티커" required list="securityOptions"></label>
+<label>종목명<input name="name" required></label>
+<label>시장<select name="market"><option value="US">미국</option><option value="KR">한국</option></select></label>
+<label>투자 분류<select name="category" class="categorySelect"></select></label>
+<label>수량<input name="quantity" type="number" step="0.000001" min="0.000001" required></label>
+<label>거래단가<input name="price" type="number" step="0.0001" min="0" required></label>
+<label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
+<label>수수료<input name="fee" type="number" step="0.01" min="0" value="0"></label>
+<label>환율 (USD 거래, 원/달러)<input name="fx" type="number" step="any" min="0" placeholder="비우면 거래일 환율 자동"></label>
+<datalist id="securityOptions"></datalist><button class="wide">거래 저장</button></form></details>
+<details class="card section fold"><summary><h2>보유자산 직접 등록 · 기초 잔고</h2><span class="muted">매수 거래 없이 지금 잔고로 등록</span></summary><p class="muted" style="font-size:12px">이미 보유 중인 주식·ETF를 현재 잔고로 등록합니다. 과거 매수 거래를 만들지 않으며, 등록 즉시 홈의 보유 종목에 반영됩니다. 이후 매수·매도는 아래 잔고에 이어서 계산됩니다. 같은 계좌·종목에 과거 거래 내역이 이미 있다면 중복 합산될 수 있으니 기준일과 기존 거래를 먼저 확인하세요.</p>
 <form id="openingForm">
 <label>기준일<input name="date" type="date" required></label>
 <label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
@@ -189,31 +196,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <button class="wide">보유자산 등록</button></form>
 <div class="row" style="margin-top:18px"><h3 style="font-size:14px;margin:0">직접 등록한 기초 잔고</h3><span class="muted" style="font-size:11px">수정·삭제는 해당 기초 잔고에만 적용됩니다.</span></div>
 <div class="tablewrap" style="margin-top:9px"><table><thead><tr><th>기준일</th><th>소유자</th><th>계좌</th><th>종목</th><th>분류</th><th class="num">수량</th><th class="num">평균단가</th><th></th></tr></thead><tbody id="openingTable"></tbody></table></div>
-</div>
-
-
-</section>
-<section id="trades" class="hidden">
-<div class="grid section" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="card metric"><small>누적 실현손익 (매도 기준)</small><strong id="realizedAll">₩0</strong><div class="sub">평균단가법 · 수수료 반영 · 현재 환율 환산</div></div>
-<div class="card metric"><small>올해 실현손익</small><strong id="realizedYear">₩0</strong><div class="sub">올해 매도 거래 합계</div></div>
-</div>
-<div class="card section"><div class="row"><h2>매수·매도 기록 추가</h2><button type="button" onclick="openQuick('BUY')">빠른 기록 열기</button></div><p class="muted" style="font-size:12px;margin-top:0">휴대폰에서는 오른쪽 아래 <b>+ 기록</b> 버튼이 더 빠릅니다. 보유 종목을 고르면 나머지가 자동으로 채워집니다.</p><form id="tradeForm">
-<label>거래일<input name="date" type="date" required></label>
-<label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
-<label>계좌<select name="accountId" class="accountSelect" required></select></label>
-<label>거래구분<select name="side"><option value="BUY">매수</option><option value="SELL">매도</option></select></label>
-<label>티커<input name="symbol" placeholder="기존 종목 선택 또는 신규 티커" required list="securityOptions"></label>
-<label>종목명<input name="name" required></label>
-<label>시장<select name="market"><option value="US">미국</option><option value="KR">한국</option></select></label>
-<label>투자 분류<select name="category" class="categorySelect"></select></label>
-<label>수량<input name="quantity" type="number" step="0.000001" min="0.000001" required></label>
-<label>거래단가<input name="price" type="number" step="0.0001" min="0" required></label>
-<label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
-<label>수수료<input name="fee" type="number" step="0.01" min="0" value="0"></label>
-<label>환율 (USD 거래, 원/달러)<input name="fx" type="number" step="any" min="0" placeholder="비우면 거래일 환율 자동"></label>
-<datalist id="securityOptions"></datalist><button class="wide">거래 저장</button></form></div>
-<div class="card"><h2>거래 이력</h2><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>구분</th><th>종목</th><th class="num">수량</th><th class="num">단가</th><th>통화</th><th class="num">실현손익</th><th></th></tr></thead><tbody id="tradesTable"></tbody></table></div></div>
+</details>
 </section>
 <section id="dividends" class="hidden">
 <div class="grid section">
@@ -224,13 +207,20 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </div>
 <div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
 <div class="card section" id="payCalCard"><div class="row"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><span class="muted" id="payCalSum" style="font-size:12px"></span></div><p class="muted" style="font-size:12px;margin-top:0">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다. 막대나 달을 누르면 그 달 종목이 보여요.</p><div id="payCalBars" class="pcbars" role="list" aria-label="12개월 예상 배당 막대"></div><div id="payCalGrid" class="pcgrid"></div></div>
+<div class="card section" id="divFlowCard"><div class="row"><h2>받은 배당 추이</h2><div class="seg" id="divFlowSeg"><button type="button" data-v="recent" onclick="setDivFlow('recent')">최근 6개월</button><button type="button" data-v="year" onclick="setDivFlow('year')">연도별</button><button type="button" data-v="month" onclick="setDivFlow('month')">달별 패턴</button></div></div>
+ <div class="dflowstats"><div><small>올해 실제 배당 <span class="hint">세후 수령</span></small><b id="thisYearDiv">₩0</b></div><div><small>누적 배당 성장 <span class="hint">전년 같은 기간 대비</span></small><b id="divGrowth">—</b></div></div>
+ <div data-flow="recent"><div id="monthlyBars" class="barlist"></div></div>
+ <div data-flow="year" class="hidden"><div id="yearDividendBars" class="barlist"></div></div>
+ <div data-flow="month" class="hidden"><p class="muted" style="font-size:12px;margin:0 0 6px">모든 연도의 실제 수령 배당을 달별로 더한 값이에요.</p><div id="monthDividendBars" class="barlist"></div></div>
+</div>
 <div class="card section"><div class="row"><h2>월별 배당 계획 vs 실적</h2><label style="flex-direction:row;align-items:center;gap:8px">연도<select id="divYear" style="width:auto"></select></label></div>
-<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 보유자산 탭, 세율은 설정·데이터 탭의 계좌 관리에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
+<p class="muted" style="font-size:12px;line-height:1.6">계획은 <b>현재 보유 수량 × 현재가 × 종목별 배당 설정</b>으로 계산한 뒤 <b>계좌별 배당세율을 뺀 세후 금액</b>입니다(종목은 홈의 보유 종목, 세율은 설정·데이터 탭의 계좌 관리에서 설정). 실적은 아래 '배당 실적 입력'에 넣은 실제 수령분이며, 차이 = 실적(세후) − 계획(세후)입니다.</p>
 <div id="divPlanChart" class="chart-wrap"></div>
 <div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>월</th><th class="num">계획 (세후)</th><th class="num">실적 (세전)</th><th class="num">세금</th><th class="num">실적 (세후)</th><th class="num">확정 (미수령)</th><th class="num">계획 대비 차이</th><th class="num">달성률</th></tr></thead><tbody id="divPlanTable"></tbody><tfoot id="divPlanFoot"></tfoot></table></div></div>
 <div class="card section"><h2>종목별 배당 계획 · 실적</h2><p class="muted" style="font-size:12px">줄을 클릭하면 해당 종목의 배당 설정(배당주 여부, 연 배당률, 지급 월)을 수정할 수 있습니다. 금액은 선택한 연도 · 원화 환산 · 세후 기준(계획·실적 모두)입니다.</p>
 <div class="tablewrap"><table><thead><tr><th>종목</th><th>구분</th><th class="num">연 배당률</th><th>지급 월</th><th class="num">연 계획</th><th class="num">실적 (세후)</th><th class="num">차이</th><th class="num">달성률</th></tr></thead><tbody id="divSymTable"></tbody></table></div></div>
-<div class="card section"><h2>배당 실적 입력</h2><form id="divForm">
+<div class="card section"><div class="row"><h2>배당 지급 이력</h2><button type="button" class="btn-sm" onclick="openQuick('DIV')">+ 배당 기록</button></div><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>종목</th><th>상태</th><th class="num">세전</th><th class="num">세금</th><th class="num">세후</th><th></th></tr></thead><tbody id="divTable"></tbody></table></div></div>
+<details class="card section fold"><summary><h2>배당 실적 직접 입력</h2><span class="muted">+ 기록 창에서 문자 붙여넣기가 더 빨라요</span></summary><form id="divForm">
 <label>배당 지급일<input name="date" type="date" required></label>
 <label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
 <label>계좌<select name="accountId" class="accountSelect" required></select></label>
@@ -240,8 +230,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <label><span>세전 배당금 <span class="muted">비우면 계좌 세율로 자동</span></span><input name="gross" type="number" step="0.01" min="0"></label>
 <label>원천징수세금 (자동 계산)<input name="taxView" readonly tabindex="-1" placeholder="세전 − 세후"></label>
 <label>통화<select name="currency"><option>USD</option><option>KRW</option></select></label>
-<button class="wide">배당 실적 저장</button></form></div>
-<div class="card"><h2>배당 지급 이력</h2><div class="tablewrap"><table><thead><tr><th>일자</th><th>소유자</th><th>계좌</th><th>종목</th><th>상태</th><th class="num">세전</th><th class="num">세금</th><th class="num">세후</th><th></th></tr></thead><tbody id="divTable"></tbody></table></div></div>
+<button class="wide">배당 실적 저장</button></form></details>
 <div class="notice">배당 계획은 종목별 배당 설정(연 배당률 % 또는 월별 배당률 %)과 현재 보유 수량·현재가로 계산합니다. 예전에 입력한 '연간 주당 배당금'은 그대로 유지되며, 연 배당률을 새로 입력하는 순간부터 % 기준으로 바뀝니다. ETF 분배금은 변동될 수 있어 계획은 참고용입니다.</div>
 </section>
 <section id="tax" class="hidden">
@@ -362,16 +351,16 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <div id="eduOut"></div>
 </section>
 <section id="cash" class="hidden">
+<h2 class="grphead" style="margin-top:4px">현금</h2>
+<div class="card section"><h2>현금 보유 현황</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>계좌</th><th>통화</th><th class="num">잔액</th><th class="num">원화 환산</th><th></th></tr></thead><tbody id="cashTable"></tbody></table></div></div>
 <div class="card section"><h2>현금 잔액 등록 / 수정</h2><form id="cashForm">
 <label>소유자<select name="owner" class="ownerSelect"><option>본인</option><option>배우자</option></select></label>
 <label>계좌<select name="accountId" class="accountSelect" required></select></label>
 <label>통화<select name="currency"><option>KRW</option><option>USD</option></select></label>
 <label>잔액<input name="amount" type="number" step="0.01" required></label>
 <button class="wide">현금 잔액 저장</button></form></div>
-<div class="card"><h2>현금 보유 현황</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>계좌</th><th>통화</th><th class="num">잔액</th><th class="num">원화 환산</th><th></th></tr></thead><tbody id="cashTable"></tbody></table></div></div>
-</section>
-<section id="others" class="hidden">
-<div class="notice">부동산·예금·보험·자동차 같은 주식 외 자산과 대출·보증금 같은 부채를 등록하면 대시보드의 <b>순자산</b>에 반영됩니다. 금액은 항상 양수로 입력하고, 구분에서 자산/부채를 선택하세요.</div>
+<h2 class="grphead">기타 자산 · 부채</h2>
+<div class="notice">부동산·예금·보험·자동차 같은 주식 외 자산과 대출·보증금 같은 부채를 등록하면 홈의 <b>순자산</b>에 반영됩니다. 금액은 항상 양수로 입력하고, 구분에서 자산/부채를 선택하세요.</div>
 <div class="grid section" style="grid-template-columns:repeat(3,minmax(0,1fr))">
 <div class="card metric"><small>기타 자산 합계</small><strong id="othAssets">₩0</strong></div>
 <div class="card metric"><small>부채 합계</small><strong id="othDebts">₩0</strong></div>
@@ -390,7 +379,7 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 </section>
 <section id="settings" class="hidden">
 <div id="acctMgmt" class="grp"><h2 class="grphead">계좌 관리</h2>
-<div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 대시보드에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
+<div class="notice">계좌별로 보유 주식·거래·배당·현금을 구분합니다. 홈에는 본인 합계, 배우자 합계, 부부 전체 합계가 자동 집계됩니다. 계좌번호는 선택적으로 입력하세요.</div>
 <div class="card section"><h2>등록 계좌</h2><div class="tablewrap"><table><thead><tr><th>소유자</th><th>금융사</th><th>종류</th><th>계좌 별칭</th><th>계좌 식별정보</th><th>배당세율</th><th></th></tr></thead><tbody id="accountsTable"></tbody></table></div></div>
 <div class="card section"><h2>계좌 등록</h2><form id="accountForm">
 <label>소유자<select name="owner"><option>본인</option><option>배우자</option></select></label>
@@ -417,9 +406,9 @@ input,select{height:44px;line-height:20px}input[type=date]{-webkit-appearance:no
 <h2 class="grphead">환율 · 표시 · 데이터</h2>
 <div class="card section"><h2>환율 / 시세 설정</h2><p>환율은 시세 조회 때 USD/KRW를 함께 가져옵니다. 자동 조회가 안 되면 아래 수동 환율이 쓰입니다. '수동 고정'을 선택하면 항상 수동 환율을 사용합니다.</p><form id="fxForm"><label>환율 방식<select name="mode"><option value="auto">자동 (실패 시 수동값)</option><option value="manual">수동 고정</option></select></label><label>수동 USD/KRW 환율<input name="fx" type="number" step="0.01" min="1"></label><button>환율 저장</button><button type="button" class="secondary" onclick="refreshQuotes()">지금 시세·환율 조회</button></form><p class="muted" id="fxInfo"></p></div>
 <div class="card section"><h2>목표 · 표시 설정</h2><form id="prefForm"><label>목표 순자산 (KRW)<input name="goal" type="number" min="0" step="1000000" placeholder="비워두면 목표 없음"></label><label>상승 / 하락 색상<select name="krColor"><option value="0">초록 상승 · 빨강 하락</option><option value="1">한국식: 빨강 상승 · 파랑 하락</option></select></label><button>저장</button></form></div>
-<div class="card section"><h2>목표 비중 (리밸런싱 기준)</h2><p class="muted" style="font-size:12px">투자 분류별 목표 비중을 입력하면 대시보드 '투자 유형별 보유 현황'에 현재 비중과의 차이, 맞추려면 사거나 팔 금액이 표시됩니다. 주식 평가금액 기준이며 현금은 제외합니다.</p><form id="targetForm"><div id="targetInputs" class="wide" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div><div id="targetSum" class="wide muted"></div><button class="wide">목표 비중 저장</button></form></div>
+<div class="card section"><h2>목표 비중 (리밸런싱 기준)</h2><p class="muted" style="font-size:12px">투자 분류별 목표 비중을 입력하면 홈의 '투자 유형별 보유 현황'에 현재 비중과의 차이, 맞추려면 사거나 팔 금액이 표시됩니다. 주식 평가금액 기준이며 현금은 제외합니다.</p><form id="targetForm"><div id="targetInputs" class="wide" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div><div id="targetSum" class="wide muted"></div><button class="wide">목표 비중 저장</button></form></div>
 <div class="card section"><h2>투자 분류 관리</h2><p class="muted" style="font-size:12px">종목을 묶어 볼 분류를 관리합니다. 예: 나스닥, SCHD, 개별주, TSLA. 기존 분류를 삭제하면 해당 종목은 미분류로 표시됩니다.</p><form id="categoryForm"><label>새 투자 분류<input name="categoryName" placeholder="예: 나스닥" required></label><button>분류 추가</button></form><div id="categoriesList" style="margin-top:12px"></div></div>
-<div class="card section no-offline"><h2>데이터 관리</h2><p>데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><button class="ghost" onclick="exportData()">JSON 백업 다운로드</button> <button class="danger" onclick="resetData()">전체 데이터 초기화</button></div>
+<div class="card section"><h2>데이터 관리 · 내보내기</h2><p class="no-offline">데이터는 Supabase 클라우드 DB에 저장되어 로그인한 기기 간 동기화됩니다. JSON 백업도 정기적으로 보관하세요.</p><div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><button class="ghost no-offline" onclick="exportData()">JSON 백업 다운로드</button><label class="btn no-offline" style="display:inline-flex;flex-direction:row;align-items:center;gap:7px">백업 복원<input type="file" accept=".json,application/json" style="display:none" onchange="importData(event)"></label><button class="ghost" onclick="downloadCSV()">거래내역 CSV</button><button class="ghost" onclick="downloadHoldingsCSV()">보유현황 CSV</button><button class="danger no-offline" onclick="resetData()">전체 데이터 초기화</button></div></div>
 <div class="card section no-offline"><h2>오프라인 보기 파일</h2><p class="muted" style="font-size:13px;line-height:1.6">지금 데이터를 비밀번호로 잠근 HTML 파일 하나로 만들어요. 인터넷이 안 되는 PC에서도 브라우저로 열면 같은 화면이 뜨고, 탭 이동과 시뮬레이션 숫자 바꿔 보기를 할 수 있어요. 거기서 바꾼 값은 저장되지 않아요.</p><button class="secondary" onclick="openOfflineExport()">오프라인 보기 파일 만들기</button></div>
 <div class="card section no-offline"><h2>비밀번호 변경</h2><form id="pwForm" autocomplete="off" action="javascript:void(0)" onsubmit="return false">
 <label>현재 비밀번호<input name="cur" type="password" autocomplete="current-password" required></label>
@@ -576,7 +565,7 @@ function render(){
  renderDividendSymbols();
  const hs=holdings(), ds=divSums(), stocks=hs.reduce((a,h)=>a+h.wonValue,0), cost=hs.reduce((a,h)=>a+h.wonCost,0), cash=allCash();
  document.getElementById('totalAssets').textContent=fmt(stocks+cash);document.getElementById('stockValue').textContent=fmt(stocks);
- document.getElementById('stockProfit').textContent='평가손익 '+sgn(stocks-cost)+' ('+pct(cost?(stocks-cost)/cost*100:NaN)+')';document.getElementById('stockProfit').className='sub '+cls(stocks-cost);
+ 
  document.getElementById('annualDiv').textContent=fmt(ds.expected);document.getElementById('monthlyDiv').textContent='월평균 '+fmt(ds.expected/12);
  document.getElementById('receivedDiv').textContent=fmt(ds.actual);
  document.getElementById('divExpected').textContent=fmt(ds.expected);document.getElementById('divConfirmed').textContent=fmt(ds.confirmed);document.getElementById('divActual').textContent=fmt(ds.actual);document.getElementById('divMonthly').textContent=fmt(ds.expected/12);
@@ -807,16 +796,14 @@ function renderHoldings(){
  const rows=sortHoldings(filtered);
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
 <td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
-<td class="num">${qtyFmt(h.qty)}</td><td class="num">${px(h.avg,h.currency)}</td><td class="num">${priceCell(h)}</td>
-<td class="num ${cls(h.dayChange)}">${h.prev?`${sgnPx(h.dayChange,h.quoteCurrency)}<small>${pct(h.dayPct)}</small>`:'—'}</td>
-<td class="num">${fmt(h.wonCost)}</td><td class="num"><b>${fmt(h.wonValue)}</b></td>
-<td class="num ${cls(h.wonProfit)}">${sgn(h.wonProfit)}</td>
-<td class="num ${cls(h.retPct)}"><b>${pct(h.retPct)}</b>${h.currency!=='KRW'&&h.localRetPct!==null?`<small>주가 ${pct(h.localRetPct)}</small>`:''}</td>
+<td class="num">${qtyFmt(h.qty)}</td><td class="num">${priceCell(h)}<small>평단 ${px(h.avg,h.currency)}</small></td>
+<td class="num"><b>${fmt(h.wonValue)}</b><small>원금 ${fmt(h.wonCost)}</small></td>
+<td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small>${pct(h.retPct)}${h.currency!=='KRW'&&h.localRetPct!==null?` · 주가 ${pct(h.localRetPct)}`:''}</small></td>
 <td class="num ${cls(h.totRet)}"><b>${pct(h.totRet)}</b><small>${h.divWon>0?'받은 배당 '+fmt(h.divWon):'받은 배당 없음'}</small></td>
-<td class="num ${cls(h.dayWon)}">${h.prev?sgn(h.dayWon):'—'}</td>
+<td class="num ${cls(h.dayWon)}">${h.prev?`<b>${sgn(h.dayWon)}</b><small>${sgnPx(h.dayChange,h.quoteCurrency)} · ${pct(h.dayPct)}</small>`:'—'}</td>
 <td class="num">${h.yieldPct>0?h.yieldPct.toFixed(2)+'%':'—'}<small>${h.wonAnnual>0?fmt(h.wonAnnual)+'/년':''}</small></td>
 <td class="num">${h.share.toFixed(1)}%</td>
-<td><button class="btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="openQuick('BUY',this.dataset.a,this.dataset.s)">기록</button> <button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
+<td><button class="btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="openQuick('BUY',this.dataset.a,this.dataset.s)">기록</button> <button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="11" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
  document.getElementById('holdingsFoot').innerHTML=holdingsFootHTML(rows,rows.length,'종목');
  renderDashSummary(all,da);
  renderQuoteNotice();
@@ -824,23 +811,21 @@ function renderHoldings(){
 function holdingsFootHTML(rows,count,label){
  const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
  const pnl=sum.val-sum.cost;
- return rows.length?`<tr><td colspan="6"><b>합계 (${count}${label})</b></td><td class="num"><b>${fmt(sum.cost)}</b></td><td class="num"><b>${fmt(sum.val)}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b></td><td class="num ${cls(pnl)}"><b>${pct(sum.cost?pnl/sum.cost*100:NaN)}</b></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
+ return rows.length?`<tr><td colspan="4"><b>합계 (${count}${label})</b></td><td class="num"><b>${fmt(sum.val)}</b><small>원금 ${fmt(sum.cost)}</small></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b><small>${pct(sum.cost?pnl/sum.cost*100:NaN)}</small></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td></tr>`:'';
 }
 function renderHoldingsBySymbol(hs,da){
  const rows=sortHoldings(groupBySymbol(hs,da,hOwner));
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(x=>{const one=x.items.length===1?x.items[0]:null,accs=x.items.map(h=>esc(h.owner)+' '+esc(accountName(h.accountId))).join(', ');
   return `<tr${one?` class="clickable" data-a="${esc(one.accountId)}" data-s="${esc(one.symbol)}"`:''}>
-<td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
-<td class="num">${qtyFmt(x.qty)}</td><td class="num">${x.avg!==null?px(x.avg,x.currency):'—'}</td><td class="num">${priceCell(x)}</td>
-<td class="num ${cls(x.dayChange)}">${x.prev?`${sgnPx(x.dayChange,x.quoteCurrency)}<small>${pct(x.dayPct)}</small>`:'—'}</td>
-<td class="num">${fmt(x.wonCost)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td>
-<td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td>
-<td class="num ${cls(x.retPct)}"><b>${pct(x.retPct)}</b>${x.currency!=='KRW'&&x.localRetPct!==null?`<small>주가 ${pct(x.localRetPct)}</small>`:''}</td>
+<td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${x.market==='KR'?'한국':'미국'} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
+<td class="num">${qtyFmt(x.qty)}</td><td class="num">${priceCell(x)}<small>평단 ${x.avg!==null?px(x.avg,x.currency):'—'}</small></td>
+<td class="num"><b>${fmt(x.wonValue)}</b><small>원금 ${fmt(x.wonCost)}</small></td>
+<td class="num ${cls(x.wonProfit)}"><b>${sgn(x.wonProfit)}</b><small>${pct(x.retPct)}${x.currency!=='KRW'&&x.localRetPct!==null?` · 주가 ${pct(x.localRetPct)}`:''}</small></td>
 <td class="num ${cls(x.totRet)}"><b>${pct(x.totRet)}</b><small>${x.divWon>0?'받은 배당 '+fmt(x.divWon):'받은 배당 없음'}</small></td>
-<td class="num ${cls(x.dayWon)}">${x.prev?sgn(x.dayWon):'—'}</td>
+<td class="num ${cls(x.dayWon)}">${x.prev?`<b>${sgn(x.dayWon)}</b><small>${sgnPx(x.dayChange,x.quoteCurrency)} · ${pct(x.dayPct)}</small>`:'—'}</td>
 <td class="num">${x.yieldPct>0?x.yieldPct.toFixed(2)+'%':'—'}<small>${x.wonAnnual>0?fmt(x.wonAnnual)+'/년':''}</small></td>
 <td class="num">${x.share.toFixed(1)}%</td>
-<td><small class="muted" style="white-space:normal;min-width:120px;display:block">${accs}</small></td></tr>`}).join(''):'<tr><td colspan="15" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
+<td><small class="muted" style="white-space:normal;min-width:120px;display:block">${accs}</small></td></tr>`}).join(''):'<tr><td colspan="11" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
  document.getElementById('holdingsFoot').innerHTML=holdingsFootHTML(rows,rows.length,'종목');
 }
 function renderQuoteNotice(){
@@ -1551,7 +1536,7 @@ function editHolding(accountId,symbol){
  if(direct)fields.push({k:'quantity',label:'보유 수량',type:'number',step:'0.000001',min:'0.000001',req:1},{k:'price',label:`평균 매입단가 (${h.currency})`,type:'number',step:'0.0001',min:'0',req:1});
  fields.push({k:'currency',label:'통화',type:'ro'},{k:'taxKind',label:'세금 유형',type:'select',opts:[['AUTO','자동 추정 · '+TAX_KINDS[guessTaxKind(h.market,h.name)]],...Object.entries(TAX_KINDS)],wide:1},{k:'manualPrice',label:`수동 현재가 (${h.currency}) — 시세 조회가 안 될 때만`,type:'number',step:'0.0001',min:'0'},{k:'div',label:'배당 설정',type:'divplan'});
  openEditor({title:`${h.name} 수정`,values:vals,
-  note:direct?'수량·평균단가는 이 종목의 기초 잔고(직접 등록)를 수정합니다. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.':'이 종목은 매수·매도 거래로 수량이 계산됩니다. 수량·평균단가는 매수·매도 탭의 거래 이력에서 수정하세요. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.',
+  note:direct?'수량·평균단가는 이 종목의 기초 잔고(직접 등록)를 수정합니다. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.':'이 종목은 매수·매도 거래로 수량이 계산됩니다. 수량·평균단가는 거래·잔고 탭의 거래 이력에서 수정하세요. 배당 설정은 종목 단위로 저장되며 모든 소유자·계좌에 공통 적용됩니다.',
   fields,onSave:v=>{
    const p=v.div;
    if(direct&&!(v.quantity>0))return '수량은 0보다 커야 합니다.';
@@ -1604,6 +1589,7 @@ function renderOwnerSummary(hs){
  el.innerHTML=`<table><thead><tr><th>구분</th><th class="num">총자산 (주식+현금)</th><th class="num">주식 평가금액</th><th class="num">평가손익</th><th class="num">수익률</th><th class="num">오늘 변동</th></tr></thead><tbody>${owners.map(([o,s])=>row(esc(o),s)).join('')}${row('부부 전체',all,'totalrow')}<tr><td colspan="6" class="subhead">계좌별</td></tr>${accs.map(([a,s])=>row(esc(a.name),s,'',esc(a.owner)+' · '+esc(a.institution))).join('')}</tbody></table>`;
 }
 function renderDashSummary(all,da){
+ if(!document.getElementById('dashHoldings'))return;
  da=da||divActual();const g={};all.forEach(h=>{const x=g[h.symbol]||(g[h.symbol]={symbol:h.symbol,name:h.name,category:h.category,market:h.market,currency:h.currency,qty:0,cost:0,wonValue:0,wonCost:0,wonProfit:0,wonAnnual:0,dayWon:0,divWon:0,price:h.price,quoteCurrency:h.quoteCurrency,prev:h.prev,dayChange:h.dayChange,dayPct:h.dayPct,owners:new Set()});x.qty+=h.qty;x.cost+=h.cost;x.wonValue+=h.wonValue;x.wonCost+=h.wonCost;x.wonProfit+=h.wonProfit;x.wonAnnual+=h.wonAnnual;x.dayWon+=h.dayWon;x.owners.add(h.owner)});
  Object.values(g).forEach(x=>{x.divWon=da.sym[x.symbol]||0});
  const rows=Object.values(g).sort((a,b)=>b.wonValue-a.wonValue);
@@ -1679,7 +1665,9 @@ function initSort(id){
  wrap.parentNode.insertBefore(hint,wrap);paintSortHeads(id)}
 Object.keys(SORT_COLS).forEach(initSort);
 /* ================= v4: 빠른 기록 · 받을 배당 체크 · 덮어쓰기 방지 · 세금 · 미래 시뮬레이션 ================= */
-function goTab(id){const b=document.querySelector(`.tabs button[data-tab="${id}"]`);if(b)b.click()}
+function goTab(id){const al={holdings:'dashboard',others:'cash'},to=al[id]||id;const b=document.querySelector(`.tabs button[data-tab="${to}"]`);if(b)b.click();const sec={holdings:'hSec'}[id];if(sec)requestAnimationFrame(()=>document.getElementById(sec)?.scrollIntoView({behavior:'smooth',block:'start'}))}
+function setDivFlow(v){if(!['recent','year','month'].includes(v))v='recent';try{localStorage.setItem('fam_divflow',v)}catch(e){}document.querySelectorAll('#divFlowCard [data-flow]').forEach(x=>x.classList.toggle('hidden',x.dataset.flow!==v));document.querySelectorAll('#divFlowSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
+setDivFlow((()=>{try{return localStorage.getItem('fam_divflow')}catch(e){return null}})()||'recent');
 function goAccounts(){document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(e){}});goTab('settings');const el=document.getElementById('acctMgmt');if(el)requestAnimationFrame(()=>el.scrollIntoView({behavior:'smooth',block:'start'}))}
 function r2(n,cur){return cur==='KRW'?Math.round(num(n)):Math.round(num(n)*100)/100}
 function secOf(h){return db.securities.find(s=>s.accountId===h.accountId&&String(s.symbol).toUpperCase()===h.symbol)||{}}
@@ -2746,7 +2734,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24e';
+const APP_VERSION='2026-12-24f';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
