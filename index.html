@@ -162,7 +162,7 @@ tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}t
 </style>
 </head>
 <body>
-<header><div><h1>봄밤가족 자산 현황</h1><p>부부 통합 자산 · 투자 · 배당 관리</p></div><div class="row"><span id="authStatus" style="font-size:12px;color:#c8d2e6">클라우드 연결</span><span id="quoteStatus" style="font-size:12px;color:#c8d2e6">시세 확인 전</span><button class="secondary no-offline" onclick="refreshQuotes()">시세 새로고침</button><button type="button" class="secondary no-offline offbtn" onclick="openOfflineExport()">오프라인 보기</button><button class="secondary no-offline" onclick="signOutNow()">로그아웃</button></div></header>
+<header><div><h1>봄밤가족 자산 현황</h1><p>부부 통합 자산 · 투자 · 배당 관리 · 금액은 원화 기준 ($는 달러)</p></div><div class="row"><span id="authStatus" style="font-size:12px;color:#c8d2e6">클라우드 연결</span><span id="quoteStatus" style="font-size:12px;color:#c8d2e6">시세 확인 전</span><button class="secondary no-offline" onclick="refreshQuotes()">시세 새로고침</button><button type="button" class="secondary no-offline offbtn" onclick="openOfflineExport()">오프라인 보기</button><button class="secondary no-offline" onclick="signOutNow()">로그아웃</button></div></header>
 <section id="loginPanel" style="max-width:440px;margin:10vh auto;padding:24px;background:white;border:1px solid #e7ebf2;border-radius:16px;box-shadow:0 8px 30px #18294a10">
 <h2 style="margin-top:0">봄밤가족 자산 현황 로그인</h2><p class="muted" style="font-size:13px;line-height:1.6">관리자 계정으로 로그인하세요. 회원가입은 Supabase 대시보드에서 관리자만 생성합니다.</p>
 <p id="loginNotice" class="notice hidden" style="background:#fff6e5;color:#8a5a00"></p>
@@ -180,15 +180,15 @@ tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}t
 </div>
 <section id="dashboard">
 <div class="card hero">
- <div class="herotop"><div><small>순자산</small><strong id="netWorth">₩0</strong><div class="sub" id="netWorthSub"></div><div id="goalBarWrap" class="barbg hidden" style="margin-top:8px;max-width:260px"><div class="barfill" id="goalFill" style="width:0"></div></div></div>
+ <div class="herotop"><div><small>순자산</small><strong id="netWorth">0</strong><div class="sub" id="netWorthSub"></div><div id="goalBarWrap" class="barbg hidden" style="margin-top:8px;max-width:260px"><div class="barfill" id="goalFill" style="width:0"></div></div></div>
  <div class="heroday"><small>오늘 변동 <span class="hint">전일 종가 대비</span></small><b id="dayPnl">—</b><div class="sub" id="dayPnlSub">시세 연동 후 표시됩니다</div></div></div>
  <div class="herogrid">
-  <div><small>가족 총자산 <span class="hint">주식 + 현금</span></small><b id="totalAssets">₩0</b></div>
-  <div><small>주식 평가금액</small><b id="stockValue">₩0</b></div>
-  <div><small>투자 원금 <span class="hint">매입금액</span></small><b id="costBasis">₩0</b></div>
-  <div><small>총 평가손익</small><b id="totalPnl">₩0</b><div class="sub" id="totalPnlSub">수익률 —</div></div>
-  <div class="clickable" onclick="goTab('dividends')"><small>연간 예상 배당 <span class="hint">세후</span></small><b id="annualDiv">₩0</b><div class="sub" id="monthlyDiv">월평균 ₩0</div></div>
-  <div class="clickable" onclick="goTab('dividends')"><small>누적 실제 배당 <span class="hint">세후 수령</span></small><b id="receivedDiv">₩0</b><div class="sub">자세히는 배당 탭</div></div>
+  <div><small>가족 총자산 <span class="hint">주식 + 현금</span></small><b id="totalAssets">0</b></div>
+  <div><small>주식 평가금액</small><b id="stockValue">0</b></div>
+  <div><small>투자 원금 <span class="hint">매입금액</span></small><b id="costBasis">0</b></div>
+  <div><small>총 평가손익</small><b id="totalPnl">0</b><div class="sub" id="totalPnlSub">수익률 —</div></div>
+  <div class="clickable" onclick="goTab('dividends')"><small>연간 예상 배당 <span class="hint">세후</span></small><b id="annualDiv">0</b><div class="sub" id="monthlyDiv">월평균 0</div></div>
+  <div class="clickable" onclick="goTab('dividends')"><small>누적 실제 배당 <span class="hint">세후 수령</span></small><b id="receivedDiv">0</b><div class="sub">자세히는 배당 탭</div></div>
  </div>
  <div class="heronote">주식은 시세 → 수동 현재가 → 매입단가 순으로 평가해요. 순자산 = 주식 + 현금 + 기타 자산 − 부채.</div>
 </div>
@@ -225,8 +225,8 @@ tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}t
 </section>
 <section id="trades" class="hidden">
 <div class="grid section" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-<div class="card metric"><small>누적 실현손익 (매도 기준)</small><strong id="realizedAll">₩0</strong><div class="sub">평균단가법 · 수수료 반영 · 현재 환율 환산</div></div>
-<div class="card metric"><small>올해 실현손익</small><strong id="realizedYear">₩0</strong><div class="sub">올해 매도 거래 합계</div></div>
+<div class="card metric"><small>누적 실현손익 (매도 기준)</small><strong id="realizedAll">0</strong><div class="sub">평균단가법 · 수수료 반영 · 현재 환율 환산</div></div>
+<div class="card metric"><small>올해 실현손익</small><strong id="realizedYear">0</strong><div class="sub">올해 매도 거래 합계</div></div>
 </div>
 <div class="card section" id="perfCard"><div class="row"><h2>거래내역</h2><button type="button" class="btn-sm" onclick="openQuick('BUY')">+ 매수·매도 기록</button></div>
 <details class="tip"><summary>설명</summary><p>홈에서 종목을 눌러 수량·평단을 고치면 차이만큼 매수·매도가 여기에 자동으로 기록돼요(<span class="pill">자동</span>). 매수는 지금 가격이 산 값보다 높으면, 매도는 지금 가격이 판 값보다 낮으면 잘한 거래로 봐요. 줄의 <b>수정</b>을 누르면 그 자리에서 고칠 수 있어요.</p></details>
@@ -271,15 +271,15 @@ tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}t
 </section>
 <section id="dividends" class="hidden">
 <div class="grid section">
-<div class="card metric"><small>연간 예상 배당 (세후)</small><strong id="divExpected">₩0</strong></div>
-<div class="card metric"><small>확정 배당</small><strong id="divConfirmed">₩0</strong></div>
-<div class="card metric"><small>실제 수령 (세후)</small><strong id="divActual">₩0</strong></div>
-<div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">₩0</strong></div>
+<div class="card metric"><small>연간 예상 배당 (세후)</small><strong id="divExpected">0</strong></div>
+<div class="card metric"><small>확정 배당</small><strong id="divConfirmed">0</strong></div>
+<div class="card metric"><small>실제 수령 (세후)</small><strong id="divActual">0</strong></div>
+<div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">0</strong></div>
 </div>
 <div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
 <div class="card section" id="payCalCard"><div class="row"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><span class="muted" id="payCalSum" style="font-size:12px"></span></div><p class="muted" style="font-size:12px;margin-top:0">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다. 막대나 달을 누르면 그 달 종목이 보여요.</p><div id="payCalBars" class="pcbars" role="list" aria-label="12개월 예상 배당 막대"></div><div id="payCalGrid" class="pcgrid"></div></div>
 <div class="card section" id="divFlowCard"><div class="row"><h2>받은 배당 추이</h2><div class="seg" id="divFlowSeg"><button type="button" data-v="recent" onclick="setDivFlow('recent')">최근 6개월</button><button type="button" data-v="year" onclick="setDivFlow('year')">연도별</button><button type="button" data-v="month" onclick="setDivFlow('month')">달별 패턴</button></div></div>
- <div class="dflowstats"><div><small>올해 실제 배당 <span class="hint">세후 수령</span></small><b id="thisYearDiv">₩0</b></div><div><small>누적 배당 성장 <span class="hint">전년 같은 기간 대비</span></small><b id="divGrowth">—</b></div></div>
+ <div class="dflowstats"><div><small>올해 실제 배당 <span class="hint">세후 수령</span></small><b id="thisYearDiv">0</b></div><div><small>누적 배당 성장 <span class="hint">전년 같은 기간 대비</span></small><b id="divGrowth">—</b></div></div>
  <div data-flow="recent"><div id="monthlyBars" class="barlist"></div></div>
  <div data-flow="year" class="hidden"><div id="yearDividendBars" class="barlist"></div></div>
  <div data-flow="month" class="hidden"><p class="muted" style="font-size:12px;margin:0 0 6px">모든 연도의 실제 수령 배당을 달별로 더한 값이에요.</p><div id="monthDividendBars" class="barlist"></div></div>
@@ -433,9 +433,9 @@ tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}t
 <h2 class="grphead">기타 자산 · 부채</h2>
 <details class="tip"><summary>설명</summary><p>부동산·예금·보험·자동차 같은 주식 외 자산과 대출·보증금 같은 부채를 등록하면 홈의 <b>순자산</b>에 반영됩니다. 금액은 항상 양수로 입력하고, 구분에서 자산/부채를 선택하세요.</p></details>
 <div class="grid section" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-<div class="card metric"><small>기타 자산 합계</small><strong id="othAssets">₩0</strong></div>
-<div class="card metric"><small>부채 합계</small><strong id="othDebts">₩0</strong></div>
-<div class="card metric"><small>기타 자산 − 부채</small><strong id="othNet">₩0</strong></div>
+<div class="card metric"><small>기타 자산 합계</small><strong id="othAssets">0</strong></div>
+<div class="card metric"><small>부채 합계</small><strong id="othDebts">0</strong></div>
+<div class="card metric"><small>기타 자산 − 부채</small><strong id="othNet">0</strong></div>
 </div>
 <details class="card section fold"><summary><h2>자산 / 부채 등록</h2><span class="muted">부동산·예금·대출 등</span></summary><form id="otherForm">
 <label>구분<select name="kind"><option value="ASSET">자산</option><option value="LIABILITY">부채</option></select></label>
@@ -617,7 +617,7 @@ document.getElementById('loginForm').addEventListener('submit',async e=>{
 
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function fmt(n){return new Intl.NumberFormat('ko-KR',{style:'currency',currency:'KRW',maximumFractionDigits:0}).format(n||0)}
+function fmt(n){n=Math.round(Number(n)||0);return (n<0?'-':'')+Math.abs(n).toLocaleString('ko-KR')}
 function num(n){return Number(n)||0}
 function won(v,cur){return num(v)*rate(cur)}
 function accountName(id){return db.accounts.find(a=>a.id===id)?.name||'기존 계좌'}
@@ -730,6 +730,7 @@ function cls(n){n=Number(n);return n>0?'positive':n<0?'negative':''}
 function pct(v,d=2){return Number.isFinite(v)?(v>0?'+':'')+v.toFixed(d)+'%':'—'}
 function sgn(n){n=num(n);return (n>0?'+':'')+fmt(n)}
 function px(v,cur){v=Number(v);if(!Number.isFinite(v))return '—';const s=v<0?'-':'',a=Math.abs(v);if(cur==='KRW')return s+Math.round(a).toLocaleString('ko-KR')+'원';return s+(cur==='USD'?'$':'')+a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+(cur&&cur!=='USD'?' '+cur:'')}
+function pxT(v,cur){return cur==='KRW'&&Number.isFinite(Number(v))?(Number(v)<0?'-':'')+Math.round(Math.abs(Number(v))).toLocaleString('ko-KR'):px(v,cur)}
 function sgnPx(v,cur){return (v>0?'+':'')+px(v,cur)}
 function qtyFmt(q){return Number(q).toLocaleString('ko-KR',{maximumFractionDigits:6})}
 function normalizeDb(){
@@ -807,14 +808,14 @@ function extLine(h){
  const et=new Date(e.time).getTime(),qt=h.quoteTime?new Date(h.quoteTime).getTime():0;
  if(!Number.isFinite(et)||!(et>qt)||Date.now()-et>20*3600*1000)return '';
  const p=h.price>0?(num(e.price)/h.price-1)*100:null;
- return `<small class="ext-px">${e.session==='pre'?'장 전':'장 후'} ${px(num(e.price),h.quoteCurrency)}${p!==null?` <span class="${cls(p)}">${pct(p)}</span>`:''} · ${new Date(et).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</small>`;
+ return `<small class="ext-px">${e.session==='pre'?'장 전':'장 후'} ${pxT(num(e.price),h.quoteCurrency)}${p!==null?` <span class="${cls(p)}">${pct(p)}</span>`:''} · ${new Date(et).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}</small>`;
 }
 function priceCell(h){
  let sub;
  if(h.source==='quote')sub=(h.quoteTime?'기준 '+new Date(h.quoteTime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'시세')+(h.market==='KR'&&h.quoteSrc==='yahoo'?' · 지연 시세':'');
  else if(h.source==='manual')sub='수동 입력가';
  else sub='시세 없음 · 매입가 기준';
- return `${px(h.price,h.quoteCurrency)}${h.source==='manual'?'<small>수동 입력가</small>':h.source!=='quote'?'<small>시세 없음</small>':(h.market==='KR'&&h.quoteSrc==='yahoo')?'<small>지연 시세</small>':''}`;
+ return `${pxT(h.price,h.quoteCurrency)}${h.source==='manual'?'<small>수동 입력가</small>':h.source!=='quote'?'<small>시세 없음</small>':(h.market==='KR'&&h.quoteSrc==='yahoo')?'<small>지연 시세</small>':''}`;
 }
 // 같은 종목을 소유자·계좌와 무관하게 하나로 합친다. 배당은 그 종목으로 실제 받은 배당 전체(소유자 필터가 있으면 그 소유자분).
 function groupBySymbol(hs,da,owner){
@@ -848,7 +849,7 @@ function renderAcctView(rows,accountId){
  const sub=[a.institution,a.type].filter(Boolean).map(esc).join(' · ');
  const body=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
 <td><b class="${h.prev?cls(h.dayChange):''}">${esc(h.name)}</b><small>${esc(h.symbol)} · ${qtyFmt(h.qty)}주</small></td>
-<td class="num"><b>${px(h.avg,h.currency)}</b><small>현재 ${px(h.price,h.quoteCurrency)}${h.prev?` <span class="${cls(h.dayPct)}">${pct(h.dayPct)}</span>`:''}</small></td>
+<td class="num"><b>${pxT(h.avg,h.currency)}</b><small>현재 ${pxT(h.price,h.quoteCurrency)}${h.prev?` <span class="${cls(h.dayPct)}">${pct(h.dayPct)}</span>`:''}</small></td>
 <td class="num"><b>${fmt(h.wonValue)}</b><small>매입 ${fmt(h.wonCost)}</small></td>
 <td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small class="${cls(h.retPct)}">${pct(h.retPct)}</small></td></tr>`).join(''):'<tr><td colspan="4" class="empty">이 계좌에는 보유 종목이 없어요.</td></tr>';
  box.innerHTML=`<div class="row"><h2 style="margin:0">${esc(acctLabel(a,true))}</h2>${sub?`<small class="muted">${sub}</small>`:''}</div>
@@ -867,7 +868,7 @@ function renderHoldings(){
  const rows=sortHoldings(filtered);
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
 <td><b class="${h.prev?cls(h.dayChange):''}">${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
-<td class="num">${qtyFmt(h.qty)}</td><td class="num">${priceCell(h)}<small>평단 ${px(h.avg,h.currency)}</small></td>
+<td class="num">${qtyFmt(h.qty)}</td><td class="num">${priceCell(h)}<small>평단 ${pxT(h.avg,h.currency)}</small></td>
 <td class="num"><b>${fmt(h.wonValue)}</b><small>원금 ${fmt(h.wonCost)}</small></td>
 <td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small>${pct(h.retPct)}${h.currency!=='KRW'&&h.localRetPct!==null&&!(h.retPct!==null&&Math.abs(h.localRetPct-h.retPct)<0.005)?` · 주가 ${pct(h.localRetPct)}`:''}</small></td>
 <td class="num ${cls(h.totRet)}"><b>${pct(h.totRet)}</b>${h.divWon>0?'<small>배당 '+fmt(h.divWon)+'</small>':''}</td>
@@ -892,7 +893,7 @@ function renderHoldingsBySymbol(hs,da){
   const top=x.items.slice().sort((p,q)=>q.wonValue-p.wonValue)[0];
   return `<tr class="clickable" data-a="${esc(top.accountId)}" data-s="${esc(top.symbol)}" data-list="${esc(x.items.map(h=>h.accountId).join(','))}">
 <td><b class="${x.prev?cls(x.dayWon):''}">${esc(x.name)}</b><small>${esc(x.symbol)} · ${x.market==='KR'?'한국':'미국'} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
-<td class="num">${qtyFmt(x.qty)}</td><td class="num">${priceCell(x)}<small>평단 ${x.avg!==null?px(x.avg,x.currency):'—'}</small></td>
+<td class="num">${qtyFmt(x.qty)}</td><td class="num">${priceCell(x)}<small>평단 ${x.avg!==null?pxT(x.avg,x.currency):'—'}</small></td>
 <td class="num"><b>${fmt(x.wonValue)}</b><small>원금 ${fmt(x.wonCost)}</small></td>
 <td class="num ${cls(x.wonProfit)}"><b>${sgn(x.wonProfit)}</b><small>${pct(x.retPct)}${x.currency!=='KRW'&&x.localRetPct!==null&&!(x.retPct!==null&&Math.abs(x.localRetPct-x.retPct)<0.005)?` · 주가 ${pct(x.localRetPct)}`:''}</small></td>
 <td class="num ${cls(x.totRet)}"><b>${pct(x.totRet)}</b>${x.divWon>0?'<small>배당 '+fmt(x.divWon)+'</small>':''}</td>
@@ -1114,7 +1115,7 @@ function downloadHoldingsCSV(){
 let catView='category';
 const PIE_COLORS=['#4C75FF','#F59E0B','#10B981','#EF4444','#8B5CF6','#06B6D4','#EC4899','#84CC16','#F97316','#0EA5E9'];
 function setCatView(v){catView=v;render()}
-function compactWon(n){n=Math.round(n);if(n>=1e8)return '₩'+(n/1e8).toFixed(2).replace(/\.?0+$/,'')+'억';if(n>=1e4)return '₩'+Math.round(n/1e4).toLocaleString('ko-KR')+'만';return fmt(n)}
+function compactWon(n){n=Math.round(n);if(n>=1e8)return (n/1e8).toFixed(2).replace(/\.?0+$/,'')+'억';if(n>=1e4)return Math.round(n/1e4).toLocaleString('ko-KR')+'만';return fmt(n)}
 function renderCategoryPie(cats,stocks){
  const box=document.getElementById('categorySummary');if(!box)return;
  document.getElementById('catBtnCategory').classList.toggle('on',catView==='category');
@@ -1430,7 +1431,7 @@ function renderPayoutCalendar(){
  const max=Math.max(1,...ms.map(x=>x.krw)),topK=ms.reduce((a,x)=>x.krw>a.krw?x:a,ms[0]).key;
  sumEl.innerHTML=`12개월 합계 <b>${fmt(total)}</b> · 월평균 ${compactWon(total/12)}`;
  bars.innerHTML=ms.map((x,i)=>{const h=x.krw>0?Math.max(6,x.krw/max*100):2,lab=(i===0||x.m===1)?`<small>'${String(x.y).slice(2)}</small>`:'';
-  return `<button type="button" role="listitem" class="pcbar${x.krw>0?' has':''}${x.key===topK&&x.krw>0?' top':''}${x.key===payCalSel?' on':''}" onclick="selPayCal('${x.key}')" aria-label="${x.y}년 ${x.m}월 예상 ${fmt(x.krw)}" title="${x.y}년 ${x.m}월 · ${fmt(x.krw)}"><span class="v">${x.krw>0?compactWon(x.krw).replace('₩',''):''}</span><span class="b" style="height:calc((100% - 36px) * ${(h/100).toFixed(3)})"></span><span class="m">${x.m}월${lab}</span></button>`}).join('');
+  return `<button type="button" role="listitem" class="pcbar${x.krw>0?' has':''}${x.key===topK&&x.krw>0?' top':''}${x.key===payCalSel?' on':''}" onclick="selPayCal('${x.key}')" aria-label="${x.y}년 ${x.m}월 예상 ${fmt(x.krw)}" title="${x.y}년 ${x.m}월 · ${fmt(x.krw)}"><span class="v">${x.krw>0?compactWon(x.krw):''}</span><span class="b" style="height:calc((100% - 36px) * ${(h/100).toFixed(3)})"></span><span class="m">${x.m}월${lab}</span></button>`}).join('');
  const cols=payCalCols(),selIdx=ms.findIndex(x=>x.key===payCalSel),rowEnd=Math.min(ms.length-1,Math.floor(selIdx/cols)*cols+cols-1);
  let html='';
  ms.forEach((x,i)=>{
@@ -1460,14 +1461,14 @@ function drawDivChart(D,future){
  const W=680,H=230,L=58,R=14,T=22,B=40,pw=W-L-R,ph=H-T-B,step=pw/12;
  const vals=[];for(let m=1;m<=12;m++){vals.push(D.plan[m],D.act[m].net)}
  const max=Math.max(1,...vals)*1.15;let g='';
- for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4))}</text>`}
  let bars='';for(let m=1;m<=12;m++){const cx=L+step*(m-.5),bw=Math.min(16,step*.34),py=T+ph-D.plan[m]/max*ph,ay=T+ph-D.act[m].net/max*ph;
   bars+=`<rect x="${cx-bw-1}" y="${py}" width="${bw}" height="${T+ph-py}" rx="3" fill="#cfdcff"><title>${m}월 계획 ${fmt(D.plan[m])}</title></rect>`;
   if(!future(m)||D.act[m].net>0){
    const hS=D.act[m].self/max*ph,hP=D.act[m].spouse/max*ph,yS=T+ph-hS,yP=yS-hP,x=cx+1;
    if(hS>0)bars+=`<rect x="${x}" y="${yS}" width="${bw}" height="${hS}" fill="#4c75ff"><title>${m}월 본인 실적(세후) ${fmt(D.act[m].self)}</title></rect>`;
    if(hP>0)bars+=`<rect x="${x}" y="${yP}" width="${bw}" height="${hP}" fill="#f5a54a"><title>${m}월 배우자 실적(세후) ${fmt(D.act[m].spouse)}</title></rect>`;
-   if(D.act[m].net>0)bars+=`<text x="${x+bw/2}" y="${yP-4}" text-anchor="middle" font-size="9" fill="#44506a">${compactWon(D.act[m].net).replace('₩','')}</text>`}
+   if(D.act[m].net>0)bars+=`<text x="${x+bw/2}" y="${yP-4}" text-anchor="middle" font-size="9" fill="#44506a">${compactWon(D.act[m].net)}</text>`}
   bars+=`<text x="${cx}" y="${H-18}" text-anchor="middle" font-size="11" fill="#68758a">${m}월</text>`}
  return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세후·전체)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세후) 본인</span><span><i class="legend-dot" style="background:#f5a54a"></i>실적(세후) 배우자</span></div>`;
 }
@@ -1481,7 +1482,7 @@ function renderDivPlan(){
  const rows=[];for(let m=1;m<=12;m++){const p=D.plan[m],a=D.act[m],has=a.gross>0||a.conf>0,past=divYear<cy||(divYear===cy&&m<cm),showDiff=has||past;
   tPlan+=p;tG+=a.gross;tT+=a.tax;tN+=a.net;tC+=a.conf;if(upto(m)){cPlan+=p;cG+=a.net}
   const diff=a.net-p;
-  rows.push(`<tr><td>${m}월</td><td class="num">${p>0?fmt(p):'—'}</td><td class="num">${has?fmt(a.gross):(future(m)||p<=0?'—':'₩0')}</td><td class="num">${a.tax>0?fmt(a.tax)+(a.gross>0?`<small>${(a.tax/a.gross*100).toFixed(1)}%</small>`:''):'—'}</td><td class="num"><b>${a.net>0?fmt(a.net):(has||future(m)||p<=0?'—':'₩0')}</b></td><td class="num">${a.conf>0?fmt(a.conf):'—'}</td><td class="num ${showDiff&&(p>0||a.gross>0)?cls(diff):''}">${showDiff&&(p>0||a.gross>0)?sgn(diff):'—'}</td><td class="num">${p>0&&showDiff?(a.net/p*100).toFixed(0)+'%':'—'}</td></tr>`)}
+  rows.push(`<tr><td>${m}월</td><td class="num">${p>0?fmt(p):'—'}</td><td class="num">${has?fmt(a.gross):(future(m)||p<=0?'—':'0')}</td><td class="num">${a.tax>0?fmt(a.tax)+(a.gross>0?`<small>${(a.tax/a.gross*100).toFixed(1)}%</small>`:''):'—'}</td><td class="num"><b>${a.net>0?fmt(a.net):(has||future(m)||p<=0?'—':'0')}</b></td><td class="num">${a.conf>0?fmt(a.conf):'—'}</td><td class="num ${showDiff&&(p>0||a.gross>0)?cls(diff):''}">${showDiff&&(p>0||a.gross>0)?sgn(diff):'—'}</td><td class="num">${p>0&&showDiff?(a.net/p*100).toFixed(0)+'%':'—'}</td></tr>`)}
  document.getElementById('divPlanTable').innerHTML=rows.join('');
  const rate=(a,p)=>p>0?(a/p*100).toFixed(0)+'%':'—';
  document.getElementById('divPlanFoot').innerHTML=`<tr><td><b>연 합계</b></td><td class="num"><b>${fmt(tPlan)}</b></td><td class="num"><b>${fmt(tG)}</b></td><td class="num">${fmt(tT)}${tG>0?`<small>${(tT/tG*100).toFixed(1)}%</small>`:''}</td><td class="num"><b>${fmt(tN)}</b></td><td class="num">${fmt(tC)}</td><td class="num ${cls(tN-tPlan)}">${sgn(tN-tPlan)}</td><td class="num">${rate(tN,tPlan)}</td></tr>`+
@@ -1718,7 +1719,7 @@ function renderDashSummary(all,da){
  Object.values(g).forEach(x=>{x.divWon=da.sym[x.symbol]||0});
  const rows=Object.values(g).sort((a,b)=>b.wonValue-a.wonValue);
  document.getElementById('dashHoldings').innerHTML=rows.length?rows.map(x=>{const avg=x.qty>0?x.cost/x.qty:0,ret=x.wonCost>0?x.wonProfit/x.wonCost*100:null;
-  return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('·')}</small></td><td>${esc(x.category)}</td><td>${esc(x.market)}</td><td class="num">${qtyFmt(x.qty)}</td><td class="num">${px(avg,x.currency)}</td><td class="num">${px(x.price,x.quoteCurrency)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td><td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td><td class="num ${cls(ret)}"><b>${pct(ret)}</b></td><td class="num ${cls(x.wonProfit+x.divWon)}"><b>${pct(x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null)}</b>${x.divWon>0?`<small>배당 ${fmt(x.divWon)}</small>`:""}</td><td class="num ${cls(x.dayChange)}">${x.prev?pct(x.dayPct):'—'}</td><td class="num">${fmt(x.wonAnnual)}</td></tr>`}).join(''):'<tr><td colspan="12" class="empty">아직 등록된 보유 종목이 없습니다.</td></tr>';
+  return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${[...x.owners].map(esc).join('·')}</small></td><td>${esc(x.category)}</td><td>${esc(x.market)}</td><td class="num">${qtyFmt(x.qty)}</td><td class="num">${pxT(avg,x.currency)}</td><td class="num">${pxT(x.price,x.quoteCurrency)}</td><td class="num"><b>${fmt(x.wonValue)}</b></td><td class="num ${cls(x.wonProfit)}">${sgn(x.wonProfit)}</td><td class="num ${cls(ret)}"><b>${pct(ret)}</b></td><td class="num ${cls(x.wonProfit+x.divWon)}"><b>${pct(x.wonCost>0?(x.wonProfit+x.divWon)/x.wonCost*100:null)}</b>${x.divWon>0?`<small>배당 ${fmt(x.divWon)}</small>`:""}</td><td class="num ${cls(x.dayChange)}">${x.prev?pct(x.dayPct):'—'}</td><td class="num">${fmt(x.wonAnnual)}</td></tr>`}).join(''):'<tr><td colspan="12" class="empty">아직 등록된 보유 종목이 없습니다.</td></tr>';
 }
 
 /* ---------- 성장 분석: 과거 이력 + 누적 막대 ---------- */
@@ -2102,7 +2103,7 @@ function updateQuick(){
    const kind=taxKind(h.symbol,h.market,h.name);
    if(kind==='OVERSEAS'&&!isSheltered(h.accountId)){
     const y=(f.date.value||today()).slice(0,4),T=taxEngine(Number(y),{date:f.date.value||today(),owner:h.owner,accountId:h.accountId,side:'SELL',symbol:h.symbol,name:h.name,market:h.market,currency:h.currency,quantity:qty,price,fee,fx:cur==='USD'?fx:undefined}),o=T.owners[h.owner],cfg=T.cfg;
-    if(o)html+=`<br>이 매도를 넣으면 ${esc(h.owner)}의 ${y}년 해외주식 양도차익 <b>${fmt(o.overseasGain)}</b> · ${o.overseasGain>cfg.cgtDeduction?`예상 양도세 <b class="negative">${fmt(o.cgt)}</b>`:`기본공제 ${compactWon(cfg.cgtDeduction).replace('₩','')} 이내라 세금 없음`}`;
+    if(o)html+=`<br>이 매도를 넣으면 ${esc(h.owner)}의 ${y}년 해외주식 양도차익 <b>${fmt(o.overseasGain)}</b> · ${o.overseasGain>cfg.cgtDeduction?`예상 양도세 <b class="negative">${fmt(o.cgt)}</b>`:`기본공제 ${compactWon(cfg.cgtDeduction)} 이내라 세금 없음`}`;
    }else if(kind==='KR_FUND'&&!isSheltered(h.accountId)&&loc>0)html+=`<br>국내상장 해외 ETF라 매매차익에 배당소득세(${taxCfg().etfRate}%)가 원천징수되고 금융소득에 합산돼요.`;
   }
  }
@@ -2182,7 +2183,7 @@ function checkEdit(i){const it=divChecklist()[i];if(!it)return;const td=today();
 function checkSkip(i){const it=divChecklist()[i];if(!it)return;if(!db.divSkip)db.divSkip={};const k=it.h.accountId+'|'+it.h.symbol+'|'+it.ym;db.divSkip[k]=1;save();showToast(`${it.h.name} ${Number(it.ym.slice(5))}월 배당은 건너뜀`,()=>{delete db.divSkip[k];save()})}
 function renderDivCheck(){
  const list=divChecklist(),tb=document.getElementById('divCheck');
- if(tb)tb.innerHTML=list.length?list.map((x,i)=>`<tr class="ckrow"><td>${esc(x.date)}${x.date>today()?'<small>예정</small>':''}</td><td>${esc(x.h.owner)}<small>${esc(accountName(x.h.accountId))}</small></td><td><b>${esc(x.h.name)}</b><small>${esc(x.h.symbol)}</small></td><td class="num"><b>${px(r2(x.net,x.cur),x.cur)}</b>${x.cur!=='KRW'?`<small>${fmt(won(x.net,x.cur))}</small>`:''}</td><td style="white-space:nowrap"><button class="btn-sm" onclick="checkReceive(${i})">받음</button> <button class="secondary btn-sm" onclick="checkEdit(${i})">금액 입력</button> <button class="ghost btn-sm" onclick="checkSkip(${i})">건너뛰기</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">지난달·이번 달 예상 배당은 모두 기록했어요.</td></tr>';
+ if(tb)tb.innerHTML=list.length?list.map((x,i)=>`<tr class="ckrow"><td>${esc(x.date)}${x.date>today()?'<small>예정</small>':''}</td><td>${esc(x.h.owner)}<small>${esc(accountName(x.h.accountId))}</small></td><td><b>${esc(x.h.name)}</b><small>${esc(x.h.symbol)}</small></td><td class="num"><b>${pxT(r2(x.net,x.cur),x.cur)}</b>${x.cur!=='KRW'?`<small>${fmt(won(x.net,x.cur))}</small>`:''}</td><td style="white-space:nowrap"><button class="btn-sm" onclick="checkReceive(${i})">받음</button> <button class="secondary btn-sm" onclick="checkEdit(${i})">금액 입력</button> <button class="ghost btn-sm" onclick="checkSkip(${i})">건너뛰기</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">지난달·이번 달 예상 배당은 모두 기록했어요.</td></tr>';
  const dash=document.getElementById('dashDivCheck');
  if(dash){const due=list.filter(x=>x.date<=today());dash.classList.toggle('hidden',!due.length);if(due.length)document.getElementById('dashDivCheckText').innerHTML=`입금됐을 배당 <b>${due.length}건</b>이 아직 기록되지 않았어요 · 예상 세후 ${fmt(due.reduce((a,x)=>a+won(x.net,x.cur),0))}`}
 }
@@ -2349,7 +2350,7 @@ function drawSimChart(a,b,p){
  const rows=a.rows;if(!rows.length)return '<div class="empty">보유 자산이 없어요.</div>';
  const W=700,H=260,L=64,R=16,T=18,B=34,pw=W-L-R,ph=H-T-B,n=rows.length,max=Math.max(1,...rows.map(r=>r.end),...(b?b.rows.map(r=>r.end):[]))*1.1;
  const X=i=>L+(n>1?pw*i/(n-1):pw/2),Yv=v=>T+ph-v/max*ph;let g='';
- for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4))}</text>`}
  const dmax=Math.max(1,...rows.map(r=>r.divNet)),bw=Math.max(3,Math.min(14,pw/n*.5));let bars='';
  rows.forEach((r,i)=>{const h=r.divNet/dmax*ph*.35;bars+=`<rect x="${X(i)-bw/2}" y="${T+ph-h}" width="${bw}" height="${h}" fill="#cfdcff"><title>${r.y}년 배당(세후) ${fmt(r.divNet)}</title></rect>`;if(n<=25||i%Math.ceil(n/12)===0||i===n-1)bars+=`<text x="${X(i)}" y="${H-12}" text-anchor="middle" font-size="10" fill="#68758a">${String(r.y).slice(2)}</text>`});
  const line=(rs,col,dash)=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" ${dash?'stroke-dasharray="6 5"':''} points="${rs.map((r,i)=>X(i)+','+Yv(r.end)).join(' ')}"/>`+rs.map((r,i)=>`<circle cx="${X(i)}" cy="${Yv(r.end)}" r="3" fill="${col}"><title>${r.y}년 말 ${fmt(r.end)}</title></circle>`).join('');
@@ -2364,7 +2365,7 @@ function renderSim(){
  const start=Object.values(st.cats).reduce((x,c)=>x+c.value,0)+st.cash;
  const peakDiv=a.rows.reduce((m,r)=>Math.max(m,r.divNet),0),overY=a.rows.filter(r=>Object.values(r.fin).some(v=>v>=cfg.finThreshold)).map(r=>r.y);
  document.getElementById('simCards').innerHTML=`<div class="card metric"><small>${last?last.y:y0}년 말 금융자산</small><strong>${compactWon(last?last.end:start)}</strong><div class="sub">지금 ${compactWon(start)} · 현재 가치로 약 ${compactWon(real)}</div></div>
-<div class="card metric"><small>${b?'목표 비중이면':'연 배당 최고 (세후)'}</small><strong>${b?compactWon(b.end):compactWon(peakDiv)}</strong><div class="sub">${b?`지금 비중 대비 ${(b.end>=a.end?'+':'−')+compactWon(Math.abs(b.end-a.end)).replace('₩','')}원`:'배당 재투자·성장률 가정 반영'}</div></div>
+<div class="card metric"><small>${b?'목표 비중이면':'연 배당 최고 (세후)'}</small><strong>${b?compactWon(b.end):compactWon(peakDiv)}</strong><div class="sub">${b?`지금 비중 대비 ${(b.end>=a.end?'+':'−')+compactWon(Math.abs(b.end-a.end))}원`:'배당 재투자·성장률 가정 반영'}</div></div>
 <div class="card metric"><small>인출 지속</small><strong>${p.wdStart&&p.wdAmount?(a.depleted?a.depleted+'년 부족':'끝까지 유지'):'인출 없음'}</strong><div class="sub">${p.wdStart&&p.wdAmount?`${p.wdStart}년부터 연 ${compactWon(p.wdAmount)} · 물가 ${p.inflation}%씩 증가`:'인출 시작 연도와 금액을 넣어 보세요'}</div></div>
 <div class="card metric"><small>예상 양도세 합계</small><strong>${compactWon(a.totalTax)}</strong><div class="sub">${overY.length?`<span class="negative">종합과세 기준 넘는 해 ${overY.length}번 (${overY[0]}년부터)</span>`:'종합과세 기준을 넘는 해 없음'}</div></div>`;
  document.getElementById('simChart').innerHTML=drawSimChart(a,b,p);
@@ -2672,7 +2673,7 @@ function renderPlanEduCmp(){const box=document.getElementById('planEduCmp'),R=pl
 function drawFan(R,det,max,col,S){
  const band=R.band,W=520,H=230,L=58,Rr=12,T=14,B=30,pw=W-L-Rr,ph=H-T-B,n=band.length;if(!n)return '';
  const X=i=>L+(n>1?pw*i/(n-1):pw/2),Yv=v=>T+ph-Math.max(0,Math.min(v,max))/max*ph;let g='';
- for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-Rr}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4)).replace('₩','')}</text>`}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-Rr}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4))}</text>`}
  band.forEach((b,i)=>{if(n<=20||i%Math.ceil(n/10)===0||i===n-1)g+=`<text x="${X(i)}" y="${H-10}" text-anchor="middle" font-size="10" fill="#68758a">${String(b.y).slice(2)}</text>`});
  const area=(lo,hi,op)=>`<polygon fill="${col}" fill-opacity="${op}" points="${band.map((b,i)=>X(i)+','+Yv(b[hi])).join(' ')} ${band.map((b,i)=>X(i)+','+Yv(b[lo])).reverse().join(' ')}"/>`;
  const ln=(arr,c,dash,wd)=>`<polyline fill="none" stroke="${c}" stroke-width="${wd||2.5}" ${dash?'stroke-dasharray="6 5"':''} points="${arr.map((v,i)=>X(i)+','+Yv(v)).join(' ')}"/>`;
@@ -2843,12 +2844,12 @@ function renderTx(){
   buys.length?`<div><small>매수 ${buys.length}건 중 지금 이익</small><b>${buys.filter(x=>x.good).length}건</b><span class="${cls(bSum)}">산 뒤 ${bSum>0?'+':''}${fmt(bSum)}</span></div>`:'',
   sells.length?`<div><small>매도 ${sells.length}건 중 판 뒤 내린 것</small><b>${sells.filter(x=>x.good).length}건</b><span class="${cls(sSum)}">판 값 − 지금 값 ${sSum>0?'+':''}${fmt(sSum)}</span></div>`:''].join(''):'';
  const g=new Map();buys.forEach(x=>{const k=x.t.accountId+'|'+x.sym;const v=g.get(k)||{accountId:x.t.accountId,sym:x.sym,name:x.t.name||x.sym,cur:x.t.currency,qty:0,cost:0,now:x.now,n:0,wonPnl:0};v.qty+=num(x.t.quantity);v.cost+=num(x.t.quantity)*num(x.t.price)+num(x.t.fee);v.n++;v.wonPnl+=x.wonPnl;g.set(k,v)});
- document.getElementById('perfGroup').innerHTML=[...g.values()].sort((a,b)=>b.wonPnl-a.wonPnl).map(v=>{const avg=v.cost/v.qty,ret=(v.now/avg-1)*100;return `<tr><td class="pname">${esc(v.name)} <small class="muted">${esc(v.sym)}</small></td><td>${esc(accountName(v.accountId))}</td><td class="num">${v.n}건 · ${qtyFmt(v.qty)}주</td><td class="num">${px(avg,v.cur)}</td><td class="num">${px(v.now,v.cur)}</td><td class="num ${cls(ret)}">${pct(ret,1)}</td><td class="num ${cls(v.wonPnl)}">${v.wonPnl>0?'+':''}${fmt(v.wonPnl)}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">현재가와 비교할 매수 기록이 없어요.</td></tr>';
+ document.getElementById('perfGroup').innerHTML=[...g.values()].sort((a,b)=>b.wonPnl-a.wonPnl).map(v=>{const avg=v.cost/v.qty,ret=(v.now/avg-1)*100;return `<tr><td class="pname">${esc(v.name)} <small class="muted">${esc(v.sym)}</small></td><td>${esc(accountName(v.accountId))}</td><td class="num">${v.n}건 · ${qtyFmt(v.qty)}주</td><td class="num">${pxT(avg,v.cur)}</td><td class="num">${pxT(v.now,v.cur)}</td><td class="num ${cls(ret)}">${pct(ret,1)}</td><td class="num ${cls(v.wonPnl)}">${v.wonPnl>0?'+':''}${fmt(v.wonPnl)}</td></tr>`}).join('')||'<tr><td colspan="7" class="empty">현재가와 비교할 매수 기록이 없어요.</td></tr>';
  tb.innerHTML=sortRows('perfTable',rows.slice().reverse(),{date:x=>x.t.date,account:x=>accountName(x.t.accountId),side:x=>x.t.side,symbol:x=>(x.t.name||'')+' '+x.sym,qty:x=>num(x.t.quantity),price:x=>num(x.t.price),now:x=>x.now,diff:x=>x.diff??-Infinity,pnl:x=>x.wonPnl??-Infinity,good:x=>x.good===null?0:x.good?2:1}).map(x=>{const t=x.t,cur=t.currency;
   if(perfEdit&&perfEdit.id===t.id)return perfEditRow(t);
   const verdict=x.good===null?'<span class="muted">현재가 없음</span>':t.side==='BUY'?(x.good?'<span class="pill pgood">잘 샀어요</span>':'<span class="pill pbad">아직 손해</span>'):(x.good?'<span class="pill pgood">잘 팔았어요</span>':'<span class="pill pbad">판 뒤 올랐어요</span>');
   const r=t.side==='SELL'&&rlz[t.id];const ac=db.accounts.find(a=>a.id===t.accountId);
-  return `<tr><td>${esc(t.date)}</td><td>${esc((ac?ac.owner+' · ':'')+accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}${t.src==='auto'?' <span class="pill">자동</span>':''}</td><td class="pname">${esc(t.name)} <small class="muted">${esc(x.sym)}</small></td><td class="num">${qtyFmt(t.quantity)}</td><td class="num">${px(t.price,cur)}</td><td class="num">${x.now>0?px(x.now,cur):'—'}</td><td class="num ${x.diff===null?'':cls(t.side==='BUY'?x.diff:-x.diff)}">${pct(x.diff,1)}</td><td class="num ${x.pnl===null?'':cls(x.pnl)}">${x.pnl===null?'—':sgnPx(x.pnl,cur)+(cur!=='KRW'?`<br><small>${x.wonPnl>0?'+':''}${fmt(x.wonPnl)}</small>`:'')}${r?`<br><small>실현 ${sgnPx(r.pnl,r.cur)}</small>`:''}</td><td class="pverd">${verdict}</td><td class="pact"><button class="secondary btn-sm" onclick="perfEditStart(${jsq(t.id)})">수정</button></td></tr>`}).join('')||'<tr><td colspan="11" class="empty">조건에 맞는 매수·매도 기록이 없어요.</td></tr>';
+  return `<tr><td>${esc(t.date)}</td><td>${esc((ac?ac.owner+' · ':'')+accountName(t.accountId))}</td><td>${t.side==='BUY'?'매수':'매도'}${t.src==='auto'?' <span class="pill">자동</span>':''}</td><td class="pname">${esc(t.name)} <small class="muted">${esc(x.sym)}</small></td><td class="num">${qtyFmt(t.quantity)}</td><td class="num">${pxT(t.price,cur)}</td><td class="num">${x.now>0?pxT(x.now,cur):'—'}</td><td class="num ${x.diff===null?'':cls(t.side==='BUY'?x.diff:-x.diff)}">${pct(x.diff,1)}</td><td class="num ${x.pnl===null?'':cls(x.pnl)}">${x.pnl===null?'—':sgnPx(x.pnl,cur)+(cur!=='KRW'?`<br><small>${x.wonPnl>0?'+':''}${fmt(x.wonPnl)}</small>`:'')}${r?`<br><small>실현 ${sgnPx(r.pnl,r.cur)}</small>`:''}</td><td class="pverd">${verdict}</td><td class="pact"><button class="secondary btn-sm" onclick="perfEditStart(${jsq(t.id)})">수정</button></td></tr>`}).join('')||'<tr><td colspan="11" class="empty">조건에 맞는 매수·매도 기록이 없어요.</td></tr>';
  renderTxBars(rows);paintSortHeads('perfTable');perfLabel('perfGroup');perfLabel('perfTable');
 }
 // 좁은 화면에서 표를 카드로 볼 때 칸 이름을 붙인다.
@@ -2869,7 +2870,7 @@ function renderHomeTrend(){
  const R=htRange>0?rows.slice(-htRange-1):rows;const st=document.getElementById('htStat');
  if(R.length<2){box.innerHTML='<div class="empty">달마다 자산이 쌓이면 여기에 추이가 그려져요.</div>';st.innerHTML='';return}
  const a=R[0],z=R[R.length-1],dv=z.v-a.v,dc=z.c-a.c,gain=dv-dc;
- st.innerHTML=`<div><small>${esc(a.ym.replace('-','.'))} → ${esc(z.ym.replace('-','.'))}</small><b class="${cls(dv)}">${dv>0?'+':''}${compactWon(Math.abs(dv)).replace('₩',dv<0?'−₩':'₩')}</b></div><div><small>그중 순입금</small><b>${dc>0?'+':''}${compactWon(Math.abs(dc)).replace('₩',dc<0?'−₩':'₩')}</b></div><div><small>투자로 늘어난 돈</small><b class="${cls(gain)}">${gain>0?'+':''}${compactWon(Math.abs(gain)).replace('₩',gain<0?'−₩':'₩')}</b></div>`;
+ st.innerHTML=`<div><small>${esc(a.ym.replace('-','.'))} → ${esc(z.ym.replace('-','.'))}</small><b class="${cls(dv)}">${dv>0?'+':''}${compactWon(Math.abs(dv)).replace(/^/,dv<0?'−':'')}</b></div><div><small>그중 순입금</small><b>${dc>0?'+':''}${compactWon(Math.abs(dc)).replace(/^/,dc<0?'−':'')}</b></div><div><small>투자로 늘어난 돈</small><b class="${cls(gain)}">${gain>0?'+':''}${compactWon(Math.abs(gain)).replace(/^/,gain<0?'−':'')}</b></div>`;
  const W=Math.max(280,box.clientWidth||600),H=150,P={l:6,r:6,t:14,b:20};
  const mx=Math.max(...R.map(x=>Math.max(x.v,x.c))),mn=Math.min(...R.map(x=>Math.min(x.v,x.c))),lo=Math.max(0,mn-(mx-mn)*0.15),hi=mx+(mx-mn)*0.08||1;
  const X=i=>P.l+(W-P.l-P.r)*i/(R.length-1),Y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/((hi-lo)||1));
@@ -3058,7 +3059,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24o';
+const APP_VERSION='2026-12-24p';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
