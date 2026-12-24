@@ -884,7 +884,7 @@ function hColOrder(){document.querySelectorAll('#holdingsTable>tr').forEach(tr=>
 function holdingsFootHTML(rows,count,label){
  const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
  const pnl=sum.val-sum.cost;
- return rows.length?`<tr><td colspan="3"><b>합계 (${count}${label})</b></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b><small>${pct(sum.cost?pnl/sum.cost*100:NaN)}</small></td><td class="num"><b>${fmt(sum.val)}</b><small>원금 ${fmt(sum.cost)}</small></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td><td></td></tr>`:'';
+ return rows.length?`<tr><td><b>합계</b><small>${count}${label}</small></td><td></td><td></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b><small>${pct(sum.cost?pnl/sum.cost*100:NaN)}</small></td><td class="num"><b>${fmt(sum.val)}</b><small>원금 ${fmt(sum.cost)}</small></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td><td></td></tr>`:'';
 }
 function renderHoldingsBySymbol(hs,da){
  const rows=sortHoldings(groupBySymbol(hs,da,hOwner));
@@ -3058,7 +3058,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24n';
+const APP_VERSION='2026-12-24o';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
