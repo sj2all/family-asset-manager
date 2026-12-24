@@ -152,6 +152,7 @@ table.ftab button{min-height:40px}
 details.tip>summary{font-size:12px}
 }
 .holdpick select{font-weight:650}@media(max-width:600px){.holdpick select{min-height:44px;font-size:16px}}
+.holddel{text-align:right;margin-top:6px}
 </style>
 </head>
 <body>
@@ -807,7 +808,7 @@ function priceCell(h){
  if(h.source==='quote')sub=(h.quoteTime?'기준 '+new Date(h.quoteTime).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'시세')+(h.market==='KR'&&h.quoteSrc==='yahoo'?' · 지연 시세':'');
  else if(h.source==='manual')sub='수동 입력가';
  else sub='시세 없음 · 매입가 기준';
- return `${px(h.price,h.quoteCurrency)}<small>${sub}</small>${h.source==='quote'?extLine(h):''}`;
+ return `${px(h.price,h.quoteCurrency)}${h.source==='manual'?'<small>수동 입력가</small>':h.source!=='quote'?'<small>시세 없음</small>':(h.market==='KR'&&h.quoteSrc==='yahoo')?'<small>지연 시세</small>':''}`;
 }
 // 같은 종목을 소유자·계좌와 무관하게 하나로 합친다. 배당은 그 종목으로 실제 받은 배당 전체(소유자 필터가 있으면 그 소유자분).
 function groupBySymbol(hs,da,owner){
@@ -862,12 +863,12 @@ function renderHoldings(){
 <td><b class="${h.prev?cls(h.dayChange):''}">${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
 <td class="num">${qtyFmt(h.qty)}</td><td class="num">${priceCell(h)}<small>평단 ${px(h.avg,h.currency)}</small></td>
 <td class="num"><b>${fmt(h.wonValue)}</b><small>원금 ${fmt(h.wonCost)}</small></td>
-<td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small>${pct(h.retPct)}${h.currency!=='KRW'&&h.localRetPct!==null?` · 주가 ${pct(h.localRetPct)}`:''}</small></td>
-<td class="num ${cls(h.totRet)}"><b>${pct(h.totRet)}</b><small>${h.divWon>0?'받은 배당 '+fmt(h.divWon):'받은 배당 없음'}</small></td>
-<td class="num ${cls(h.dayWon)}">${h.prev?`<b>${sgn(h.dayWon)}</b><small>${sgnPx(h.dayChange,h.quoteCurrency)} · ${pct(h.dayPct)}</small>`:'—'}</td>
+<td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small>${pct(h.retPct)}${h.currency!=='KRW'&&h.localRetPct!==null&&!(h.retPct!==null&&Math.abs(h.localRetPct-h.retPct)<0.005)?` · 주가 ${pct(h.localRetPct)}`:''}</small></td>
+<td class="num ${cls(h.totRet)}"><b>${pct(h.totRet)}</b>${h.divWon>0?'<small>배당 '+fmt(h.divWon)+'</small>':''}</td>
+<td class="num ${cls(h.dayWon)}">${h.prev?`<b>${sgn(h.dayWon)}</b><small>${pct(h.dayPct)}</small>`:'—'}</td>
 <td class="num">${h.yieldPct>0?h.yieldPct.toFixed(2)+'%':'—'}<small>${h.wonAnnual>0?fmt(h.wonAnnual)+'/년':''}</small></td>
 <td class="num">${h.share.toFixed(1)}%</td>
-<td><button class="btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="openQuick('BUY',this.dataset.a,this.dataset.s)">기록</button> <button class="secondary btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="editHolding(this.dataset.a,this.dataset.s)">수정</button> <button class="danger btn-sm" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}" onclick="deleteHolding(this.dataset.a,this.dataset.s)">삭제</button></td></tr>`).join(''):'<tr><td colspan="11" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
+<td></td></tr>`).join(''):'<tr><td colspan="11" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
  document.getElementById('holdingsFoot').innerHTML=holdingsFootHTML(rows,rows.length,'종목');hColOrder();
  renderDashSummary(all,da);
  renderQuoteNotice();
@@ -887,9 +888,9 @@ function renderHoldingsBySymbol(hs,da){
 <td><b class="${x.prev?cls(x.dayWon):''}">${esc(x.name)}</b><small>${esc(x.symbol)} · ${x.market==='KR'?'한국':'미국'} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
 <td class="num">${qtyFmt(x.qty)}</td><td class="num">${priceCell(x)}<small>평단 ${x.avg!==null?px(x.avg,x.currency):'—'}</small></td>
 <td class="num"><b>${fmt(x.wonValue)}</b><small>원금 ${fmt(x.wonCost)}</small></td>
-<td class="num ${cls(x.wonProfit)}"><b>${sgn(x.wonProfit)}</b><small>${pct(x.retPct)}${x.currency!=='KRW'&&x.localRetPct!==null?` · 주가 ${pct(x.localRetPct)}`:''}</small></td>
-<td class="num ${cls(x.totRet)}"><b>${pct(x.totRet)}</b><small>${x.divWon>0?'받은 배당 '+fmt(x.divWon):'받은 배당 없음'}</small></td>
-<td class="num ${cls(x.dayWon)}">${x.prev?`<b>${sgn(x.dayWon)}</b><small>${sgnPx(x.dayChange,x.quoteCurrency)} · ${pct(x.dayPct)}</small>`:'—'}</td>
+<td class="num ${cls(x.wonProfit)}"><b>${sgn(x.wonProfit)}</b><small>${pct(x.retPct)}${x.currency!=='KRW'&&x.localRetPct!==null&&!(x.retPct!==null&&Math.abs(x.localRetPct-x.retPct)<0.005)?` · 주가 ${pct(x.localRetPct)}`:''}</small></td>
+<td class="num ${cls(x.totRet)}"><b>${pct(x.totRet)}</b>${x.divWon>0?'<small>배당 '+fmt(x.divWon)+'</small>':''}</td>
+<td class="num ${cls(x.dayWon)}">${x.prev?`<b>${sgn(x.dayWon)}</b><small>${pct(x.dayPct)}</small>`:'—'}</td>
 <td class="num">${x.yieldPct>0?x.yieldPct.toFixed(2)+'%':'—'}<small>${x.wonAnnual>0?fmt(x.wonAnnual)+'/년':''}</small></td>
 <td class="num">${x.share.toFixed(1)}%</td>
 <td></td></tr>`}).join(''):'<tr><td colspan="11" class="empty">보유자산을 직접 등록하거나 매수 거래를 입력하면 표시됩니다.</td></tr>';
@@ -1647,6 +1648,7 @@ function editHolding(accountId,symbol,list){
    if(toAcc)moveHolding(accountId,symbol,toAcc);
   }});
  recEditorUI(h,direct,rq0,ra0);holdPicker(accountId,symbol,list);
+ {const f=document.getElementById('editForm'),dz=document.createElement('div');dz.className='wide holddel';dz.innerHTML='<button type="button" class="danger btn-sm">이 계좌에서 종목 삭제</button>';dz.querySelector('button').onclick=()=>{closeEditor();deleteHolding(accountId,symbol)};f.querySelector('.fields').appendChild(dz)}
 }
 // 여러 계좌에 있는 종목: 창 맨 위에서 어느 계좌 것을 고칠지 고른다.
 function holdPicker(accountId,symbol,list){
@@ -3028,7 +3030,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24k';
+const APP_VERSION='2026-12-24l';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
