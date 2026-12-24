@@ -840,7 +840,7 @@ function renderAcctView(rows,accountId){
  const t=rows.reduce((s,h)=>{s.cost+=h.wonCost;s.val+=h.wonValue;s.day+=h.dayWon;s.prev+=h.prevWonValue;s.div+=h.divWon||0;return s},{cost:0,val:0,day:0,prev:0,div:0}),pnl=t.val-t.cost;
  const sub=[a.institution,a.type].filter(Boolean).map(esc).join(' · ');
  const body=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
-<td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${qtyFmt(h.qty)}주</small></td>
+<td><b class="${h.prev?cls(h.dayChange):''}">${esc(h.name)}</b><small>${esc(h.symbol)} · ${qtyFmt(h.qty)}주</small></td>
 <td class="num"><b>${px(h.avg,h.currency)}</b><small>현재 ${px(h.price,h.quoteCurrency)}${h.prev?` <span class="${cls(h.dayPct)}">${pct(h.dayPct)}</span>`:''}</small></td>
 <td class="num"><b>${fmt(h.wonValue)}</b><small>매입 ${fmt(h.wonCost)}</small></td>
 <td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small class="${cls(h.retPct)}">${pct(h.retPct)}</small></td></tr>`).join(''):'<tr><td colspan="4" class="empty">이 계좌에는 보유 종목이 없어요.</td></tr>';
@@ -859,7 +859,7 @@ function renderHoldings(){
  if(hView==='symbol'){renderHoldingsBySymbol(filtered,da);renderDashSummary(all,da);renderQuoteNotice();return}
  const rows=sortHoldings(filtered);
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(h=>`<tr class="clickable" data-a="${esc(h.accountId)}" data-s="${esc(h.symbol)}">
-<td><b>${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
+<td><b class="${h.prev?cls(h.dayChange):''}">${esc(h.name)}</b><small>${esc(h.symbol)} · ${esc(h.owner)} · ${esc(accountName(h.accountId))}</small></td><td>${esc(h.category)}</td>
 <td class="num">${qtyFmt(h.qty)}</td><td class="num">${priceCell(h)}<small>평단 ${px(h.avg,h.currency)}</small></td>
 <td class="num"><b>${fmt(h.wonValue)}</b><small>원금 ${fmt(h.wonCost)}</small></td>
 <td class="num ${cls(h.wonProfit)}"><b>${sgn(h.wonProfit)}</b><small>${pct(h.retPct)}${h.currency!=='KRW'&&h.localRetPct!==null?` · 주가 ${pct(h.localRetPct)}`:''}</small></td>
@@ -884,7 +884,7 @@ function renderHoldingsBySymbol(hs,da){
  document.getElementById('holdingsTable').innerHTML=rows.length?rows.map(x=>{const one=x.items.length===1?x.items[0]:null,accs=x.items.map(h=>esc(h.owner)+' '+esc(accountName(h.accountId))).join(', ');
   const top=x.items.slice().sort((p,q)=>q.wonValue-p.wonValue)[0];
   return `<tr class="clickable" data-a="${esc(top.accountId)}" data-s="${esc(top.symbol)}" data-list="${esc(x.items.map(h=>h.accountId).join(','))}">
-<td><b>${esc(x.name)}</b><small>${esc(x.symbol)} · ${x.market==='KR'?'한국':'미국'} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
+<td><b class="${x.prev?cls(x.dayWon):''}">${esc(x.name)}</b><small>${esc(x.symbol)} · ${x.market==='KR'?'한국':'미국'} · ${[...x.owners].map(esc).join('+')}${x.items.length>1?` · ${x.items.length}개 계좌`:''}</small></td><td>${esc(x.category)}</td>
 <td class="num">${qtyFmt(x.qty)}</td><td class="num">${priceCell(x)}<small>평단 ${x.avg!==null?px(x.avg,x.currency):'—'}</small></td>
 <td class="num"><b>${fmt(x.wonValue)}</b><small>원금 ${fmt(x.wonCost)}</small></td>
 <td class="num ${cls(x.wonProfit)}"><b>${sgn(x.wonProfit)}</b><small>${pct(x.retPct)}${x.currency!=='KRW'&&x.localRetPct!==null?` · 주가 ${pct(x.localRetPct)}`:''}</small></td>
@@ -3028,7 +3028,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24j';
+const APP_VERSION='2026-12-24k';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
