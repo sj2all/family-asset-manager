@@ -196,7 +196,7 @@ details.tip>summary{font-size:12px}
 <details class="tip" style="flex-basis:100%"><summary>숫자 보는 법</summary><p>금액은 원화 환산 · 수익률은 환차손익 포함 / '주가'는 현지통화 기준 · 배당 포함 수익률 = (평가손익 + 실제 받은 세후 배당) ÷ 매입금액, 예상 배당은 넣지 않음</p></details></div>
 <div id="hAcctChips" class="achips" aria-label="계좌 바로 고르기"></div>
 <div id="acctView" class="card hidden"></div>
-<div class="tablewrap" id="hTableWrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th class="num">수량</th><th class="num">현재가<small>평균단가</small></th><th class="num">평가손익<small>수익률</small></th><th class="num">평가금액<small>매입금액</small></th><th class="num">오늘 손익<small>전일대비</small></th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">배당률</th><th class="num">비중</th><th>분류</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
+<div class="tablewrap" id="hTableWrap"><table class="compact"><thead><tr><th>종목 · 소유자</th><th class="num">수량</th><th class="num">현재가<small>평균단가</small></th><th class="num">오늘 손익<small>전일대비</small></th><th class="num">평가손익<small>수익률</small></th><th class="num">평가금액<small>매입금액</small></th><th class="num">배당 포함 수익률<small>실제 받은 배당 기준</small></th><th class="num">배당률</th><th class="num">비중</th><th>분류</th><th></th></tr></thead><tbody id="holdingsTable"></tbody><tfoot id="holdingsFoot"></tfoot></table></div>
 <div class="card section"><div class="row"><h2>소유자별 자산 합계</h2><span class="muted" style="font-size:12px">+ 이익 / − 손실 · 원화 환산</span></div><div class="tablewrap" id="ownerSummary"></div></div>
 <div class="card section"><div class="row"><h2>투자 유형별 보유 현황</h2><div class="seg"><button id="catBtnCategory" onclick="setCatView('category')">분류별</button><button id="catBtnSymbol" onclick="setCatView('symbol')">종목별</button></div></div><div id="categorySummary" class="piebox"></div><div class="chart-note">부부 합산 · 주식 평가금액 기준입니다. 분류는 종목 '수정'에서 바꿀 수 있습니다.</div></div>
 </section>
@@ -873,12 +873,12 @@ function renderHoldings(){
  renderDashSummary(all,da);
  renderQuoteNotice();
 }
-const HCOL_ORDER=[0, 2, 3, 5, 4, 7, 6, 8, 9, 1, 10];
+const HCOL_ORDER=[0, 2, 3, 7, 5, 4, 6, 8, 9, 1, 10];
 function hColOrder(){document.querySelectorAll('#holdingsTable>tr').forEach(tr=>{const c=[...tr.children];if(c.length!==HCOL_ORDER.length)return;HCOL_ORDER.forEach(i=>tr.appendChild(c[i]))})}
 function holdingsFootHTML(rows,count,label){
  const sum=rows.reduce((a,h)=>{a.cost+=h.wonCost;a.val+=h.wonValue;a.day+=h.dayWon;a.prev+=h.prevWonValue;a.annual+=h.wonAnnual;a.div+=h.divWon;return a},{cost:0,val:0,day:0,prev:0,annual:0,div:0});
  const pnl=sum.val-sum.cost;
- return rows.length?`<tr><td colspan="3"><b>합계 (${count}${label})</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b><small>${pct(sum.cost?pnl/sum.cost*100:NaN)}</small></td><td class="num"><b>${fmt(sum.val)}</b><small>원금 ${fmt(sum.cost)}</small></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td><td></td></tr>`:'';
+ return rows.length?`<tr><td colspan="3"><b>합계 (${count}${label})</b></td><td class="num ${cls(sum.day)}"><b>${sum.prev?sgn(sum.day):'—'}</b></td><td class="num ${cls(pnl)}"><b>${sgn(pnl)}</b><small>${pct(sum.cost?pnl/sum.cost*100:NaN)}</small></td><td class="num"><b>${fmt(sum.val)}</b><small>원금 ${fmt(sum.cost)}</small></td><td class="num ${cls(pnl+sum.div)}"><b>${pct(sum.cost?(pnl+sum.div)/sum.cost*100:NaN)}</b><small>받은 배당 ${fmt(sum.div)}</small></td><td class="num">${fmt(sum.annual)}/년</td><td></td><td></td><td></td></tr>`:'';
 }
 function renderHoldingsBySymbol(hs,da){
  const rows=sortHoldings(groupBySymbol(hs,da,hOwner));
@@ -3030,7 +3030,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24l';
+const APP_VERSION='2026-12-24m';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
