@@ -158,7 +158,8 @@ details.tip>summary{font-size:12px}
 .shbox{overflow:hidden;background:#fafbfe;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;pointer-events:auto}
 .shbox table{table-layout:fixed;margin:0}.shbox th{box-sizing:border-box;background:#fafbfe;cursor:pointer}
 .shbox th:first-child{position:-webkit-sticky;position:sticky;left:0;z-index:3;background:#fafbfe;box-shadow:1px 0 0 var(--line)}
-tr:has(>td.rowed){cursor:pointer}tr:has(>td.rowed):hover td{background:#f6f8fe}td.rowed{width:18px;text-align:center;color:#c0c6d4;padding-left:2px;padding-right:6px}.chev{font-size:18px;line-height:1}
+tbody.rowtap>tr{cursor:pointer}tbody.rowtap>tr:hover td{background:#f6f8fe}td.rowed{width:18px;text-align:center;color:#c0c6d4;padding-left:2px;padding-right:6px}.chev{font-size:18px;line-height:1}
+.combo-chart.divplan-chart{width:auto;min-width:0;max-width:none;height:auto}
 </style>
 </head>
 <body>
@@ -1458,20 +1459,26 @@ function dividendYearData(year){
  return {plan,act,bySym,hs};
 }
 function drawDivChart(D,future){
- const W=680,H=230,L=58,R=14,T=22,B=40,pw=W-L-R,ph=H-T-B,step=pw/12;
+ window.__divChartArgs=[D,future];const box=document.getElementById('divPlanChart'),cw=box?box.clientWidth:0;
+ const W=Math.max(620,Math.round(cw||680)),H=230,L=58,R=14,T=22,B=40,pw=W-L-R,ph=H-T-B,step=pw/12;
  const vals=[];for(let m=1;m<=12;m++){vals.push(D.plan[m],D.act[m].net)}
  const max=Math.max(1,...vals)*1.15;let g='';
- for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${compactWon(max*(1-i/4))}</text>`}
+ for(let i=0;i<=4;i++){const y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="#e8edf5"/><text x="${L-8}" y="${y+4}" text-anchor="end" font-size="11" fill="#8290a5">${compactWon(max*(1-i/4))}</text>`}
  let bars='';for(let m=1;m<=12;m++){const cx=L+step*(m-.5),bw=Math.min(16,step*.34),py=T+ph-D.plan[m]/max*ph,ay=T+ph-D.act[m].net/max*ph;
   bars+=`<rect x="${cx-bw-1}" y="${py}" width="${bw}" height="${T+ph-py}" rx="3" fill="#cfdcff"><title>${m}월 계획 ${fmt(D.plan[m])}</title></rect>`;
   if(!future(m)||D.act[m].net>0){
    const hS=D.act[m].self/max*ph,hP=D.act[m].spouse/max*ph,yS=T+ph-hS,yP=yS-hP,x=cx+1;
    if(hS>0)bars+=`<rect x="${x}" y="${yS}" width="${bw}" height="${hS}" fill="#4c75ff"><title>${m}월 본인 실적(세후) ${fmt(D.act[m].self)}</title></rect>`;
    if(hP>0)bars+=`<rect x="${x}" y="${yP}" width="${bw}" height="${hP}" fill="#f5a54a"><title>${m}월 배우자 실적(세후) ${fmt(D.act[m].spouse)}</title></rect>`;
-   if(D.act[m].net>0)bars+=`<text x="${x+bw/2}" y="${yP-4}" text-anchor="middle" font-size="9" fill="#44506a">${compactWon(D.act[m].net)}</text>`}
-  bars+=`<text x="${cx}" y="${H-18}" text-anchor="middle" font-size="11" fill="#68758a">${m}월</text>`}
- return `<svg class="combo-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세후·전체)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세후) 본인</span><span><i class="legend-dot" style="background:#f5a54a"></i>실적(세후) 배우자</span></div>`;
+   if(D.act[m].net>0)bars+=`<text x="${x+bw/2}" y="${yP-4}" text-anchor="middle" font-size="11" fill="#44506a">${compactWon(D.act[m].net)}</text>`}
+  bars+=`<text x="${cx}" y="${H-18}" text-anchor="middle" font-size="12" fill="#68758a">${m}월</text>`}
+ return `<svg class="combo-chart divplan-chart" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="월별 배당 계획 대비 실적">${g}${bars}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#cfdcff"></i>계획(세후·전체)</span><span><i class="legend-dot" style="background:#4c75ff"></i>실적(세후) 본인</span><span><i class="legend-dot" style="background:#f5a54a"></i>실적(세후) 배우자</span></div>`;
 }
+
+/* 배당 차트는 보이는 폭으로 다시 그림 (탭을 열 때·화면 크기가 바뀔 때만) */
+function redrawDivChart(){const b=document.getElementById('divPlanChart');if(b&&b.clientWidth&&window.__divChartArgs)b.innerHTML=drawDivChart(...window.__divChartArgs)}
+document.addEventListener('click',e=>{if(e.target.closest('.tabs button[data-tab="dividends"]'))setTimeout(redrawDivChart,60)});
+{let rt=0;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(redrawDivChart,150)})}
 function renderDivPlan(){
  const sel=document.getElementById('divYear');if(!sel)return;
  const cy=new Date().getFullYear(),cm=new Date().getMonth()+1,years=new Set([cy]);db.dividends.forEach(d=>{const y=parseInt(String(d.date||'').slice(0,4),10);if(y)years.add(y)});
@@ -2531,8 +2538,8 @@ function planIncCompare(){const box=document.getElementById('planIncCmp');if(!bo
  if(!S1.incomes.length){box.innerHTML='<div class="muted" style="font-size:12px">위 표에 노동소득 금액과 시작 연도를 넣고 \'넣기\'를 켜면 비교할 수 있어요.</div>';return}
  if(!S1.C.length&&!(S1.cash0>0)){box.innerHTML='<div class="muted">보유 자산을 등록하면 계산돼요.</div>';return}
  box.innerHTML='<div class="muted" style="font-size:12px">노동소득 없을 때와 있을 때를 1,000가지 미래로 계산하는 중…</div>';
- setTimeout(()=>{const S0=planSetup(sp,{...pl,incOff:true},st),R0=planDetPath(S1),rows=[];
-  for(const [lab,S] of [['노동소득 없음',S0],['노동소득 넣음',S1]]){const r=planMonteCarlo(S,1000,{target:pl.target}),d=planCash(S,'B',R0,0,{});rows.push({lab,inc:d.incT,sA:r.A.success,sB:r.B.success,p50:r.A.endP50,p10:r.A.endP10,safe:r.A.safe})}
+ setTimeout(async()=>{const S0=planSetup(sp,{...pl,incOff:true},st),R0=planDetPath(S1),rows=[];
+  for(const [lab,S] of [['노동소득 없음',S0],['노동소득 넣음',S1]]){const r=await planMonteCarloAsync(S,1000,{target:pl.target}),d=planCash(S,'B',R0,0,{});rows.push({lab,inc:d.incT,sA:r.A.success,sB:r.B.success,p50:r.A.endP50,p10:r.A.endP10,safe:r.A.safe})}
   planIncCmpRes={key:planKey(S1,pl),rows,endYear:S1.endYear,target:pl.target};renderPlanIncCmp()},30)}
 function renderPlanIncCmp(){const box=document.getElementById('planIncCmp');if(!box)return;const R=planIncCmpRes;
  if(!R){if(!box.querySelector('.muted'))box.innerHTML='';return}
@@ -2599,11 +2606,11 @@ function eduFitEl(el){if(el.tagName==='TEXTAREA'){if(!el.offsetParent)return;el.
  if(!(tw>0)){let w=0;for(const ch of t)w+=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/.test(ch)?1.8:1;tw=w*7.2}
  const pad=(parseFloat(cs.paddingLeft)||7)+(parseFloat(cs.paddingRight)||7)+(parseFloat(cs.borderLeftWidth)||1)+(parseFloat(cs.borderRightWidth)||1);
  el.style.width=Math.ceil(Math.max(sel?44:34,tw*1.06+pad+(sel?36:10)))+'px'}
-function planFit(){document.querySelectorAll('#planPhases input,#planIncomes input:not([type=checkbox]),#planIncomes select').forEach(el=>{eduFitEl(el);if(el.dataset.f==='name')el.style.minWidth='120px'})}
+function planFit(){const sv=document.getElementById('sim');if(sv&&sv.classList.contains('hidden'))return;document.querySelectorAll('#planPhases input,#planIncomes input:not([type=checkbox]),#planIncomes select').forEach(el=>{eduFitEl(el);if(el.dataset.f==='name')el.style.minWidth='120px'})}
 document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#planPhases,#planIncomes')&&t.type!=='checkbox')eduFitEl(t)});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.closest&&t.closest('#planIncomes'))eduFitEl(t)});
 document.querySelectorAll('.tabs button[data-tab="sim"]').forEach(b=>b.addEventListener('click',()=>setTimeout(planFit,30)));
-function eduFit(){document.querySelectorAll('#edu table input:not([type=checkbox]),#edu table select,#edu table textarea').forEach(eduFitEl)}
+function eduFit(){const ev=document.getElementById('edu');if(ev&&ev.classList.contains('hidden'))return;document.querySelectorAll('#edu table input:not([type=checkbox]),#edu table select,#edu table textarea').forEach(eduFitEl)}
 document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#edu table'))eduFitEl(t)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('#edu textarea.edu-name'))e.preventDefault()});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.closest&&t.closest('#edu table'))eduFitEl(t)});
@@ -2660,9 +2667,9 @@ function planEduCompare(){
  const box=document.getElementById('planEduCmp');if(!box)return;const st=simState(),sp=simParams(),pl=planParams(),m=eduModel();
  if(!m.presets.length){box.innerHTML='<div class="muted" style="font-size:12px">교육 계획 탭에서 시나리오를 먼저 만들어 주세요.</div>';return}
  const keys=['',...m.presets.map(p=>p.key)],out=[];box.innerHTML='<div class="muted" style="font-size:12px">시나리오별로 1,000가지 미래를 계산하는 중…</div>';
- const step=i=>{if(i>=keys.length){planEduCmpRes={rows:out,endYear:planSetup(sp,pl,st).endYear};renderPlanEduCmp();return}
+ const step=async i=>{if(i>=keys.length){planEduCmpRes={rows:out,endYear:planSetup(sp,pl,st).endYear};renderPlanEduCmp();return}
   const k=keys[i],S=planSetup(sp,{...pl,eduOn:k},st);if(!S.C.length&&!(S.cash0>0)){box.innerHTML='<div class="muted">보유 자산을 등록하면 계산돼요.</div>';return}
-  const r=planMonteCarlo(S,1000,{target:pl.target,safe:false}),p=eduPreset(m,k);
+  const r=await planMonteCarloAsync(S,1000,{target:pl.target,safe:false}),p=eduPreset(m,k);
   out.push({k,name:p?p.name:'',edu:p?eduCalc(m,p.pick).tot:0,sA:r.A.success,sB:r.B.success,p50:r.A.endP50,p10:r.A.endP10,cur:k===m.simOn});
   setTimeout(()=>step(i+1),0)};
  setTimeout(()=>step(0),30);
@@ -2681,12 +2688,36 @@ function drawFan(R,det,max,col,S){
  const tips=band.map((b,i)=>`<rect x="${X(i)-pw/n/2}" y="${T}" width="${pw/n}" height="${ph}" fill="transparent"><title>${b.y}년 말 (현재 가치)\n나쁜 경우 10%: ${fmt(b.p10)}\n중간: ${fmt(b.p50)}\n좋은 경우 10%: ${fmt(b.p90)}${det?'\n기본 가정: '+fmt(det[i]):''}</title></rect>`).join('');
  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" role="img" aria-label="확률 자산 전망">${g}${area('p10','p90',.13)}${area('p25','p75',.2)}${mk}${det?ln(det,'#7a8699',true,1.6):''}${ln(band.map(b=>b.p50),col)}${tips}</svg>`;
 }
+
+/* 몬테카를로를 100가지씩 나눠 계산 (사이사이 화면이 응답할 수 있게). 결과 모양은 planMonteCarlo와 같음 */
+function planYield(){return new Promise(r=>setTimeout(r,0))}
+async function planMonteCarloAsync(S,P,opt,prog,tok){
+ opt=opt||{};const Y=S.Y,K=100,base=opt.seed||20261221,E={A:new Float64Array(P*Y),B:new Float64Array(P*Y)},RS={A:[],B:[]},FL={A:[],B:[]};
+ for(let c=0;c*K<P;c++){const k=Math.min(K,P-c*K),R=planGenPaths(S,k,base+c*7919,opt);
+  for(const strat of ['A','B'])for(let p=0;p<k;p++){const e=new Float64Array(Y),r=planCash(S,strat,R,p,{ends:e});E[strat].set(e,(c*K+p)*Y);RS[strat].push(r);if(r.fail!==null)FL[strat].push(r.fail)}
+  if(prog)prog(Math.min(P,(c+1)*K),P);await planYield();if(tok&&tok.dead)return null}
+ const out={};
+ for(const strat of ['A','B']){const ends=E[strat],res=RS[strat],band=[];
+  for(let t=0;t<Y;t++){const col=new Array(P);for(let p=0;p<P;p++)col[p]=ends[p*Y+t];band.push({y:S.y0+t,p10:planPct(col,.1),p25:planPct(col,.25),p50:planPct(col,.5),p75:planPct(col,.75),p90:planPct(col,.9)})}
+  const okBy=yr=>res.filter(r=>r.fail===null||r.fail>yr).length/P*100;
+  out[strat]={band,success:okBy(S.endYear),okBy,failYears:FL[strat].sort((a,b)=>a-b),failLast:res.filter(r=>r.failLast).length/P*100,
+   tax:planPct(res.map(r=>r.taxT),.5),short:planPct(res.map(r=>r.shortT),.5),cover:planPct(res.map(r=>r.coverPct),.5),coverP10:planPct(res.map(r=>r.coverPct),.1),endP50:band.at(-1).p50,endP10:band.at(-1).p10,endP90:band.at(-1).p90};
+  await planYield();if(tok&&tok.dead)return null}
+ if(S.lastStart&&opt.safe!==false){const Q=Math.min(P,400),tgt=(opt.target??90)/100,allow=Math.floor(Q*(1-tgt)+1e-9),last=S.phases.filter(f=>!f.edu&&f.start===S.lastStart).reduce((a,f)=>a+f.amount,0),R=planGenPaths(S,Q,base,opt);
+  if(prog)prog(P,P,true);
+  for(const strat of ['A','B']){
+   const ok=async m=>{let bad=0,res=true;for(let p=0;p<Q;p++){if(planCash(S,strat,R,p,{scale:m,quick:true}).failLast&&++bad>allow){res=false;break}}await planYield();return res};
+   let lo=0,hi=1;if(!(await ok(0))){out[strat].safe=0}else{while(hi<64&&(await ok(hi))){lo=hi;hi*=2}for(let i=0;i<10;i++){const m=(lo+hi)/2;if(await ok(m))lo=m;else hi=m}out[strat].safe=last*lo}
+   if(tok&&tok.dead)return null}}
+ return out}
+let planMCTok=null;
+function planMcProg(d,n,safe){const b=document.getElementById('planMcNote');if(b)b.textContent=safe?'안전 지출을 찾는 중…':`${n.toLocaleString('ko-KR')}가지 미래를 계산하는 중… ${Math.round(d/n*100)}%`}
 function planRunMC(force){
  const sec=document.getElementById('sim');if(!sec||(!force&&sec.classList.contains('hidden')))return;
  const st=simState(),sp=simParams(),pl=planParams(),S=planSetup(sp,pl,st);if(!S.C.length&&!(S.cash0>0))return;
- const key=planKey(S,pl);if(planMC&&planMC.key===key)return;
- const box=document.getElementById('planMcNote');if(box)box.textContent=`${pl.paths.toLocaleString('ko-KR')}가지 미래를 계산하는 중…`;
- clearTimeout(planMCTimer);planMCTimer=setTimeout(()=>{const t0=performance.now();const res=planMonteCarlo(S,pl.paths,{target:pl.target});planMC={key,res,ms:performance.now()-t0,S};renderPlan()},30);
+ const key=planKey(S,pl);if(planMC&&planMC.key===key)return;if(planMCTok&&!planMCTok.dead&&planMCTok.key===key)return;
+ if(planMCTok)planMCTok.dead=true;const tok={key};planMCTok=tok;planMcProg(0,pl.paths);
+ clearTimeout(planMCTimer);planMCTimer=setTimeout(async()=>{const t0=performance.now();const res=await planMonteCarloAsync(S,pl.paths,{target:pl.target},planMcProg,tok);if(!res||tok.dead)return;planMCTok=null;planMC={key,res,ms:performance.now()-t0,S};renderPlan()},30);
 }
 function renderPlan(){
  const host=document.getElementById('planOut');if(!host)return;
@@ -2913,21 +2944,32 @@ document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select
 /* 긴 표 칸 제목 고정 준비 (줄 6개 이상, 그릴 때·크기 바뀔 때만 실행. 스크롤 중 세로 위치는 손대지 않음) */
 function shTabsH(){const t=document.querySelector('.tabs');if(t)document.documentElement.style.setProperty('--tabsH',t.offsetHeight+'px')}
 function shOk(w){const t=w.querySelector(':scope>table');return t&&t.tHead&&t.tBodies[0]&&t.tBodies[0].rows.length>=6&&!t.classList.contains('ftab')&&!w.closest('#perfCard')}
-function shFit(w){const sw=w.parentNode,hd=sw&&sw.querySelector(':scope>.shead');if(!hd)return;const t=w.querySelector(':scope>table');if(!t||!t.tHead)return;const box=hd.firstChild;
- if(box.dataset.src!==t.tHead.innerHTML){const c=document.createElement('table');c.className=t.className;c.appendChild(t.tHead.cloneNode(true));c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));box.replaceChildren(c);box.dataset.src=t.tHead.innerHTML}
- const ths=[...t.tHead.rows[0].cells];if(!t.offsetWidth)return;const c=box.firstChild;c.style.width=t.offsetWidth+'px';[...c.tHead.rows[0].cells].forEach((x,i)=>{const wd=ths[i]?ths[i].getBoundingClientRect().width:0;x.style.width=x.style.minWidth=x.style.maxWidth=wd+'px'});
- sw.style.setProperty('--shH',(t.tHead.offsetHeight+1)+'px');box.style.width=w.offsetWidth+'px';box.firstChild.style.marginLeft='0';box.scrollLeft=w.scrollLeft}
-const shRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>es.forEach(e=>{const w=e.target.closest('.tablewrap');if(w)shFit(w)})):null;
+function shMeasure(w){const sw=w.parentNode,hd=sw&&sw.querySelector&&sw.querySelector(':scope>.shead');if(!hd)return null;const t=w.querySelector(':scope>table');if(!t||!t.tHead)return null;if(!t.offsetWidth)return {w,sw,hd,t,src:t.tHead.innerHTML,part:true};
+ return {w,sw,hd,t,src:t.tHead.innerHTML,tw:t.offsetWidth,ws:[...t.tHead.rows[0].cells].map(c=>c.getBoundingClientRect().width),hh:t.tHead.offsetHeight,ww:w.offsetWidth,sl:w.scrollLeft}}
+function shApply(m){if(!m)return;const box=m.hd.firstChild;
+ if(box.dataset.src!==m.src){const c=document.createElement('table');c.className=m.t.className;c.appendChild(m.t.tHead.cloneNode(true));c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));box.replaceChildren(c);box.dataset.src=m.src;box.dataset.key=''}
+ if(m.part)return;
+ const key=m.tw+'|'+m.ws.map(x=>x.toFixed(1)).join(',')+'|'+m.hh+'|'+m.ww;
+ if(box.dataset.key!==key){const c=box.firstChild;c.style.width=m.tw+'px';[...c.tHead.rows[0].cells].forEach((x,i)=>{const wd=m.ws[i]||0;x.style.width=x.style.minWidth=x.style.maxWidth=wd+'px'});m.sw.style.setProperty('--shH',(m.hh+1)+'px');box.style.width=m.ww+'px';box.dataset.key=key}
+ if(box.scrollLeft!==m.sl)box.scrollLeft=m.sl}
+function shFit(w){shApply(shMeasure(w))}
+function shFitAll(ws){ws.map(shMeasure).forEach(shApply)}
+const shRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>shFitAll(es.map(e=>e.target.closest('.tablewrap')).filter(Boolean))):null;
 function shSetup(){shTabsH();document.querySelectorAll('.tablewrap').forEach(w=>{if(w.classList.contains('shbox'))return;const on=w.parentNode&&w.parentNode.classList&&w.parentNode.classList.contains('shwrap');
  if(!shOk(w)){if(on){const sw=w.parentNode;sw.parentNode.insertBefore(w,sw);sw.remove()}return}
  if(!on){const sw=document.createElement('div');sw.className='shwrap';const hd=document.createElement('div');hd.className='shead';hd.setAttribute('aria-hidden','true');const box=document.createElement('div');box.className='shbox';hd.appendChild(box);
   box.addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const i=[...th.parentNode.children].indexOf(th),o=w.querySelector(':scope>table').tHead.rows[0].cells[i];if(o)o.click();setTimeout(()=>shFit(w),60)});
   w.parentNode.insertBefore(sw,w);sw.appendChild(hd);sw.appendChild(w);w.addEventListener('scroll',()=>{box.scrollLeft=w.scrollLeft},{passive:true});const t=w.querySelector(':scope>table');if(shRO){shRO.observe(t)}}
- shFit(w)})}
+ });shFitAll([...document.querySelectorAll('.shwrap>.tablewrap')]);document.querySelectorAll('tbody').forEach(tb=>tb.classList.toggle('rowtap',!!tb.querySelector(':scope>tr>td.rowed')))}
 {let mt=0;new MutationObserver(ms=>{if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&(n.classList.contains('shwrap')||n.classList.contains('tablewrap')&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shwrap')||n.tagName==='TABLE'&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shbox')))))return;clearTimeout(mt);mt=setTimeout(shSetup,60)}).observe(document.body,{childList:true,subtree:true})}
-window.addEventListener('resize',()=>{shTabsH();document.querySelectorAll('.shwrap>.tablewrap').forEach(shFit)});
+window.addEventListener('resize',()=>{shTabsH();shFitAll([...document.querySelectorAll('.shwrap>.tablewrap')])});
 document.addEventListener('click',e=>{if(e.target.closest('.tabs button'))setTimeout(shSetup,80)});
-function renderV4(){renderDivCheck();renderTax();renderSim();renderEdu();renderTx();renderHomeTrend();shSetup()}
+
+/* 미래 시뮬레이션 탭이 숨어 있으면 다시 그리지 않고, 탭을 열 때 그림 */
+let simDirty=true;
+function simRenderIfShown(){const s=document.getElementById('sim');if(s&&s.classList.contains('hidden')){simDirty=true;return}simDirty=false;renderSim()}
+document.addEventListener('click',e=>{if(e.target.closest('.tabs button[data-tab="sim"]')&&simDirty)setTimeout(()=>{if(simDirty){simDirty=false;renderSim()}},0)});
+function renderV4(){renderDivCheck();renderTax();simRenderIfShown();renderEdu();renderTx();renderHomeTrend();shSetup()}
 
 /* ---------- 새 버전 알림: 열어 둔 화면이 옛 버전이면 새로고침 안내 ---------- */
 /* ---------- 오프라인 보기 파일 (회사 PC처럼 인터넷이 막힌 곳에서 보기) ---------- */
@@ -3059,7 +3101,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-24p';
+const APP_VERSION='2026-12-25b';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
