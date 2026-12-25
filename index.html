@@ -160,6 +160,8 @@ details.tip>summary{font-size:12px}
 .shbox th:first-child{position:-webkit-sticky;position:sticky;left:0;z-index:3;background:#fafbfe;box-shadow:1px 0 0 var(--line)}
 tbody.rowtap>tr{cursor:pointer}tbody.rowtap>tr:hover td{background:#f6f8fe}td.rowed{width:18px;text-align:center;color:#c0c6d4;padding-left:2px;padding-right:6px}.chev{font-size:18px;line-height:1}
 .combo-chart.divplan-chart{width:auto;min-width:0;max-width:none;height:auto}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
+.pcfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pcfilt:empty{display:none}.pcfilt select{width:auto;max-width:100%;min-width:0;padding:6px 10px;font-size:13px}.pcfilt .seg button.on{background:white;color:var(--ink);box-shadow:0 1px 2px #18294a1a}
 </style>
 </head>
 <body>
@@ -277,8 +279,8 @@ tbody.rowtap>tr{cursor:pointer}tbody.rowtap>tr:hover td{background:#f6f8fe}td.ro
 <div class="card metric"><small>실제 수령 (세후)</small><strong id="divActual">0</strong></div>
 <div class="card metric"><small>월평균 예상 배당</small><strong id="divMonthly">0</strong></div>
 </div>
-<div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px">지난달·이번 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
-<div class="card section" id="payCalCard"><div class="row"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><span class="muted" id="payCalSum" style="font-size:12px"></span></div><p class="muted" style="font-size:12px;margin-top:0">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다. 막대나 달을 누르면 그 달 종목이 보여요.</p><div id="payCalBars" class="pcbars" role="list" aria-label="12개월 예상 배당 막대"></div><div id="payCalGrid" class="pcgrid"></div></div>
+<div class="card section"><div class="row"><h2>받을 배당 체크</h2><span class="muted" style="font-size:12px" id="divCheckSum">이번 달·다음 달 예상 배당 중 아직 기록하지 않은 것</span></div><p class="muted" style="font-size:12px;margin-top:0">입금을 확인했으면 <b>받음</b>만 누르세요. 예상 세후 금액으로 기록됩니다. 금액이 다르면 <b>금액 입력</b>, 이번 달에 안 나오는 배당이면 <b>건너뛰기</b>를 누르세요.</p><div class="tablewrap"><table><thead><tr><th>예상일</th><th>소유자 · 계좌</th><th>종목</th><th class="num">예상 세후</th><th></th></tr></thead><tbody id="divCheck"></tbody></table></div></div>
+<div class="card section" id="payCalCard"><div class="row"><h2>월별 예상 배당 캘린더 · 향후 12개월</h2><span class="muted" id="payCalSum" style="font-size:12px"></span></div><p class="muted" style="font-size:12px;margin-top:0">종목 설정의 지급 월·예상 지급일을 바탕으로 한 추정치입니다. 실제 지급 일정 및 금액과 다를 수 있습니다. 막대나 달을 누르면 그 달 종목이 보여요.</p><div id="payCalFilt" class="pcfilt"></div><div id="payCalBars" class="pcbars" role="list" aria-label="12개월 예상 배당 막대"></div><div id="payCalGrid" class="pcgrid"></div></div>
 <div class="card section" id="divFlowCard"><div class="row"><h2>받은 배당 추이</h2><div class="seg" id="divFlowSeg"><button type="button" data-v="recent" onclick="setDivFlow('recent')">최근 6개월</button><button type="button" data-v="year" onclick="setDivFlow('year')">연도별</button><button type="button" data-v="month" onclick="setDivFlow('month')">달별 패턴</button></div></div>
  <div class="dflowstats"><div><small>올해 실제 배당 <span class="hint">세후 수령</span></small><b id="thisYearDiv">0</b></div><div><small>누적 배당 성장 <span class="hint">전년 같은 기간 대비</span></small><b id="divGrowth">—</b></div></div>
  <div data-flow="recent"><div id="monthlyBars" class="barlist"></div></div>
@@ -1409,7 +1411,7 @@ function payoutForecast(){
  holdings().forEach(h=>{const sec=db.securities.find(s=>s.accountId===h.accountId&&String(s.symbol).toUpperCase()===h.symbol)||{};
   for(let i=0;i<12;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1),amt=h.plan[d.getMonth()+1];if(!(amt>0))continue;
    const day=Math.min(Math.max(1,num(effDiv(h.symbol,sec).s.payDay)||15),new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
-   out.push({date:ymKey(d.getFullYear(),d.getMonth()+1)+'-'+String(day).padStart(2,'0'),owner:h.owner,account:accountName(h.accountId),name:h.name,symbol:h.symbol,amount:amt,currency:h.currency,krw:won(amt,h.currency)})}});
+   out.push({date:ymKey(d.getFullYear(),d.getMonth()+1)+'-'+String(day).padStart(2,'0'),owner:h.owner,accountId:h.accountId,account:accountName(h.accountId),name:h.name,symbol:h.symbol,amount:amt,currency:h.currency,krw:won(amt,h.currency)})}});
  return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
 
@@ -1423,9 +1425,22 @@ function payCalMonths(fc){
  return ms;
 }
 function payCalCols(){const mq=q=>{try{return matchMedia(q).matches}catch(e){return false}};return mq('(max-width:480px)')?2:mq('(max-width:800px)')?3:4}
+
+/* 캘린더 거르기 (소유자·계좌), 이 기기에 기억 */
+let payCalF=null;
+function payCalFilter(){if(!payCalF){try{payCalF=JSON.parse(localStorage.getItem('fam_paycal')||'null')}catch(e){}if(!payCalF||typeof payCalF!=='object')payCalF={};payCalF.own=payCalF.own||'ALL';payCalF.acct=payCalF.acct||'ALL'}return payCalF}
+function setPayCalF(k,v){const F=payCalFilter();F[k]=v||'ALL';if(k==='own')F.acct='ALL';try{localStorage.setItem('fam_paycal',JSON.stringify(F))}catch(e){}payCalSel=null;renderPayoutCalendar()}
 function renderPayoutCalendar(){
  const bars=document.getElementById('payCalBars'),grid=document.getElementById('payCalGrid'),sumEl=document.getElementById('payCalSum');if(!bars||!grid)return;
- const ms=payCalMonths(payoutForecast()),total=ms.reduce((a,x)=>a+x.krw,0);
+ const fcAll=payoutForecast(),F=payCalFilter();
+ const owners=[...new Set(fcAll.map(x=>x.owner))].sort((a,b)=>a==='본인'?-1:b==='본인'?1:a.localeCompare(b,'ko'));if(F.own!=='ALL'&&!owners.includes(F.own))F.own='ALL';
+ const byOwn=fcAll.filter(x=>F.own==='ALL'||x.owner===F.own),accts=[...new Map(byOwn.map(x=>[x.accountId,(F.own==='ALL'?x.owner+' · ':'')+x.account])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+ if(F.acct!=='ALL'&&!accts.some(a=>a[0]===F.acct))F.acct='ALL';
+ const fEl=document.getElementById('payCalFilt');
+ if(fEl)fEl.innerHTML=fcAll.length?`<div class="seg">${['ALL',...owners].map(o=>`<button type="button" class="${F.own===o?'on':''}" onclick="setPayCalF('own',${jsq(o)})">${o==='ALL'?'전체':esc(o)}</button>`).join('')}</div><select aria-label="계좌" onchange="setPayCalF('acct',this.value)"><option value="ALL">${F.own==='ALL'?'모든 계좌':esc(F.own)+' 모든 계좌'}</option>${accts.map(([id,n])=>`<option value="${esc(id)}"${F.acct===id?' selected':''}>${esc(n)}</option>`).join('')}</select>`:'';
+ const fc=byOwn.filter(x=>F.acct==='ALL'||x.accountId===F.acct);
+ const ms=payCalMonths(fc),total=ms.reduce((a,x)=>a+x.krw,0);
+ if(fcAll.length&&!fc.length){bars.innerHTML='';bars.style.display='none';sumEl.textContent='';grid.innerHTML='<div class="empty" style="grid-column:1/-1">고른 계좌에는 향후 12개월 예상 배당이 없어요.</div>';return}
  if(!ms.some(x=>x.items.length)){bars.innerHTML='';bars.style.display='none';sumEl.textContent='';grid.innerHTML='<div class="empty" style="grid-column:1/-1">보유 종목을 클릭해 배당 설정을 입력하면 예상 일정이 표시됩니다.</div>';return}
  bars.style.display='';
  if(!payCalSel||!ms.some(x=>x.key===payCalSel))payCalSel=(ms.find(x=>x.items.length)||ms[0]).key;
@@ -2169,9 +2184,9 @@ function saveQuick(more){
  document.getElementById('qSmsClear').addEventListener('click',()=>{smsReset(true);if(qKind==='DIV')fillQuickPick('');updateQuick()});
 })();
 
-/* ---------- 받을 배당 체크 (지난달 · 이번 달 예상분 중 미기록) ---------- */
+/* ---------- 받을 배당 체크 (이번 달 · 다음 달 예상분 중 미기록) ---------- */
 function divChecklist(){
- const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,pd=new Date(cy,cm-2,1),yms=[ymKey(pd.getFullYear(),pd.getMonth()+1),ymKey(cy,cm)],out=[];
+ const now=new Date(),cy=now.getFullYear(),cm=now.getMonth()+1,nd=new Date(cy,cm,1),yms=[ymKey(cy,cm),ymKey(nd.getFullYear(),nd.getMonth()+1)],out=[];
  holdings().forEach(h=>{const ed=effDiv(h.symbol,secOf(h));if(ed.s.isDividend===false)return;
   yms.forEach(ym=>{const y=Number(ym.slice(0,4)),m=Number(ym.slice(5,7)),amt=h.plan[m];if(!(amt>0))return;
    if(db.dividends.some(d=>d.accountId===h.accountId&&String(d.symbol).toUpperCase()===h.symbol&&String(d.date||'').slice(0,7)===ym))return;
@@ -2190,7 +2205,8 @@ function checkEdit(i){const it=divChecklist()[i];if(!it)return;const td=today();
 function checkSkip(i){const it=divChecklist()[i];if(!it)return;if(!db.divSkip)db.divSkip={};const k=it.h.accountId+'|'+it.h.symbol+'|'+it.ym;db.divSkip[k]=1;save();showToast(`${it.h.name} ${Number(it.ym.slice(5))}월 배당은 건너뜀`,()=>{delete db.divSkip[k];save()})}
 function renderDivCheck(){
  const list=divChecklist(),tb=document.getElementById('divCheck');
- if(tb)tb.innerHTML=list.length?list.map((x,i)=>`<tr class="ckrow"><td>${esc(x.date)}${x.date>today()?'<small>예정</small>':''}</td><td>${esc(x.h.owner)}<small>${esc(accountName(x.h.accountId))}</small></td><td><b>${esc(x.h.name)}</b><small>${esc(x.h.symbol)}</small></td><td class="num"><b>${pxT(r2(x.net,x.cur),x.cur)}</b>${x.cur!=='KRW'?`<small>${fmt(won(x.net,x.cur))}</small>`:''}</td><td style="white-space:nowrap"><button class="btn-sm" onclick="checkReceive(${i})">받음</button> <button class="secondary btn-sm" onclick="checkEdit(${i})">금액 입력</button> <button class="ghost btn-sm" onclick="checkSkip(${i})">건너뛰기</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">지난달·이번 달 예상 배당은 모두 기록했어요.</td></tr>';
+ if(tb)tb.innerHTML=list.length?list.map((x,i)=>`<tr class="ckrow"><td>${esc(x.date)}${x.date>today()?'<small>예정</small>':''}</td><td>${esc(x.h.owner)}<small>${esc(accountName(x.h.accountId))}</small></td><td><b>${esc(x.h.name)}</b><small>${esc(x.h.symbol)}</small></td><td class="num"><b>${pxT(r2(x.net,x.cur),x.cur)}</b>${x.cur!=='KRW'?`<small>${fmt(won(x.net,x.cur))}</small>`:''}</td><td style="white-space:nowrap"><button class="btn-sm" onclick="checkReceive(${i})">받음</button> <button class="secondary btn-sm" onclick="checkEdit(${i})">금액 입력</button> <button class="ghost btn-sm" onclick="checkSkip(${i})">건너뛰기</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">이번 달·다음 달 예상 배당은 모두 기록했어요.</td></tr>';
+ {const sm=document.getElementById('divCheckSum');if(sm){const now=new Date(),cm=now.getMonth()+1,nm=cm%12+1,by={};list.forEach(x=>{const m=Number(x.ym.slice(5));by[m]=(by[m]||0)+won(x.net,x.cur)});sm.textContent=list.length?`예상 세후 · ${cm}월 ${fmt(by[cm]||0)} · ${nm}월 ${fmt(by[nm]||0)}`:'이번 달·다음 달 예상 배당 중 아직 기록하지 않은 것'}}
  const dash=document.getElementById('dashDivCheck');
  if(dash){const due=list.filter(x=>x.date<=today());dash.classList.toggle('hidden',!due.length);if(due.length)document.getElementById('dashDivCheckText').innerHTML=`입금됐을 배당 <b>${due.length}건</b>이 아직 기록되지 않았어요 · 예상 세후 ${fmt(due.reduce((a,x)=>a+won(x.net,x.cur),0))}`}
 }
@@ -2605,7 +2621,7 @@ function eduFitEl(el){if(el.tagName==='TEXTAREA'){if(!el.offsetParent)return;el.
  if(ctx){ctx.font=`${cs.fontWeight||400} ${cs.fontSize||'13px'} ${cs.fontFamily||'sans-serif'}`;tw=ctx.measureText(t).width}
  if(!(tw>0)){let w=0;for(const ch of t)w+=/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af\u4e00-\u9fff]/.test(ch)?1.8:1;tw=w*7.2}
  const pad=(parseFloat(cs.paddingLeft)||7)+(parseFloat(cs.paddingRight)||7)+(parseFloat(cs.borderLeftWidth)||1)+(parseFloat(cs.borderRightWidth)||1);
- el.style.width=Math.ceil(Math.max(sel?44:34,tw*1.06+pad+(sel?36:10)))+'px'}
+ const isNum=el.type==='number';el.style.width=Math.ceil(Math.max(sel?44:isNum?66:34,tw*1.08+pad+(sel?36:isNum?16:12)))+'px'}
 function planFit(){const sv=document.getElementById('sim');if(sv&&sv.classList.contains('hidden'))return;document.querySelectorAll('#planPhases input,#planIncomes input:not([type=checkbox]),#planIncomes select').forEach(el=>{eduFitEl(el);if(el.dataset.f==='name')el.style.minWidth='120px'})}
 document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#planPhases,#planIncomes')&&t.type!=='checkbox')eduFitEl(t)});
 document.addEventListener('change',e=>{const t=e.target;if(t.tagName==='SELECT'&&t.closest&&t.closest('#planIncomes'))eduFitEl(t)});
@@ -3101,7 +3117,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-25b';
+const APP_VERSION='2026-12-25d';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
