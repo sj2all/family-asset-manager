@@ -163,6 +163,7 @@ tbody.rowtap>tr{cursor:pointer}tbody.rowtap>tr:hover td{background:#f6f8fe}td.ro
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
 .pcfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pcfilt:empty{display:none}.pcfilt select{width:auto;max-width:100%;min-width:0;padding:6px 10px;font-size:13px}.pcfilt .seg button.on{background:white;color:var(--ink);box-shadow:0 1px 2px #18294a1a}
 .shead{width:0;overflow:visible}.shbox{box-sizing:border-box}
+.taxdetail{margin-top:12px;border-top:1px solid var(--line,#e5e7eb);padding-top:8px}.taxdetail summary{cursor:pointer;font-size:13px;font-weight:600}.taxsteps{font-size:12px}.taxsteps p{margin:6px 0}.taxsteps h4{font-size:13px;margin:12px 0 4px}table.taxdet td,table.taxdet th{font-size:12px}
 </style>
 </head>
 <body>
@@ -2251,7 +2252,7 @@ function guessTaxKind(market,name){if(market!=='KR')return 'OVERSEAS';return /�
 function taxKind(symbol,market,name){const o=db.taxKind&&db.taxKind[String(symbol).toUpperCase()];return TAX_KINDS[o]?o:guessTaxKind(market,name)}
 function taxEngine(year,extra){
  const cfg=taxCfg(),Y=String(year),fx0=currentFx(),owners={};
- const blankO=()=>({overseasGain:0,overseasSales:[],fundGain:0,divGross:0,divNet:0,forecastDiv:0,unrealOverseas:0,estFx:false});
+ const blankO=()=>({overseasGain:0,overseasSales:[],fundGain:0,divGross:0,divNet:0,forecastDiv:0,unrealOverseas:0,estFx:false,divList:[],fundList:[],fcList:[],shDiv:0});
  const O=o=>owners[o]||(owners[o]=blankO());O('본인');O('배우자');
  const lots={},sales=[];
  const evs=[...db.openingBalances.map(x=>({...x,_k:'O'})),...db.trades.map(x=>({...x,_k:'T'}))];if(extra)evs.push({...extra,_k:'T',_extra:true});
@@ -2265,15 +2266,46 @@ function taxEngine(year,extra){
    sales.push({id:t.id,date:t.date,owner:t.owner,accountId:t.accountId,symbol:sym,name:t.name||L.name,market:t.market||L.market,currency:t.currency,quantity:num(t.quantity),proceeds,cost,gain:proceeds-cost,est:e,fx,extra:!!t._extra})}
   L.name=t.name||L.name;L.market=t.market||L.market;L.owner=t.owner||L.owner});
  sales.forEach(s=>{if(!String(s.date||'').startsWith(Y)||isSheltered(s.accountId))return;const o=O(s.owner),k=taxKind(s.symbol,s.market,s.name);s.kind=k;
-  if(k==='OVERSEAS'){o.overseasGain+=s.gain;o.overseasSales.push(s);if(s.est)o.estFx=true}else if(k==='KR_FUND'&&s.gain>0)o.fundGain+=s.gain});
- db.dividends.forEach(d=>{if(d.status!=='RECEIVED'||!String(d.date||'').startsWith(Y)||isSheltered(d.accountId))return;const fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):fx0):1,o=O(d.owner);o.divGross+=num(d.gross)*fx;o.divNet+=(num(d.gross)-num(d.tax))*fx});
+  if(k==='OVERSEAS'){o.overseasGain+=s.gain;o.overseasSales.push(s);if(s.est)o.estFx=true}else if(k==='KR_FUND'){o.fundList.push(s);if(s.gain>0)o.fundGain+=s.gain}});
+ db.dividends.forEach(d=>{if(d.status!=='RECEIVED'||!String(d.date||'').startsWith(Y))return;const fx=d.currency==='USD'?(num(d.fx)>0?num(d.fx):fx0):1,o=O(d.owner);if(isSheltered(d.accountId)){o.shDiv+=num(d.gross)*fx;return}o.divGross+=num(d.gross)*fx;o.divNet+=(num(d.gross)-num(d.tax))*fx;o.divList.push({date:d.date,symbol:String(d.symbol||'').toUpperCase(),accountId:d.accountId,gross:num(d.gross)*fx,usd:d.currency==='USD',estFx:d.currency==='USD'&&!(num(d.fx)>0)})});
  const hs=holdings(),now=new Date();
- if(Number(year)===now.getFullYear()){const cm=now.getMonth()+1;hs.forEach(h=>{if(isSheltered(h.accountId))return;const o=O(h.owner);for(let m=cm;m<=12;m++){if(m===cm&&db.dividends.some(d=>d.accountId===h.accountId&&String(d.symbol).toUpperCase()===h.symbol&&String(d.date||'').slice(0,7)===ymKey(Number(year),m)))continue;o.forecastDiv+=won(h.planGross[m],h.quoteCurrency)}})}
+ if(Number(year)===now.getFullYear()){const cm=now.getMonth()+1;hs.forEach(h=>{if(isSheltered(h.accountId))return;const o=O(h.owner);for(let m=cm;m<=12;m++){if(m===cm&&db.dividends.some(d=>d.accountId===h.accountId&&String(d.symbol).toUpperCase()===h.symbol&&String(d.date||'').slice(0,7)===ymKey(Number(year),m)))continue;const v=won(h.planGross[m],h.quoteCurrency);o.forecastDiv+=v;if(v>0)o.fcList.push({m,symbol:h.symbol,name:h.name,accountId:h.accountId,v})}})}
  Object.values(lots).forEach(L=>{if(isSheltered(L.accountId)||taxKind(L.symbol,L.market,L.name)!=='OVERSEAS')return;const qty=L.q.reduce((a,l)=>a+l.qty,0);if(!(qty>1e-9))return;const h=hs.find(x=>x.accountId===L.accountId&&x.symbol===L.symbol);if(!h)return;O(L.owner).unrealOverseas+=h.wonValue-L.q.reduce((a,l)=>a+l.qty*l.unit,0)});
  Object.values(owners).forEach(o=>{o.cgtBase=Math.max(0,o.overseasGain-cfg.cgtDeduction);o.cgt=o.cgtBase*cfg.cgtRate/100;o.deductLeft=Math.max(0,cfg.cgtDeduction-Math.max(0,o.overseasGain));o.finActual=o.divGross+o.fundGain;o.finExpected=o.finActual+o.forecastDiv});
  return {owners,sales,cfg,lots};
 }
 let taxYear=null;
+/* 금융소득 합계가 어떻게 나왔는지: 항목별로 펼쳐 보기 */
+function taxSecName(sym){const u=String(sym||'').toUpperCase();const x=[...db.securities,...db.openingBalances,...db.trades].find(z=>String(z.symbol||'').toUpperCase()===u&&z.name);return x?x.name:u}
+function taxFinDetail(o,cfg,cur){
+ const row=(a,b,c,d)=>`<tr><td>${a}</td><td>${b}</td><td class="num">${c}</td>${d===undefined?'':`<td class="num">${d}</td>`}</tr>`;
+ // 받은 배당: 종목·계좌별로 묶기
+ const g={};o.divList.forEach(d=>{const k=d.symbol+'|'+d.accountId,x=g[k]||(g[k]={symbol:d.symbol,accountId:d.accountId,n:0,v:0,est:false});x.n++;x.v+=d.gross;if(d.estFx)x.est=true});
+ const dv=Object.values(g).sort((a,b)=>b.v-a.v);
+ const fg={};o.fcList.forEach(f=>{const k=f.symbol+'|'+f.accountId,x=fg[k]||(fg[k]={symbol:f.symbol,name:f.name,accountId:f.accountId,ms:[],v:0});x.ms.push(f.m);x.v+=f.v});
+ const fc=Object.values(fg).sort((a,b)=>b.v-a.v);
+ const fu=o.fundList.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const fin=cur?o.finExpected:o.finActual;
+ const tbl=(head,body,foot)=>`<div class="tablewrap"><table class="compact taxdet"><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${foot?`<tfoot><tr>${foot}</tr></tfoot>`:''}</table></div>`;
+ let h=`<details class="taxdetail"><summary>어떻게 계산했나요</summary>
+<div class="taxsteps">
+<p><b>합계 = ① 받은 배당 (세전) + ② 국내상장 해외 ETF 매매차익${cur?' + ③ 올해 남은 예상 배당 (세전)':''}</b></p>
+<p>${fmt(o.divGross)} + ${fmt(o.fundGain)}${cur?' + '+fmt(o.forecastDiv):''} = <b>${fmt(fin)}</b></p>
+<p class="muted">ISA·연금저축·IRP·퇴직연금 계좌는 넣지 않아요${o.shDiv>0?` (이 계좌들에서 받은 배당 ${fmt(o.shDiv)} 빠짐)`:''}. 원화가 아닌 배당은 받은 날 환율, 없으면 지금 환율로 바꿨어요.</p>
+<h4>① 받은 배당 (세전) ${fmt(o.divGross)}</h4>
+${dv.length?tbl('<th>종목</th><th>계좌</th><th class="num">횟수</th><th class="num">세전</th>',dv.map(x=>row(`${esc(taxSecName(x.symbol))}${x.est?' <small>지금 환율</small>':''}`,esc(accountName(x.accountId)),x.n+'번',fmt(x.v))).join('')):'<p class="muted">이 해에 받은 배당이 없어요.</p>'}
+<h4>② 국내상장 해외 ETF 매매차익 ${fmt(o.fundGain)}</h4>
+${fu.length?tbl('<th>날짜·종목</th><th>계좌</th><th class="num">차익</th>',fu.map(x=>row(`${esc(x.date)} ${esc(x.name||x.symbol)}`,esc(accountName(x.accountId)),`<span class="${cls(x.gain)}">${sgn(x.gain)}</span>`)).join(''))+'<p class="muted">이익 난 매도만 더해요. 손실은 빼지 않아요. 종목 구분은 아래 \'종목 세금 유형\'에서 바꿀 수 있어요.</p>':'<p class="muted">이 해에 매도가 없어요.</p>'}
+${cur?`<h4>③ 올해 남은 예상 배당 (세전) ${fmt(o.forecastDiv)}</h4>
+${fc.length?tbl('<th>종목</th><th>계좌</th><th class="num">달</th><th class="num">예상 세전</th>',fc.map(x=>`<tr><td>${esc(x.name||x.symbol)}</td><td>${esc(accountName(x.accountId))}</td><td class="num">${x.ms.join('·')}월</td><td class="num">${fmt(x.v)}</td></tr>`).join(''))+'<p class="muted">지금 보유 수량 × 종목별 예상 배당으로 계산해요. 이번 달에 이미 받은 종목은 이번 달을 빼요.</p>':'<p class="muted">올해 남은 예상 배당이 없어요.</p>'}`:''}
+<h4>기준</h4>
+<p>종합과세 기준 <b>${fmt(cfg.finThreshold)}</b>: 합계가 넘으면 넘은 금액이 다른 소득과 합쳐 과세돼요. 지금 ${fin>=cfg.finThreshold?fmt(fin-cfg.finThreshold)+' 넘어요':fmt(cfg.finThreshold-fin)+' 남았어요'}.</p>
+<p>건보료 기준 <b>${fmt(cfg.hiThreshold)}</b>: 넘으면 피부양자 자격을 잃을 수 있고, 지역가입자는 금융소득 전액이 보험료 소득에 들어가요. 지금 ${fin>=cfg.hiThreshold?fmt(fin-cfg.hiThreshold)+' 넘어요':fmt(cfg.hiThreshold-fin)+' 남았어요'}.</p>
+<p class="muted">두 기준 금액은 아래 '세율·기준 설정'에서 바꿀 수 있어요. 이 화면은 금액을 계산하지 않고, 기준을 넘는지만 봐요.</p>
+</div></details>`;
+ return h;
+}
+
 function meterHTML(v,limit){const p=limit>0?v/limit*100:0;return `<div class="meter ${p>=100?'over':p>=80?'warn':''}"><div style="width:${Math.min(100,Math.max(0,p))}%"></div></div><div class="muted" style="font-size:11px;margin-top:3px">${fmt(v)} / ${fmt(limit)} (${p.toFixed(0)}%)</div>`}
 function renderTax(){
  const sel=document.getElementById('taxYear');if(!sel)return;
@@ -2292,7 +2324,7 @@ ${o.estFx?'<div class="muted" style="font-size:11px">일부 거래에 환율이 
 <div class="kv"><span>받은 배당 (세전)</span><b>${fmt(o.divGross)}</b><span>국내상장 해외 ETF 매매차익</span><b>${fmt(o.fundGain)}</b>${cur?`<span>올해 남은 예상 배당 (세전)</span><b>${fmt(o.forecastDiv)}</b>`:''}<span><b>${cur?'올해 예상 합계':'합계'}</b></span><b>${fmt(fin)}</b></div>
 <div style="font-size:12px;margin:8px 0 4px">종합과세 기준</div>${meterHTML(fin,cfg.finThreshold)}
 <div style="font-size:12px;margin:8px 0 4px">건보료 금융소득 기준</div>${meterHTML(fin,cfg.hiThreshold)}
-<p style="font-size:13px;margin:10px 0 0">${status}</p></div>`}).join('');
+<p style="font-size:13px;margin:10px 0 0">${status}</p>${taxFinDetail(o,cfg,cur)}</div>`}).join('');
  const rows=T.sales.filter(s=>String(s.date||'').startsWith(String(taxYear))&&s.kind==='OVERSEAS'&&!isSheltered(s.accountId)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  document.getElementById('taxSales').innerHTML=rows.length?rows.map(s=>`<tr><td>${esc(s.date)}</td><td>${esc(s.owner)}</td><td>${esc(s.name)} (${esc(s.symbol)})</td><td class="num">${qtyFmt(s.quantity)}</td><td class="num">${fmt(s.proceeds)}</td><td class="num">${fmt(s.cost)}</td><td class="num ${cls(s.gain)}"><b>${sgn(s.gain)}</b></td><td>${s.currency==='USD'?(s.est?'<span class="muted">추정</span>':s.fx.toLocaleString('ko-KR')):'—'}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">이 해에 해외주식 매도 기록이 없어요.</td></tr>';
  const syms=new Map();[...db.securities,...db.openingBalances,...db.trades].forEach(x=>{const s=String(x.symbol||'').toUpperCase();if(s&&!syms.has(s))syms.set(s,{symbol:s,name:x.name||s,market:x.market})});
@@ -3119,7 +3151,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-25e';
+const APP_VERSION='2026-12-25f';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
