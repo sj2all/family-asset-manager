@@ -162,6 +162,7 @@ tbody.rowtap>tr{cursor:pointer}tbody.rowtap>tr:hover td{background:#f6f8fe}td.ro
 .combo-chart.divplan-chart{width:auto;min-width:0;max-width:none;height:auto}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;appearance:none;margin:0}
 .pcfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pcfilt:empty{display:none}.pcfilt select{width:auto;max-width:100%;min-width:0;padding:6px 10px;font-size:13px}.pcfilt .seg button.on{background:white;color:var(--ink);box-shadow:0 1px 2px #18294a1a}
+.shead{width:0;overflow:visible}.shbox{box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -2929,7 +2930,7 @@ function renderHomeTrend(){
   +(iMax>0&&iMax<R.length-1?`<text x="${Math.min(W-60,Math.max(30,X(iMax)))}" y="${Math.max(11,Y(R[iMax].v)-5)}" font-size="11" fill="#344054" text-anchor="middle">최고 ${esc(compactWon(R[iMax].v))}</text>`:'')+`</svg>`;
 }
 document.querySelectorAll('#htSeg button').forEach(b=>b.addEventListener('click',()=>{htRange=Number(b.dataset.r);try{localStorage.setItem('fam_htr',String(htRange))}catch(e){}renderHomeTrend()}));
-try{new ResizeObserver(()=>renderHomeTrend()).observe(document.getElementById('htChart'))}catch(e){}
+try{let hw=-1,hr=0;new ResizeObserver(es=>{const w=Math.round(es[0].contentRect.width);if(!w||Math.abs(w-hw)<2)return;hw=w;cancelAnimationFrame(hr);hr=requestAnimationFrame(()=>renderHomeTrend())}).observe(document.getElementById('htChart'))}catch(e){}
 /* ---------- 거래내역: 종목별 '산 값 대비 지금' 막대 ---------- */
 function renderTxBars(rows){
  const box=document.getElementById('txBars');if(!box)return;
@@ -2958,7 +2959,7 @@ mergeTips();
 document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label,summary'))return;const tr=e.target.closest('tbody tr');if(!tr)return;const c=tr.querySelector(':scope>td.rowed');if(!c)return;const del=c.dataset.del;try{new Function(c.dataset.ed)()}catch(err){console.error(err);return}
  const dlg=document.getElementById('editDlg'),f=document.getElementById('editForm');if(!dlg||!dlg.open||!f||!del)return;const box=f.querySelector('.fields')||f;if(box.querySelector('.holddel'))return;const dz=document.createElement('div');dz.className='wide holddel';dz.innerHTML='<button type="button" class="danger btn-sm">삭제</button>';dz.querySelector('button').onclick=()=>{closeEditor();new Function(del)()};box.appendChild(dz)});
 /* 긴 표 칸 제목 고정 준비 (줄 6개 이상, 그릴 때·크기 바뀔 때만 실행. 스크롤 중 세로 위치는 손대지 않음) */
-function shTabsH(){const t=document.querySelector('.tabs');if(t)document.documentElement.style.setProperty('--tabsH',t.offsetHeight+'px')}
+let shTabsLast='';function shTabsH(){const t=document.querySelector('.tabs');if(!t)return;const v=t.offsetHeight+'px';if(v!==shTabsLast){shTabsLast=v;document.documentElement.style.setProperty('--tabsH',v)}}
 function shOk(w){const t=w.querySelector(':scope>table');return t&&t.tHead&&t.tBodies[0]&&t.tBodies[0].rows.length>=6&&!t.classList.contains('ftab')&&!w.closest('#perfCard')}
 function shMeasure(w){const sw=w.parentNode,hd=sw&&sw.querySelector&&sw.querySelector(':scope>.shead');if(!hd)return null;const t=w.querySelector(':scope>table');if(!t||!t.tHead)return null;if(!t.offsetWidth)return {w,sw,hd,t,src:t.tHead.innerHTML,part:true};
  return {w,sw,hd,t,src:t.tHead.innerHTML,tw:t.offsetWidth,ws:[...t.tHead.rows[0].cells].map(c=>c.getBoundingClientRect().width),hh:t.tHead.offsetHeight,ww:w.offsetWidth,sl:w.scrollLeft}}
@@ -2970,14 +2971,15 @@ function shApply(m){if(!m)return;const box=m.hd.firstChild;
  if(box.scrollLeft!==m.sl)box.scrollLeft=m.sl}
 function shFit(w){shApply(shMeasure(w))}
 function shFitAll(ws){ws.map(shMeasure).forEach(shApply)}
-const shRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>shFitAll(es.map(e=>e.target.closest('.tablewrap')).filter(Boolean))):null;
+const shPend=new Set();let shRaf=0;const shHits=new WeakMap();
+const shRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{const now=Date.now();es.forEach(e=>{const t=e.target,h=shHits.get(t)||{n:0,at:now};if(now-h.at>2000){h.n=0;h.at=now}h.n++;shHits.set(t,h);if(h.n>8){try{shRO.unobserve(t)}catch(x){}return}const w=t.closest('.tablewrap');if(w)shPend.add(w)});if(shPend.size&&!shRaf)shRaf=requestAnimationFrame(()=>{shRaf=0;const ws=[...shPend];shPend.clear();shFitAll(ws)})}):null;
 function shSetup(){shTabsH();document.querySelectorAll('.tablewrap').forEach(w=>{if(w.classList.contains('shbox'))return;const on=w.parentNode&&w.parentNode.classList&&w.parentNode.classList.contains('shwrap');
  if(!shOk(w)){if(on){const sw=w.parentNode;sw.parentNode.insertBefore(w,sw);sw.remove()}return}
  if(!on){const sw=document.createElement('div');sw.className='shwrap';const hd=document.createElement('div');hd.className='shead';hd.setAttribute('aria-hidden','true');const box=document.createElement('div');box.className='shbox';hd.appendChild(box);
   box.addEventListener('click',e=>{const th=e.target.closest('th');if(!th)return;const i=[...th.parentNode.children].indexOf(th),o=w.querySelector(':scope>table').tHead.rows[0].cells[i];if(o)o.click();setTimeout(()=>shFit(w),60)});
   w.parentNode.insertBefore(sw,w);sw.appendChild(hd);sw.appendChild(w);w.addEventListener('scroll',()=>{box.scrollLeft=w.scrollLeft},{passive:true});const t=w.querySelector(':scope>table');if(shRO){shRO.observe(t)}}
  });shFitAll([...document.querySelectorAll('.shwrap>.tablewrap')]);document.querySelectorAll('tbody').forEach(tb=>tb.classList.toggle('rowtap',!!tb.querySelector(':scope>tr>td.rowed')))}
-{let mt=0;new MutationObserver(ms=>{if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&(n.classList.contains('shwrap')||n.classList.contains('tablewrap')&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shwrap')||n.tagName==='TABLE'&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shbox')))))return;clearTimeout(mt);mt=setTimeout(shSetup,60)}).observe(document.body,{childList:true,subtree:true})}
+{let mt=0;new MutationObserver(ms=>{if(ms.every(m=>[...m.addedNodes,...m.removedNodes].every(n=>n.nodeType===1&&(n.classList.contains('shwrap')||n.classList.contains('tablewrap')&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shwrap')||n.tagName==='TABLE'&&n.parentNode&&n.parentNode.classList&&n.parentNode.classList.contains('shbox')))))return;if(mt)return;mt=setTimeout(()=>{mt=0;shSetup()},250)}).observe(document.body,{childList:true,subtree:true})}
 window.addEventListener('resize',()=>{shTabsH();shFitAll([...document.querySelectorAll('.shwrap>.tablewrap')])});
 document.addEventListener('click',e=>{if(e.target.closest('.tabs button'))setTimeout(shSetup,80)});
 
@@ -3117,7 +3119,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-25d';
+const APP_VERSION='2026-12-25e';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
