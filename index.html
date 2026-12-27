@@ -3123,8 +3123,13 @@ mergeTips();
 
 
 /* 줄을 누르면 수정 창(줄 끝 수정·삭제 버튼 대신). 삭제는 수정 창 맨 아래 */
-document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label,summary'))return;const tr=e.target.closest('tbody tr');if(!tr)return;const c=tr.querySelector(':scope>td.rowed');if(!c)return;const del=c.dataset.del;try{new Function(c.dataset.ed)()}catch(err){console.error(err);return}
- const dlg=document.getElementById('editDlg'),f=document.getElementById('editForm');if(!dlg||!dlg.open||!f||!del)return;const box=f.querySelector('.fields')||f;if(box.querySelector('.holddel'))return;const dz=document.createElement('div');dz.className='wide holddel';dz.innerHTML='<button type="button" class="danger btn-sm">삭제</button>';dz.querySelector('button').onclick=()=>{closeEditor();new Function(del)()};box.appendChild(dz)});
+/* 줄 누르기 동작: 'editCash("id")' 같은 글을 정해진 함수 이름과 인자로 풀어서 부름 (페이지 보안 설정이 문자열 실행을 막음) */
+function runRowAct(code){const m=/^\s*([A-Za-z]\w*)\(([\s\S]*)\)\s*$/.exec(String(code||''));if(!m)return false;
+ const F={editTrade,editOpening,editCash,editInterest,editAccount,editOther,editDeposit,editDividend,editHistory,editSnapshot,deleteAccount,removeItem}[m[1]];if(typeof F!=='function')return false;
+ let a;try{a=JSON.parse('['+m[2].replace(/'([^'"\\]*)'/g,'"$1"')+']')}catch(e){console.error('row action',code,e);return false}
+ if(!a.every(x=>typeof x==='string'||typeof x==='number'))return false;F(...a);return true}
+document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,textarea,label,summary'))return;const tr=e.target.closest('tbody tr');if(!tr)return;const c=tr.querySelector(':scope>td.rowed');if(!c)return;const del=c.dataset.del;try{if(!runRowAct(c.dataset.ed))return}catch(err){console.error(err);return}
+ const dlg=document.getElementById('editDlg'),f=document.getElementById('editForm');if(!dlg||!dlg.open||!f||!del)return;const box=f.querySelector('.fields')||f;if(box.querySelector('.holddel'))return;const dz=document.createElement('div');dz.className='wide holddel';dz.innerHTML='<button type="button" class="danger btn-sm">삭제</button>';dz.querySelector('button').onclick=()=>{closeEditor();runRowAct(del)};box.appendChild(dz)});
 /* 긴 표 칸 제목 고정 준비 (줄 6개 이상, 그릴 때·크기 바뀔 때만 실행. 스크롤 중 세로 위치는 손대지 않음) */
 let shTabsLast='';function shTabsH(){const t=document.querySelector('.tabs');if(!t)return;const v=t.offsetHeight+'px';if(v!==shTabsLast){shTabsLast=v;document.documentElement.style.setProperty('--tabsH',v)}}
 function shOk(w){const t=w.querySelector(':scope>table');return t&&t.tHead&&t.tBodies[0]&&t.tBodies[0].rows.length>=6&&!t.classList.contains('ftab')&&!w.closest('#perfCard')}
@@ -3286,7 +3291,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-27h';
+const APP_VERSION='2026-12-27i';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
