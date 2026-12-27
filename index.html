@@ -164,6 +164,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 .pcfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pcfilt:empty{display:none}.pcfilt select{width:auto;max-width:100%;min-width:0;padding:6px 10px;font-size:13px}.pcfilt .seg button.on{background:white;color:var(--ink);box-shadow:0 1px 2px #18294a1a}
 .shead{width:0;overflow:visible}.shbox{box-sizing:border-box}
 .taxdetail{margin-top:12px;border-top:1px solid var(--line,#e5e7eb);padding-top:8px}.taxdetail summary{cursor:pointer;font-size:13px;font-weight:600}.taxsteps{font-size:12px}.taxsteps p{margin:6px 0}.taxsteps h4{font-size:13px;margin:12px 0 4px}table.taxdet td,table.taxdet th{font-size:12px}
+.benchsum{font-size:13px;margin:6px 0 4px;line-height:1.6}.benchsum b{font-weight:700}#benchChart svg{display:block;width:100%}#benchChart text{font-size:11px;fill:#667085}.lgme,.lgnq{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}.lgme{background:#4c75ff}.lgnq{background:#f5a54a}
+.shtog{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.shtog input{margin:0 2px 0 0;width:auto}
 </style>
 </head>
 <body>
@@ -214,11 +216,15 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 <section id="growth" class="hidden">
 <div id="perfCards" class="grid section"></div>
 <div class="card section"><div class="row"><h2>자산 추이</h2><span class="row" style="gap:8px;flex-wrap:wrap"><button class="secondary" onclick="openFlow()">+ 입금·출금</button><button onclick="saveSnapshot()">지금 자산 저장</button></span></div>
- <details class="tip"><summary>설명</summary><p>시세를 받으면 하루 한 번 그날 자산이 자동으로 저장되고, 달마다 마지막 기록이 남아 추이가 이어져요. 막대는 투자계좌 총액(주식·ETF 평가액, 현금관리 예금 제외), 점선은 누적 순입금이라 둘의 차이가 누적 수익이에요. 계좌에 돈을 넣거나 뺄 때 '+ 입금·출금'에 넣어 두면 수익률에서 빠져요.</p></details>
+ <details class="tip"><summary>설명</summary><p>시세를 받으면 하루 한 번 그날 자산이 자동으로 저장되고, 달마다 마지막 기록이 남아 추이가 이어져요. 막대는 투자계좌 총액(주식·ETF 평가액, 현금관리 예금 제외), 점선은 누적 순입금이라 둘의 차이가 누적 수익이에요. 계좌에 돈을 넣거나 뺄 때 '+ 입금·출금'에 넣어 두면 수익률에서 빠져요. 주황 선은 첫 달 총액과 그 뒤 입금·출금을 모두 나스닥100(QQQ, 배당 포함, 원화)에 넣었다면 얼마였을지예요. 입금·출금은 그달 말에 넣은 것으로 봐요.</p></details>
  <div id="perfBox"></div>
  <details id="missDet" style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">빠진 달 총액 넣기</summary>
  <p class="muted" style="font-size:12px;line-height:1.6">자동 저장이 없던 달의 투자계좌 총액을 넣으면 그래프와 수익률이 그달로 나뉘어요. 같은 달에 자동 저장이 있으면 자동 저장 값을 써요.</p>
  <form id="historyForm"><label>연도<input name="year" type="number" min="1990" max="2100" step="1" required></label><label>월<select name="month"><option value="1">1월</option><option value="2">2월</option><option value="3">3월</option><option value="4">4월</option><option value="5">5월</option><option value="6">6월</option><option value="7">7월</option><option value="8">8월</option><option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option></select></label><label>투자계좌 총액 (원)<input name="total" type="number" min="0" step="1" required></label><label class="wide">메모<input name="note" placeholder="선택"></label><button class="wide">그달 총액 저장</button></form></details>
+</div>
+<div class="card section" id="benchCard"><div class="row"><h2>나스닥과 비교</h2><span class="row" style="gap:6px;flex-wrap:wrap"><span class="seg" id="benchCur"><button data-c="krw">원화</button><button data-c="usd">달러</button></span><span class="seg" id="benchRange"><button data-r="12">1년</button><button data-r="36">3년</button><button data-r="0">전체</button></span></span></div>
+ <details class="tip"><summary>설명</summary><p>내 수익률은 위 자산 추이의 시간가중 수익률이라 입금·출금 효과가 빠져 있어요. 나스닥은 나스닥100을 따라가는 QQQ의 달마다 마지막 종가(배당 재투자 포함)예요. 원화는 그달 원/달러 환율을 곱한 값이라 환율 변화가 들어가고, 달러는 환율을 빼고 봐요. 두 선 모두 고른 기간 첫 달을 0%로 맞췄어요. 나스닥 기록은 온라인에서 이 탭을 열 때 하루 한 번 받아 저장해서 오프라인 파일에도 들어가요.</p></details>
+ <div id="benchSum" class="benchsum"></div><div id="benchChart" class="chart-wrap"></div><div class="htfoot" id="benchLeg"><span><i class="lgme"></i>내 수익률 (시간가중)</span><span><i class="lgnq"></i>나스닥100 (QQQ)</span></div>
 </div>
 <div class="card section"><div class="row"><h2>입금·출금 기록</h2><span class="muted" style="font-size:11px" id="depositSum"></span></div>
  <p class="muted" style="font-size:12px;line-height:1.6;margin:0">입금·출금은 <button type="button" class="linkbtn" onclick="goAccounts()">설정·데이터 탭의 계좌 관리</button>에 등록한 계좌에 연결돼요. 계좌별 합계로 어느 계좌에 얼마를 넣었는지 볼 수 있어요.</p>
@@ -1208,10 +1214,10 @@ function perfCalc(){
  return {months,rows,deps,after,afterSum:after.reduce((a,d)=>a+num(d.amount),0),years,cagr,vol,mdd,mddAt,irr:xirr(cfs),yearsTbl,last,lastYm,flow12,opening};
 }
 function axisWon(v){const s=v<0?'−':'',a=Math.abs(v);if(a>=1e8)return s+(a/1e8).toFixed(a>=1e9?0:1).replace(/\.0$/,'')+'억';if(a>=1e4)return s+Math.round(a/1e4).toLocaleString('ko-KR')+'만';return s+Math.round(a)}
-function perfBarSvg(R,hasDep,MS){MS=MS||R.map(r=>({ym:r.ym,row:r,flow:r.flow,cum:r.cum}));
+function perfBarSvg(R,hasDep,MS){MS=MS||R.map(r=>({ym:r.ym,row:r,flow:r.flow,cum:r.cum}));const SH=benchShow?benchShadow(R,MS):null;
  const k=ym=>{const [y,m]=ym.split('-').map(Number);return y*12+m-1},i0=k(R[0].ym),n=k(R.at(-1).ym)-i0+1;
  const W=760,H=310,L=54,R0=12,T=16,B=30,pw=W-L-R0,ph=H-T-B,st=pw/n,bw=Math.max(2,Math.min(26,st*.7));
- const vs=[...R.map(r=>r.value),...(hasDep?MS.map(m=>m.cum):[])];const hi=Math.max(1,...vs)*1.06,lo=Math.min(0,...vs);
+ const vs=[...R.map(r=>r.value),...(hasDep?MS.map(m=>m.cum):[]),...(SH?SH.map(p=>p.v):[])];const hi=Math.max(1,...vs)*1.06,lo=Math.min(0,...vs);
  const Y=v=>T+(1-(v-lo)/(hi-lo))*ph,X=r=>L+(k(r.ym)-i0+.5)*st;let g='',b='',ln='',hv='';
  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*(1-i/4),y=T+ph*i/4;g+=`<line x1="${L}" y1="${y}" x2="${W-R0}" y2="${y}" stroke="#e8edf5"/><text x="${L-6}" y="${y+4}" text-anchor="end" font-size="10" fill="#8290a5">${esc(axisWon(v))}</text>`}
  const yEvery=n>36?1:0;
@@ -1222,9 +1228,11 @@ function perfBarSvg(R,hasDep,MS){MS=MS||R.map(r=>({ym:r.ym,row:r,flow:r.flow,cum
   if(r.kind==='snap'&&r.self+r.spouse>0){const hs=h*r.self/(r.self+r.spouse);b+=`<rect x="${x}" y="${base-hs}" width="${bw}" height="${hs}" fill="#4f7df3"/><rect x="${x}" y="${top}" width="${bw}" height="${h-hs}" fill="#f0a34a"/>`}
   else b+=`<rect x="${x}" y="${top}" width="${bw}" height="${h}" fill="#aab4c6"/>`});
  if(hasDep){let d='';MS.forEach((m,i)=>{const x=X(m)-st/2,y=Y(m.cum);d+=i?`H${x.toFixed(1)}V${y.toFixed(1)}`:`M${x.toFixed(1)} ${y.toFixed(1)}`});d+=`H${(X(MS.at(-1))+st/2).toFixed(1)}`;ln=`<path d="${d}" fill="none" stroke="#1f2a44" stroke-width="1.6" stroke-dasharray="5 4"/>`}
- R.forEach(r=>{const x=X(r)-st/2;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(r.ym)}\n투자계좌 총액 ${fmt(r.value)}${r.kind==='snap'&&r.self+r.spouse>0?`\n본인 약 ${compactWon(r.value*r.self/(r.self+r.spouse))} · 배우자 약 ${compactWon(r.value*r.spouse/(r.self+r.spouse))}`:''}${hasDep?`\n누적 순입금 ${fmt(r.cum)}\n누적 수익 ${sgn(r.profit)}`:''}${r.r!==null?`\n월 수익률 ${pct(r.r*100,1)}`:''}</title></rect>`});
+ if(SH&&SH.length>1){ln+=`<polyline fill="none" stroke="#f08a1c" stroke-width="2.2" stroke-linejoin="round" points="${SH.map(p=>X(p).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}"/><circle cx="${X(SH.at(-1)).toFixed(1)}" cy="${Y(SH.at(-1).v).toFixed(1)}" r="3" fill="#f08a1c"/>`}
+ const shAt=ym=>{const p=SH&&SH.find(q=>q.ym===ym);return p?`\n나스닥100에 넣었다면 ${fmt(p.v)}`:''};
+ R.forEach(r=>{const x=X(r)-st/2;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(r.ym)}\n투자계좌 총액 ${fmt(r.value)}${r.kind==='snap'&&r.self+r.spouse>0?`\n본인 약 ${compactWon(r.value*r.self/(r.self+r.spouse))} · 배우자 약 ${compactWon(r.value*r.spouse/(r.self+r.spouse))}`:''}${hasDep?`\n누적 순입금 ${fmt(r.cum)}\n누적 수익 ${sgn(r.profit)}`:''}${r.r!==null?`\n월 수익률 ${pct(r.r*100,1)}`:''}${shAt(r.ym)}</title></rect>`});
  MS.filter(m=>!m.row).forEach(m=>{const x=X(m)-st/2;b+=`<text x="${X(m)}" y="${base-4}" text-anchor="middle" font-size="10" fill="#b45309">?</text>`;hv+=`<rect x="${x.toFixed(1)}" y="${T}" width="${st.toFixed(1)}" height="${ph}" fill="transparent"><title>${esc(m.ym)}\n총액 기록 없음${m.flow?`\n입금·출금 ${sgn(m.flow)}`:''}${hasDep?`\n누적 순입금 ${fmt(m.cum)}`:''}</title></rect>`});
- return `<svg class="combo-chart" style="min-width:560px" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다의 투자계좌 총액 막대와 누적 순입금 점선. 막대가 점선보다 높은 만큼이 누적 수익">${g}${b}${ln}${hv}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>본인·배우자 구분 없음 (예전 기록)</span>${hasDep?'<span><i class="legend-dot" style="background:#1f2a44"></i>누적 순입금 (점선)</span>':''}${MS.some(m=>!m.row)?'<span style="color:#b45309">? 총액 기록 없는 달</span>':''}</div>`;
+ return `<svg class="combo-chart" style="min-width:560px" viewBox="0 0 ${W} ${H}" role="img" aria-label="달마다의 투자계좌 총액 막대와 누적 순입금 점선. 막대가 점선보다 높은 만큼이 누적 수익">${g}${b}${ln}${hv}</svg><div class="chart-legend"><span><i class="legend-dot" style="background:#4f7df3"></i>본인</span><span><i class="legend-dot" style="background:#f0a34a"></i>배우자</span><span><i class="legend-dot" style="background:#aab4c6"></i>본인·배우자 구분 없음 (예전 기록)</span>${hasDep?'<span><i class="legend-dot" style="background:#1f2a44"></i>누적 순입금 (점선)</span>':''}${MS.some(m=>!m.row)?'<span style="color:#b45309">? 총액 기록 없는 달</span>':''}${db.bench&&db.bench.px?`<label class="shtog"><input type="checkbox" id="benchShowChk"${benchShow?' checked':''}><i class="legend-dot" style="background:#f08a1c"></i>같은 돈을 나스닥100에 넣었다면${SH&&SH.length>1?` <b>${compactWon(SH.at(-1).v)}</b>`:''}</label>`:''}</div>`;
 }
 function renderPerf(){
  const box=document.getElementById('perfBox'),cardsEl=document.getElementById('perfCards');if(!box)return;
@@ -1238,7 +1246,7 @@ function renderPerf(){
  <div class="card metric"><small>누적 수익</small><strong class="${hasDep?cls(L.profit):''}">${hasDep?(L.profit<0?'−':'+')+compactWon(Math.abs(L.profit)):'—'}</strong><div class="sub">${hasDep&&L.cum>0?'순입금 대비 '+pc(L.profit/L.cum):'총액 − 누적 순입금'}</div></div>
  <div class="card metric"><small>시간가중 누적수익률</small><strong class="${cls(L.idx-100)}">${R.length>1?pc(L.idx/100-1):'—'}</strong><div class="sub">연평균 ${pc(c.cagr)} · 금액가중(IRR) 연 ${pc(c.irr)}</div></div>`;
  if(R.length<2){box.innerHTML=`<div class="chart-wrap">${perfBarSvg(R,hasDep)}</div><div class="muted" style="font-size:12px">두 달 이상 쌓이면 수익률을 계산해요.</div>`;return}
- const yt=c.yearsTbl.slice().reverse().map(y=>`<tr><td>${esc(y.y)}${y.to.slice(5)!=='12'?`<small>${esc(y.to.slice(5))}월까지</small>`:''}</td><td class="num ${cls(y.ret)}"><b>${pc(y.ret)}</b></td><td class="num ${cls(y.gain)}">${sgn(y.gain)}</td><td class="num">${hasDep?sgn(y.flow):'—'}</td><td class="num">${compactWon(y.end)}</td></tr>`).join('');
+ const yt=c.yearsTbl.slice().reverse().map(y=>`<tr><td>${esc(y.y)}${y.to.slice(5)!=='12'?`<small>${esc(y.to.slice(5))}월까지</small>`:''}</td><td class="num ${cls(y.ret)}"><b>${pc(y.ret)}</b></td>${(()=>{const n=benchRet(y.from,y.to);return `<td class="num ${n===null?'':cls(n)}">${n===null?'—':pc(n)}</td>`})()}<td class="num ${cls(y.gain)}">${sgn(y.gain)}</td><td class="num">${hasDep?sgn(y.flow):'—'}</td><td class="num">${compactWon(y.end)}</td></tr>`).join('');
  const mt=c.months.slice().reverse().map(m=>{const r=m.row;if(!r)return `<tr style="color:#8a5a00"><td>${esc(m.ym)}</td><td><span class="pill" style="background:#fff6e5;color:#8a5a00">총액 없음</span></td><td class="num">—</td><td class="num ${cls(m.flow)}">${m.flow?sgn(m.flow):'—'}</td><td class="num">—</td><td class="num">—</td><td class="num">${hasDep?fmt(m.cum):'—'}</td><td class="num">—</td><td class="num">—</td><td><button class="secondary btn-sm" onclick="fillMissing(${jsq(m.ym)})">총액 넣기</button></td></tr>`;const ed=r.kind==='hist'?'editHistory':'editSnapshot',co=r.kind==='hist'?'history':'snapshots';
   return `<tr><td>${esc(r.ym)}${r.gap>1?`<small>${r.gap}개월치 수익</small>`:''}</td><td>${r.kind==='hist'?'<span class="pill" style="background:#eef0f4;color:#667085">직접 입력</span>':`<span class="pill">${r.date.slice(5)} 저장</span>`}</td><td class="num"><b>${fmt(r.value)}</b></td><td class="num ${cls(m.flow)}">${m.flow?sgn(m.flow):'—'}</td><td class="num ${cls(r.gain)}">${r.gain===null?'—':sgn(r.gain)}</td><td class="num ${cls(r.r)}">${r.r===null?'—':pc(r.r)}</td><td class="num">${hasDep?fmt(r.cum):'—'}</td><td class="num ${cls(r.profit)}">${hasDep?sgn(r.profit):'—'}</td><td class="num ${cls(r.idx-100)}">${pc(r.idx/100-1)}</td><td class="rowed" data-ed="${ed}(${jsq(r.id)})" data-del="removeItem('${co}',${jsq(r.id)})"><span class="chev" aria-hidden="true">›</span></td></tr>`}).join('');
  const gaps=c.months.filter(m=>!m.row).map(m=>m.ym);
@@ -1247,16 +1255,88 @@ function renderPerf(){
  ${c.after.length?`<div class="notice" style="margin-top:10px">마지막 기록(${esc(L.ym)}) 뒤 입금·출금 ${c.after.length}건(${sgn(c.afterSum)})은 다음 자동 저장 때 반영돼요.</div>`:''}
  <div class="chart-note">시간가중 수익률은 입금·출금 효과를 뺀 수익률이에요. 연 변동성 ${c.vol===null?'—':(c.vol*100).toFixed(1)+'%'} · 최대 낙폭 ${pc(c.mdd)}${c.mddAt?' ('+esc(c.mddAt)+')':''}</div>
  <h3 style="font-size:14px;margin:18px 0 6px">연도별 수익률</h3>
- <div class="tablewrap"><table><thead><tr><th>연도</th><th class="num">시간가중</th><th class="num">투자 수익</th><th class="num">순입금</th><th class="num">연말 총액</th></tr></thead><tbody>${yt}</tbody></table></div>
+ <div class="tablewrap"><table><thead><tr><th>연도</th><th class="num">시간가중</th><th class="num">나스닥100</th><th class="num">투자 수익</th><th class="num">순입금</th><th class="num">연말 총액</th></tr></thead><tbody>${yt}</tbody></table></div>
  <details style="margin-top:14px"><summary style="cursor:pointer;font-size:13px;font-weight:600">달별 기록 전체 (${c.months.length}개월)</summary>
  <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>월</th><th>기록</th><th class="num">투자계좌 총액</th><th class="num">입금·출금</th><th class="num">월 수익</th><th class="num">월 수익률</th><th class="num">누적 순입금</th><th class="num">누적 수익</th><th class="num">시간가중 누적</th><th></th></tr></thead><tbody>${mt}</tbody></table></div></details>`;
 }
-function renderPerfSim(c){
+function renderPerfSim(c){try{renderBench(c)}catch(e){console.error(e)}
+
  const el=document.getElementById('simPast');if(!el)return;
  if(!c||c.rows.length<13||c.cagr===null){el.classList.add('hidden');return}
  el.classList.remove('hidden');const pc=v=>v===null||!Number.isFinite(v)?'—':pct(v*100,1);
  el.innerHTML=`<b>내 과거 실적</b> (${esc(c.rows[0].ym)}~${esc(c.last.ym)}, 성장 분석 탭) · 시간가중 연평균 ${pc(c.cagr)} · 연 변동성 ${c.vol===null?'—':(c.vol*100).toFixed(1)+'%'} · 최대 낙폭 ${pc(c.mdd)} · 최근 12개월 순입금 ${c.deps.length?sgn(c.flow12):'—'}. 수익률 가정을 정할 때 참고하세요. 지난 수익이 앞으로도 이어진다는 뜻은 아니에요.`;
 }
+
+
+/* 자산 추이에 겹쳐 그리는 '같은 돈을 나스닥100(QQQ, 원화)에 넣었다면' */
+let benchShow=(()=>{try{return localStorage.getItem('fam_bshow')!=='0'}catch(e){return true}})();
+function benchShadow(R,MS){
+ if(!db.bench||!db.bench.px||!R.length)return null;
+ const s0=R.findIndex(r=>r.value>0&&benchLvl(r.ym,'krw')!==null);if(s0<0)return null;
+ const start=R[s0].ym;let v=R[s0].value,last=benchLvl(start,'krw');const out=[{ym:start,v}];
+ MS.filter(m=>m.ym>start).forEach(m=>{const l=benchLvl(m.ym,'krw');if(l){v*=l/last;last=l}v+=num(m.flow);out.push({ym:m.ym,v:Math.max(0,v)})});
+ return out;
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='benchShowChk'){benchShow=e.target.checked;try{localStorage.setItem('fam_bshow',benchShow?'1':'0')}catch(x){}renderPerf()}});
+/* ---------- 성장 분석: 나스닥100(QQQ)과 비교 ---------- */
+const BENCH_SYM='QQQ';let benchTried=0,benchOld=false,benchErr='';
+let benchCur=(()=>{try{return localStorage.getItem('fam_bcur')==='usd'?'usd':'krw'}catch(e){return 'krw'}})();
+let benchRange=(()=>{try{const v=Number(localStorage.getItem('fam_brange'));return [0,12,36].includes(v)?v:0}catch(e){return 0}})();
+function benchLvl(ym,cur){const b=db.bench;if(!b||!b.px)return null;const p=num(b.px[ym]);if(!(p>0))return null;if((cur||benchCur)==='usd')return p;const f=num((b.fx||{})[ym]);return f>0?p*f:null}
+function benchRet(fromYm,toYm){const a=benchLvl(fromYm),z=benchLvl(toYm);return a&&z?z/a-1:null}
+async function benchFetch(c){
+ if(OFFLINE||!supabaseClient||!currentUser||benchOld)return;
+ const from=c&&c.rows.length?c.rows[0].ym:null;if(!from)return;
+ const b=db.bench,fresh=b&&b.at&&Date.now()-Date.parse(b.at)<20*3600e3&&b.from<=from;
+ if(fresh||Date.now()-benchTried<10*60e3)return;benchTried=Date.now();
+ try{const {data,error}=await supabaseClient.functions.invoke('quotes',{body:{symbols:[],monthly:{symbols:[BENCH_SYM,'KRW=X'],from}}});if(error)throw error;
+  if(!data||typeof data!=='object'||!data.monthly){benchOld=true;renderBench();return}
+  const px=data.monthly[BENCH_SYM],fx=data.monthly['KRW=X'];
+  if(!px||!Object.keys(px).length){benchErr=(data.monthlyErrors||{})[BENCH_SYM]||'나스닥 기록을 받지 못했어요';renderBench();return}
+  const clean=o=>{const r={};Object.entries(o||{}).forEach(([k,v])=>{if(/^\d{4}-\d{2}$/.test(k)&&num(v)>0)r[k]=Math.round(num(v)*100)/100});return r};
+  db.bench={sym:BENCH_SYM,from,at:new Date().toISOString(),px:clean(px),fx:clean(fx)};benchErr='';save('quotes');
+ }catch(e){console.error(e);benchErr='나스닥 기록을 받지 못했어요'}
+}
+function benchCalc(c,range,cur){
+ let rows=c.rows.filter(r=>r.idx>0&&benchLvl(r.ym,cur)!==null);
+ if(rows.length<2)return null;
+ if(range>0){const [y,m]=rows.at(-1).ym.split('-').map(Number),d=new Date(y,m-1-range,1),st=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');const w=rows.filter(r=>r.ym>=st);if(w.length>=2)rows=w}
+ const a=rows[0],z=rows.at(-1),na=benchLvl(a.ym,cur);
+ const pts=rows.map(r=>({ym:r.ym,me:r.idx/a.idx-1,nq:benchLvl(r.ym,cur)/na-1}));
+ const [y1,m1]=a.ym.split('-').map(Number),[y2,m2]=z.ym.split('-').map(Number),yrs=((y2-y1)*12+(m2-m1))/12;
+ const L=pts.at(-1),ann=v=>yrs>=1?Math.pow(1+v,1/yrs)-1:null;
+ return {pts,from:a.ym,to:z.ym,me:L.me,nq:L.nq,meA:ann(L.me),nqA:ann(L.nq),yrs};
+}
+function benchSvg(B,W){
+ const H=220,pl=46,pr=12,pt=12,pb=24,P=B.pts,n=P.length;
+ let lo=Math.min(0,...P.map(p=>Math.min(p.me,p.nq))),hi=Math.max(0,...P.map(p=>Math.max(p.me,p.nq)));if(hi-lo<0.05)hi=lo+0.05;
+ const raw=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw)||raw;
+ lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const X=i=>pl+(n>1?i*(W-pl-pr)/(n-1):0),Yv=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+ let g='';for(let v=lo;v<=hi+step/2;v+=step){const y=Yv(v).toFixed(1);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="${Math.abs(v)<1e-9?'#c9ced8':'#eef0f4'}"/><text x="${pl-6}" y="${(+y+4).toFixed(1)}" text-anchor="end">${Math.round(v*100)}%</text>`}
+ let xl='',lastX=-99;P.forEach((p,i)=>{const isJan=p.ym.endsWith('-01')||i===0;const x=X(i);if(isJan&&x-lastX>34){xl+=`<text x="${x.toFixed(1)}" y="${H-6}" text-anchor="${i===0?'start':'middle'}">${i===0?p.ym.replace('-','.'):p.ym.slice(0,4)}</text>`;lastX=x}});
+ const line=(k,col)=>`<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${P.map((p,i)=>X(i).toFixed(1)+','+Yv(p[k]).toFixed(1)).join(' ')}"/><circle cx="${X(n-1).toFixed(1)}" cy="${Yv(P[n-1][k]).toFixed(1)}" r="3" fill="${col}"/>`;
+ return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="내 수익률과 나스닥100 비교">${g}${xl}${line('nq','#f5a54a')}${line('me','#4c75ff')}</svg>`;
+}
+function renderBench(c){
+ const box=document.getElementById('benchChart'),sum=document.getElementById('benchSum');if(!box||!sum)return;
+ c=c||perfCalc();benchFetch(c);
+ document.querySelectorAll('#benchCur button').forEach(b=>b.classList.toggle('on',b.dataset.c===benchCur));
+ document.querySelectorAll('#benchRange button').forEach(b=>b.classList.toggle('on',Number(b.dataset.r)===benchRange));
+ const leg=document.getElementById('benchLeg');
+ const msg=t=>{box.innerHTML=`<div class="empty">${t}</div>`;sum.innerHTML='';if(leg)leg.classList.add('hidden')};
+ if(!db.bench||!db.bench.px){if(benchOld)return msg('시세 함수를 새 버전으로 올리면 나스닥 기록을 받을 수 있어요.');if(OFFLINE)return msg('온라인에서 성장 분석을 한 번 열면 나스닥 기록이 저장돼 오프라인 파일에도 들어가요.');return msg(benchErr||'나스닥 기록을 받는 중이에요…')}
+ const B=benchCalc(c,benchRange,benchCur);if(!B)return msg('두 달 이상 쌓이면 비교할 수 있어요.');
+ if(leg)leg.classList.remove('hidden');
+ const pc=v=>v===null||!Number.isFinite(v)?'—':pct(v*100,1),gap=(B.me-B.nq)*100;
+ sum.innerHTML=`<b>${esc(B.from.replace('-','.'))}~${esc(B.to.replace('-','.'))}</b> · 내 수익률 <b class="${cls(B.me)}">${pc(B.me)}</b> · 나스닥100 ${benchCur==='usd'?'(달러)':'(원화)'} <b class="${cls(B.nq)}">${pc(B.nq)}</b> · 차이 <b class="${cls(gap)}">${gap>=0?'+':'−'}${Math.abs(gap).toFixed(1)}%p</b>${B.meA!==null?`<br><span class="muted">연평균 내 ${pc(B.meA)} · 나스닥100 ${pc(B.nqA)}</span>`:''}`;
+ const W=Math.max(320,Math.round(box.clientWidth||0)||640);box.dataset.w=W;box.innerHTML=benchSvg(B,W);
+}
+document.addEventListener('click',e=>{const cb=e.target.closest('#benchCur button[data-c]'),rb=e.target.closest('#benchRange button[data-r]');
+ if(cb){benchCur=cb.dataset.c==='usd'?'usd':'krw';try{localStorage.setItem('fam_bcur',benchCur)}catch(x){}renderPerf()}
+ else if(rb){benchRange=Number(rb.dataset.r)||0;try{localStorage.setItem('fam_brange',String(benchRange))}catch(x){}renderBench()}
+ else if(e.target.closest('.tabs button[data-tab="growth"]'))setTimeout(()=>{const b=document.getElementById('benchChart');if(b&&Math.round(b.clientWidth)!==Number(b.dataset.w||0))renderBench()},60)});
+{let bt=0;window.addEventListener('resize',()=>{clearTimeout(bt);bt=setTimeout(()=>{const sec=document.getElementById('growth'),b=document.getElementById('benchChart');if(sec&&!sec.classList.contains('hidden')&&b&&Math.abs(Math.round(b.clientWidth)-Number(b.dataset.w||0))>4)renderBench()},250)})}
 /* 입금·출금 내역 */
 function depOwnerOpts(){return ['본인','배우자','공동']}
 function editDeposit(id){
@@ -3151,7 +3231,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-25f';
+const APP_VERSION='2026-12-27b';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();

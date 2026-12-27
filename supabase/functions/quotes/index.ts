@@ -10,6 +10,8 @@
 // 네이버 조회가 실패하면 자동으로 Yahoo(약 15~20분 지연)로 받습니다. 각 시세에는 source: "naver" | "yahoo" 가 붙습니다.
 // 장 전·장 후 가격: 요청에 ext: true 를 넣으면 미국 종목은 Yahoo의 장 전·장 후 거래가,
 // 한국 종목은 네이버가 주는 시간외(넥스트레이드) 가격이 있을 때 quotes[SYMBOL].ext = { price, time, session: "pre" | "post" } 로 함께 돌려줍니다.
+// 월별 종가: 요청에 monthly: { symbols: ["QQQ", "KRW=X"], from: "2021-01" } 를 넣으면 monthly: { QQQ: { "2021-01": 330.1, ... } } 로
+// 달마다 마지막 종가(배당 반영 수정 종가)를 돌려줍니다. 이번 달은 지금 가격이에요. 종목은 4개까지.
 // 응답의 meta.naver 에 네이버 조회 결과("ok" 또는 실패 사유)를 적습니다. 필드가 늘었을 뿐 기존 응답 형식은 그대로입니다.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -155,6 +157,39 @@ async function fetchFxHistory(dates: string[]) {
       });
       if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
       return parseFxHistory(await res.json(), list);
+    } catch (e) { lastErr = (e as Error).message || String(e); }
+  }
+  throw new Error(lastErr);
+}
+
+// 월별 종가(배당 반영). 키는 그 봉이 속한 달(YYYY-MM)입니다.
+export function parseMonthly(data: any): Record<string, number> {
+  const r = data?.chart?.result?.[0];
+  if (!r) throw new Error(data?.chart?.error?.description || "결과 없음");
+  const off = Number(r.meta?.gmtoffset) || 0;
+  const ts: number[] = r.timestamp || [];
+  const adj: (number | null)[] = r.indicators?.adjclose?.[0]?.adjclose || [];
+  const closes: (number | null)[] = r.indicators?.quote?.[0]?.close || [];
+  const out: Record<string, number> = {};
+  for (let i = 0; i < ts.length; i++) {
+    const v = Number(adj[i] ?? closes[i]);
+    if (!Number.isFinite(v) || v <= 0) continue;
+    out[new Date((ts[i] + off) * 1000).toISOString().slice(0, 7)] = Math.round(v * 10000) / 10000;
+  }
+  return out;
+}
+
+async function fetchMonthly(sym: string, from: string) {
+  const p1 = Math.floor(Date.parse(from + "-01T00:00:00Z") / 1000) - 40 * 86400;
+  const p2 = Math.floor(Date.now() / 1000) + 86400;
+  let lastErr = "월별 시세 조회 실패";
+  for (const host of HOSTS) {
+    try {
+      const res = await fetch(`https://${host}/v8/finance/chart/${encodeURIComponent(sym)}?period1=${p1}&period2=${p2}&interval=1mo`, {
+        headers: { "User-Agent": UA, "Accept": "application/json" }, signal: timeoutSignal(YAHOO_TIMEOUT),
+      });
+      if (!res.ok) { lastErr = `HTTP ${res.status}`; continue; }
+      return parseMonthly(await res.json());
     } catch (e) { lastErr = (e as Error).message || String(e); }
   }
   throw new Error(lastErr);
@@ -445,7 +480,18 @@ if (typeof Deno !== "undefined") Deno.serve(async (req: Request) => {
       try { fxHist = await fetchFxHistory(body.fxDates.map((d: unknown) => String(d))); } catch (_e) { /* 실패 시 빈 값 */ }
     })());
   }
+  const monthly: Record<string, Record<string, number>> = {};
+  const monthlyErrors: Record<string, string> = {};
+  const mReq = body.monthly && typeof body.monthly === "object" ? body.monthly : null;
+  if (mReq) {
+    const from = /^\d{4}-\d{2}$/.test(String(mReq.from || "")) && String(mReq.from) >= "1990-01" ? String(mReq.from) : "2015-01";
+    const syms = [...new Set((Array.isArray(mReq.symbols) ? mReq.symbols : []).map((x: unknown) => String(x).trim().toUpperCase()))]
+      .filter((x) => /^[A-Z0-9.\-=^]{1,15}$/.test(x)).slice(0, 4);
+    for (const sym of syms) jobs.push((async () => {
+      try { monthly[sym] = await fetchMonthly(sym, from); } catch (e) { monthlyErrors[sym] = (e as Error).message; }
+    })());
+  }
   await Promise.all(jobs);
   const meta = { naver: krList.length ? (naver.error || "ok") : null };
-  return json({ quotes, errors, fx, dividends, divErrors, fxHist, meta });
+  return json({ quotes, errors, fx, dividends, divErrors, fxHist, meta, ...(mReq ? { monthly, monthlyErrors } : {}) });
 });
