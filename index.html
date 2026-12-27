@@ -164,7 +164,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 .pcfilt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px}.pcfilt:empty{display:none}.pcfilt select{width:auto;max-width:100%;min-width:0;padding:6px 10px;font-size:13px}.pcfilt .seg button.on{background:white;color:var(--ink);box-shadow:0 1px 2px #18294a1a}
 .shead{width:0;overflow:visible}.shbox{box-sizing:border-box}
 .taxdetail{margin-top:12px;border-top:1px solid var(--line,#e5e7eb);padding-top:8px}.taxdetail summary{cursor:pointer;font-size:13px;font-weight:600}.taxsteps{font-size:12px}.taxsteps p{margin:6px 0}.taxsteps h4{font-size:13px;margin:12px 0 4px}table.taxdet td,table.taxdet th{font-size:12px}
-.benchsum{font-size:13px;margin:6px 0 4px;line-height:1.7}.benchsum b{font-weight:700}#benchChart svg{display:block;width:100%}#benchChart text{font-size:11px;fill:#667085}.lgb{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}.benchpick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.benchpick button{font-size:12px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #d6dbe4;color:#475467}.benchpick button.on{color:#fff;border-color:transparent}
+.benchsum{font-size:13px;margin:6px 0 4px;line-height:1.7}.benchsum b{font-weight:700}#benchChart svg{display:block;width:100%}#benchChart text{font-size:11px;fill:#667085}.lgb{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}.benchpick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.benchpick button{font-size:12px;padding:4px 10px;border-radius:999px;background:#fff;border:1px solid #d6dbe4;color:#475467}.benchpick button.on{color:#fff;border-color:transparent}.benchpick button i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}.benchpick button.on i{background:#fff!important}#benchLeg i.lgb{height:3px;border-top:0;border-radius:2px}
 .shtog{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}.shtog label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;margin:0;font-size:inherit;font-weight:400}.shtog input{margin:0 2px 0 0;width:auto}
 </style>
 </head>
@@ -1331,7 +1331,7 @@ function renderBench(c){
  document.querySelectorAll('#benchCur button').forEach(b=>b.classList.toggle('on',b.dataset.c===benchCur));
  document.querySelectorAll('#benchRange button').forEach(b=>b.classList.toggle('on',Number(b.dataset.r)===benchRange));
  const bd=benchData(),pick=document.getElementById('benchPick'),leg=document.getElementById('benchLeg');
- if(pick)pick.innerHTML=BENCHES.map(b=>{const on=benchSel.includes(b.sym),has=!!(bd&&bd.px[b.sym]);return `<button type="button" data-bsym="${esc(b.sym)}" class="${on?'on':''}"${on?` style="background:${b.color}"`:''}${has?'':' disabled title="기록을 받으면 켤 수 있어요"'}>${b.label}</button>`}).join('');
+ if(pick)pick.innerHTML=BENCHES.map(b=>{const on=benchSel.includes(b.sym),has=!!(bd&&bd.px[b.sym]);return `<button type="button" data-bsym="${esc(b.sym)}" class="${on?'on':''}"${on?` style="background:${b.color}"`:''}${has?'':' disabled title="기록을 받으면 켤 수 있어요"'}><i style="background:${b.color}"></i>${b.label}</button>`}).join('');
  const msg=t=>{box.innerHTML=`<div class="empty">${t}</div>`;sum.innerHTML='';if(leg)leg.innerHTML=''};
  if(!bd){if(benchOld)return msg('시세 함수를 새 버전으로 올리면 지수 기록을 받을 수 있어요.');if(OFFLINE)return msg('온라인에서 성장 분석을 한 번 열면 지수 기록이 저장돼 오프라인 파일에도 들어가요.');return msg(benchErr||'지수 기록을 받는 중이에요…')}
  const syms=benchSel.filter(s=>bd.px[s]);
@@ -3242,7 +3242,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-27d';
+const APP_VERSION='2026-12-27e';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
