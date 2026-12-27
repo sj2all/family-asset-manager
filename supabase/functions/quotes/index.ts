@@ -166,7 +166,7 @@ async function fetchFxHistory(dates: string[]) {
 export function parseMonthly(data: any): Record<string, number> {
   const r = data?.chart?.result?.[0];
   if (!r) throw new Error(data?.chart?.error?.description || "결과 없음");
-  const off = Number(r.meta?.gmtoffset) || 0;
+  // 월봉 시각은 그 달 1일 0시(거래소 현지)예요. 지금의 gmtoffset을 쓰면 서머타임 달이 앞달로 밀리니, 12시간을 더해 UTC 날짜로 달을 정해요.
   const ts: number[] = r.timestamp || [];
   const adj: (number | null)[] = r.indicators?.adjclose?.[0]?.adjclose || [];
   const closes: (number | null)[] = r.indicators?.quote?.[0]?.close || [];
@@ -174,7 +174,7 @@ export function parseMonthly(data: any): Record<string, number> {
   for (let i = 0; i < ts.length; i++) {
     const v = Number(adj[i] ?? closes[i]);
     if (!Number.isFinite(v) || v <= 0) continue;
-    out[new Date((ts[i] + off) * 1000).toISOString().slice(0, 7)] = Math.round(v * 10000) / 10000;
+    out[new Date((ts[i] + 43200) * 1000).toISOString().slice(0, 7)] = Math.round(v * 10000) / 10000;
   }
   return out;
 }
