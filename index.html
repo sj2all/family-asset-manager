@@ -859,7 +859,7 @@ function renderHAcctPickers(all){
  if(box){const cnt={};all.forEach(h=>{cnt[h.accountId]=(cnt[h.accountId]||0)+1});
   box.innerHTML=`<button type="button" data-acct="ALL" class="${hAcct==='ALL'?'on':''}">전체</button>`+shown.map(a=>`<button type="button" data-acct="${esc(a.id)}" class="${hAcct===a.id?'on':''}">${esc(acctLabel(a,wo))}${cnt[a.id]?`<small>${cnt[a.id]}</small>`:''}</button>`).join('')}
 }
-function pickHAcct(id){hAcct=id||'ALL';saveHFilter();renderHoldings();const v=document.getElementById(hAcct==='ALL'?'hTableWrap':'acctView');if(v&&hAcct!=='ALL'&&v.getBoundingClientRect().top<0)v.scrollIntoView({block:'start'})}
+function pickHAcct(id){hAcct=id||'ALL';saveHFilter();if(hAcct!=='ALL'&&hView==='symbol'){hView='account';try{localStorage.setItem('fam_hview',hView)}catch(_){}const hv=document.getElementById('hView');if(hv)hv.value=hView}renderHoldings();const v=document.getElementById(hAcct==='ALL'?'hTableWrap':'acctView');if(v&&hAcct!=='ALL'&&v.getBoundingClientRect().top<0)v.scrollIntoView({block:'start'})}
 // 한 계좌만 골랐을 때: 종목·수량·평단·현재가·평가금액·손익만 간단히.
 function renderAcctView(rows,accountId){
  const a=db.accounts.find(x=>x.id===accountId)||{name:'계좌',owner:''},box=document.getElementById('acctView');
@@ -1126,7 +1126,7 @@ document.getElementById('hOwner').onchange=e=>{hOwner=e.target.value;if(hAcct!==
 document.getElementById('hAcct').onchange=e=>pickHAcct(e.target.value);
 document.getElementById('hAcctChips').addEventListener('click',e=>{const b=e.target.closest('button[data-acct]');if(b)pickHAcct(b.dataset.acct)});
 document.getElementById('acctView').addEventListener('click',e=>{if(e.target.closest('button'))return;const tr=e.target.closest('tr[data-a]');if(tr)editHolding(tr.dataset.a,tr.dataset.s)});
-document.getElementById('hView').value=hView;document.getElementById('hView').onchange=e=>{hView=e.target.value==='symbol'?'symbol':'account';try{localStorage.setItem('fam_hview',hView)}catch(_){}renderHoldings()};
+document.getElementById('hView').value=hView;document.getElementById('hView').onchange=e=>{hView=e.target.value==='symbol'?'symbol':'account';try{localStorage.setItem('fam_hview',hView)}catch(_){}if(hView==='symbol'){hOwner='ALL';hAcct='ALL';saveHFilter()}renderHoldings()};
 document.getElementById('hSort').onchange=e=>{hSort=e.target.value;renderHoldings()};
 document.getElementById('otherForm').onsubmit=e=>{e.preventDefault();const v=formObj(e.target);db.otherAssets.push({id:uid(),kind:v.kind,owner:v.owner,type:v.type.trim(),name:v.name.trim(),currency:v.currency,amount:num(v.amount),note:(v.note||'').trim(),updated:today()});save();e.target.reset();syncOtherTypes()};
 document.querySelector('#otherForm [name=kind]').addEventListener('change',syncOtherTypes);syncOtherTypes();
@@ -3291,7 +3291,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-27i';
+const APP_VERSION='2026-12-29a';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
