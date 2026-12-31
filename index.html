@@ -435,7 +435,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 </section>
 <section id="cash" class="hidden">
 <h2 class="grphead" style="margin-top:4px">현금</h2>
-<div class="card section" id="cushCard"><div class="row"><h2>학비 쿠션</h2><div class="seg" id="cushSeg"><button type="button" onclick="setCushY(1)">1년</button><button type="button" onclick="setCushY(2)">2년</button><button type="button" onclick="setCushY(3)">3년</button></div></div><div id="cushBody"></div><details class="tip" style="margin-top:10px"><summary>설명</summary><p>쿠션은 이 탭의 현금 전부와 분류 이름에 '현금성'이 들어간 종목(예: 현금성 파킹)이에요. 교육비는 교육 계획 탭에서 시뮬레이션에 연결한 시나리오의 금액을 실제로 돈이 나가는 달에 맞춰 더했어요. 다음 달부터 세고, 그 시나리오에 넣은 생활비 항목도 들어가요.</p><p><b>규칙:</b> 쿠션이 목표보다 모자라면 테슬라·나스닥이 오를 때 판 돈으로 먼저 채워요. 다 차 있으면 200커버드콜 목표, 그다음 SCHD 순서로 모아요. 해마다 12월에 한 번 확인해요.</p></details></div>
+<div class="card section" id="cushCard"><div class="row"><h2>학비 쿠션</h2><div class="seg" id="cushSeg"><button type="button" onclick="setCushY(1)">1년</button><button type="button" onclick="setCushY(2)">2년</button><button type="button" onclick="setCushY(3)">3년</button><button type="button" onclick="setCushY(4)">4년</button><button type="button" onclick="setCushY(5)">5년</button></div></div><div id="cushBody"></div><details class="tip" style="margin-top:10px"><summary>설명</summary><p>쿠션은 이 탭의 현금 전부와 분류 이름에 '현금성'이 들어간 종목(예: 현금성 파킹)이에요. 교육비는 교육 계획 탭에서 시뮬레이션에 연결한 시나리오의 금액을 실제로 돈이 나가는 달에 맞춰 더했어요. 다음 달부터 세고, 그 시나리오에 넣은 생활비 항목도 들어가요.</p><p><b>규칙:</b> 쿠션이 목표보다 모자라면 테슬라·나스닥이 오를 때 판 돈으로 먼저 채워요. 다 차 있으면 200커버드콜 목표, 그다음 SCHD 순서로 모아요. 해마다 12월에 한 번 확인해요.</p></details></div>
 <div class="card section"><h2>현금 보유 현황</h2><p class="muted" style="font-size:12px;margin:-4px 0 8px">줄을 누르면 잔액·연 이자율을 고치거나 지울 수 있어요.</p><div class="tablewrap"><table><thead><tr><th>소유자</th><th>계좌</th><th>통화</th><th class="num">잔액</th><th class="num">원화 환산</th><th class="num">연 이자율</th><th></th></tr></thead><tbody id="cashTable"></tbody></table></div></div>
 <div class="card section" id="intCard"><h2>받은 이자</h2><div id="intSum" class="muted" style="font-size:13px;margin:-2px 0 8px"></div><div class="tablewrap"><table class="compact"><thead><tr><th>날짜</th><th>소유자</th><th>계좌</th><th class="num">세전</th><th class="num">세금</th><th></th></tr></thead><tbody id="intTable"></tbody></table></div>
 <details class="fold" style="margin-top:10px"><summary><b>이자 기록</b> <span class="muted">받은 이자 넣기</span></summary><form id="intForm" class="form" style="margin-top:8px">
@@ -2768,8 +2768,8 @@ function eduCalc(m,pick){
 }
 function eduPreset(m,key){return m.presets.find(p=>p.key===key)||null}
 /* ---------- 학비 쿠션 ---------- */
-let cushY=(()=>{try{const v=Number(localStorage.getItem('fam_cushy'));return [1,2,3].includes(v)?v:2}catch(_){return 2}})();
-function setCushY(y){cushY=[1,2,3].includes(y)?y:2;try{localStorage.setItem('fam_cushy',String(cushY))}catch(_){}renderCushion()}
+let cushY=(()=>{try{const v=Number(localStorage.getItem('fam_cushy'));return [1,2,3,4,5].includes(v)?v:5}catch(_){return 5}})();
+function setCushY(y){cushY=[1,2,3,4,5].includes(y)?y:5;try{localStorage.setItem('fam_cushy',String(cushY))}catch(_){}renderCushion()}
 const cushYM=k=>{const y=Math.floor((k-1)/12);return {y,m:k-y*12}};
 function cushionCalc(Y){
  const cash=allCash(),pk=holdings().filter(h=>/현금성/.test(String(h.category||''))).reduce((a,h)=>a+h.wonValue,0),have=cash+pk;
@@ -3329,7 +3329,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-31b';
+const APP_VERSION='2026-12-31c';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
