@@ -357,11 +357,11 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 <form id="planForm" onsubmit="return false" style="display:block">
 <h3 style="font-size:14px;margin:0 0 6px">시기별 지출 (연간, 현재 가치)</h3>
 <div class="tablewrap"><table class="compact"><thead><tr><th>이름</th><th>시작 연도</th><th>끝 연도</th><th>연 지출 (원)</th><th>연 상승률 (%)</th><th></th></tr></thead><tbody id="planPhases"></tbody></table></div>
-<details class="tip"><summary>설명</summary><p>금액은 2026년 돈 가치로 넣고, 해마다 상승률만큼 늘어나요. 상승률을 비우면 물가 가정을 따라요. 처음 들어 있는 세 줄은 예시라 실제 금액으로 바꾸거나 나눠 주세요. 교육비는 학년도가 시작하는 연도에 넣으면 돼요. 노동소득은 아래 '노동소득'에 따로 넣어 주세요.</p></details>
+<details class="tip"><summary>설명</summary><p>금액은 지금 돈 가치로 넣고, 해마다 상승률만큼 늘어나요. 상승률을 비우면 물가 가정을 따라요. 처음 들어 있는 세 줄은 예시라 실제 금액으로 바꾸거나 나눠 주세요. 교육비는 학년도가 시작하는 연도에 넣으면 돼요. 노동소득은 아래 '노동소득'에 따로 넣어 주세요.</p></details>
 <div class="row" style="justify-content:flex-start;gap:8px;margin:8px 0 14px"><button type="button" class="secondary" onclick="planAddPhase()">+ 구간 추가</button></div>
 <h3 style="font-size:14px;margin:0 0 6px">노동소득 (세후)</h3>
 <div class="tablewrap"><table class="compact"><thead><tr><th>넣기</th><th>이름</th><th>시작 연도</th><th>끝 연도</th><th>통화</th><th>방식</th><th>금액 (세후)</th><th>연 상승률 (%)</th><th></th></tr></thead><tbody id="planIncomes"></tbody></table></div>
-<details class="tip"><summary>설명</summary><p>은퇴 뒤에도 일이나 사업으로 버는 노동소득을 세금 뗀 금액으로 넣어요. 그해 지출에서 먼저 빼고, 남는 돈은 투자해요. 금액은 2026년 돈 가치이고, 상승률을 비우면 물가를 따라요. 달러는 지금 환율, 다른 통화는 교육 계획 탭 환율로 바꿔요. '넣기'를 끄면 계산에서 빠져요.</p></details>
+<details class="tip"><summary>설명</summary><p>은퇴 뒤에도 일이나 사업으로 버는 노동소득을 세금 뗀 금액으로 넣어요. 그해 지출에서 먼저 빼고, 남는 돈은 투자해요. 금액은 지금 돈 가치이고, 상승률을 비우면 물가를 따라요. 달러는 지금 환율, 다른 통화는 교육 계획 탭 환율로 바꿔요. '넣기'를 끄면 계산에서 빠져요.</p></details>
 <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:8px 0 6px"><button type="button" class="secondary" onclick="planAddInc()">+ 노동소득 추가</button><button type="button" class="ghost" onclick="planIncCompare()">노동소득 있을 때·없을 때 비교</button></div>
 <div id="planIncCmp" style="margin:0 0 14px"></div>
 <h3 style="font-size:14px;margin:0 0 6px">교육비 연결</h3>
@@ -2490,8 +2490,11 @@ function simState(){
  return {cats,cash:ct,cashFin,other:otherTotals()};
 }
 function simParams(){const s={...SIM_DEFAULT,...(db.sim||{})};s.cats={...(db.sim&&db.sim.cats||{})};return s}
+/* 시뮬 첫해: 다음 달부터 올해 남은 달만큼(f0=남은 달/12). 12월이면 내년부터 1년 전체. k0는 교육 계획 달 키(연*12+월) */
+function simStart(){const n=new Date(),Y=n.getFullYear(),left=11-n.getMonth();return left>0?{y0:Y,f0:left/12,m0:n.getMonth()+2,k0:Y*12+n.getMonth()+2}:{y0:Y+1,f0:1,m0:1,k0:(Y+1)*12+1}}
+function simFirstNote(y){const s=simStart();return s.f0<1&&y===s.y0?`<small>${s.m0}월부터</small>`:''}
 function runSim(p,st,useTargets){
- const cfg=taxCfg(),y0=new Date().getFullYear()+1,names=Object.keys(st.cats);
+ const cfg=taxCfg(),{y0,f0}=simStart(),names=Object.keys(st.cats);
  const C=names.map(n=>{const x=st.cats[n],d=simCatDefault(n),u=p.cats[n]||{};return {...x,V:x.value,B:Math.min(x.basis,x.value*5),g:(u.g??d.g)/100,yl:(u.y??Math.round(x.yield*100)/100)/100,dg:(u.dg??d.dg)/100}});
  let cash=st.cash;
  const tw=names.map(n=>num(db.targets&&db.targets[n])),tsum=tw.reduce((a,b)=>a+b,0);
@@ -2499,13 +2502,13 @@ function runSim(p,st,useTargets){
  const weights=()=>{if(useTargets&&tsum>0)return tw.map(w=>w/tsum);const t=C.reduce((a,c)=>a+c.V,0);return t>0?C.map(c=>c.V/t):C.map(()=>1/Math.max(1,C.length))};
  const rows=[];let depleted=null,totalTax=0;
  for(let i=0;i<p.years;i++){
-  const y=y0+i,wdOn=p.wdStart>0&&y>=p.wdStart,contribOn=!wdOn&&(!p.contribEnd||y<=p.contribEnd),contrib=contribOn?p.monthly*12:0;
+  const y=y0+i,fr=i===0?f0:1,el=i===0?0:f0+i-1,wdOn=p.wdStart>0&&y>=p.wdStart,contribOn=!wdOn&&(!p.contribEnd||y<=p.contribEnd),contrib=contribOn?p.monthly*12*fr:0;
   if(contrib>0){const w=weights();C.forEach((c,j)=>{c.V+=contrib*w[j];c.B+=contrib*w[j]})}
   const fin={},ovg={},divOw={};let divNet=0,divGross=0;
-  C.forEach(c=>{const yl=c.yl*Math.pow((1+c.dg)/(1+c.g),i);const g=c.V*Math.max(0,yl);c._div=g;divGross+=g;divNet+=g*(1-c.taxRate);for(const o in (c.ownAll||{}))divOw[o]=(divOw[o]||0)+g*(1-c.taxRate)*c.ownAll[o];Object.entries(c.finw||c.owner).forEach(([o,s])=>fin[o]=(fin[o]||0)+g*s)});
-  C.forEach(c=>{let m=(1+c.g)*(1+c.usdShare*p.fxChange/100);if(p.crashYear&&y===p.crashYear)m*=1-p.crashPct/100;c.V*=m});
-  {const ci=cash*p.cashRate/100;cash+=ci;if(ci>0)for(const o in (st.cashFin||{}))fin[o]=(fin[o]||0)+ci*st.cashFin[o]}
-  const wd=wdOn?p.wdAmount*Math.pow(1+p.inflation/100,y-p.wdStart):0;
+  C.forEach(c=>{const yl=c.yl*Math.pow((1+c.dg)/(1+c.g),el);const g=c.V*Math.max(0,yl)*fr;c._div=g;divGross+=g;divNet+=g*(1-c.taxRate);for(const o in (c.ownAll||{}))divOw[o]=(divOw[o]||0)+g*(1-c.taxRate)*c.ownAll[o];Object.entries(c.finw||c.owner).forEach(([o,s])=>fin[o]=(fin[o]||0)+g*s)});
+  C.forEach(c=>{let m=Math.pow(1+c.g,fr)*(1+c.usdShare*(Math.pow(1+p.fxChange/100,fr)-1));if(p.crashYear&&y===p.crashYear)m*=1-p.crashPct/100;c.V*=m});
+  {const ci=cash*p.cashRate/100*fr;cash+=ci;if(ci>0)for(const o in (st.cashFin||{}))fin[o]=(fin[o]||0)+ci*st.cashFin[o]}
+  const wd=wdOn?p.wdAmount*Math.pow(1+p.inflation/100,y-p.wdStart)*fr:0;
   let pool=0;
   if(p.reinvest&&!wdOn){C.forEach(c=>{const n=c._div*(1-c.taxRate);c.V+=n;c.B+=n})}else pool=divNet;
   let need=wd-pool,sold=0,cgt=0,paid=wd;
@@ -2557,7 +2560,7 @@ function renderSim(){
  if(!document.getElementById('simForm'))return;
  const st=simState(),p=simParams();renderSimInputs(st);
  const a=runSim(p,st,false),tsum=Object.values(db.targets||{}).reduce((x,y)=>x+num(y),0),b0=p.useTargets&&tsum>0?runSim(p,st,true):null,b=b0&&b0.usedTargets?b0:null;
- const cfg=taxCfg(),y0=new Date().getFullYear()+1,last=a.rows.at(-1),real=last?last.end/Math.pow(1+p.inflation/100,p.years):0;
+ const cfg=taxCfg(),{y0,f0}=simStart(),last=a.rows.at(-1),real=last?last.end/Math.pow(1+p.inflation/100,p.years-1+f0):0;
  const start=Object.values(st.cats).reduce((x,c)=>x+c.value,0)+st.cash;
  const peakDiv=a.rows.reduce((m,r)=>Math.max(m,r.divNet),0),overY=a.rows.filter(r=>Object.values(r.fin).some(v=>v>=cfg.finThreshold)).map(r=>r.y);
  document.getElementById('simCards').innerHTML=`<div class="card metric"><small>${last?last.y:y0}년 말 금융자산</small><strong>${compactWon(last?last.end:start)}</strong><div class="sub">지금 ${compactWon(start)} · 현재 가치로 약 ${compactWon(real)}</div></div>
@@ -2567,7 +2570,7 @@ function renderSim(){
  document.getElementById('simChart').innerHTML=drawSimChart(a,b,p);
  document.getElementById('simLegendNote').textContent=`${y0}년부터 ${p.years}년 · 해마다 연말 기준 · 명목 금액`;
  const finCell=v=>{v=num(v);return `<td class="num ${v>=cfg.finThreshold?'over':v>=cfg.hiThreshold?'warn':''}">${v>0?compactWon(v):'—'}</td>`};
- document.getElementById('simTable').innerHTML=a.rows.map(r=>`<tr><td>${r.y}${p.crashYear===r.y?'<small>하락장</small>':''}${a.depleted===r.y?'<small class="negative">부족 시작</small>':''}</td><td class="num">${r.contrib?compactWon(r.contrib):'—'}</td><td class="num">${compactWon(r.divNet)}</td><td class="num">${r.wd?compactWon(r.wd):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt>0?'negative':''}">${r.cgt?compactWon(r.cgt):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td>${['본인','배우자'].map(o=>{const v=num(r.divOw&&r.divOw[o]);return `<td class="num">${v>0.5?compactWon(v):'—'}</td>`}).join('')}${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')||'<tr><td colspan="11" class="empty">보유 자산을 등록하면 계산돼요.</td></tr>';
+ document.getElementById('simTable').innerHTML=a.rows.map(r=>`<tr><td>${r.y}${simFirstNote(r.y)}${p.crashYear===r.y?'<small>하락장</small>':''}${a.depleted===r.y?'<small class="negative">부족 시작</small>':''}</td><td class="num">${r.contrib?compactWon(r.contrib):'—'}</td><td class="num">${compactWon(r.divNet)}</td><td class="num">${r.wd?compactWon(r.wd):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt>0?'negative':''}">${r.cgt?compactWon(r.cgt):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td>${['본인','배우자'].map(o=>{const v=num(r.divOw&&r.divOw[o]);return `<td class="num">${v>0.5?compactWon(v):'—'}</td>`}).join('')}${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')||'<tr><td colspan="11" class="empty">보유 자산을 등록하면 계산돼요.</td></tr>';
  renderPlan();
 }
 
@@ -2584,7 +2587,7 @@ function planIncList(pl,endYear){return (pl.incOff?[]:(pl.incomes||[])).filter(f
 function planRng(seed){let a=seed>>>0;return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 /* 공통 준비: 분류별 출발값·가정 */
 function planSetup(sp,pl,st){
- const cfg=taxCfg(),y0=new Date().getFullYear()+1,names=Object.keys(st.cats).filter(n=>st.cats[n].value>0);
+ const cfg=taxCfg(),{y0,f0,k0}=simStart(),names=Object.keys(st.cats).filter(n=>st.cats[n].value>0);
  const endYear=Math.max(y0,Math.min(y0+70,Math.round(num(pl.endYear))||y0+33)),Y=endYear-y0+1;
  const C=names.map(n=>{const x=st.cats[n],d=simCatDefault(n),u=sp.cats[n]||{},r=planRiskDefault(n),q=pl.cats[n]||{};
   return {name:n,V0:x.value,B0:Math.min(x.basis,x.value*5),g:num(u.g??d.g)/100,yl:Math.max(0,num(u.y??Math.round(x.yield*100)/100))/100,dg:num(u.dg??d.dg)/100,
@@ -2593,11 +2596,11 @@ function planSetup(sp,pl,st){
  const W=k=>{const raw=C.map(c=>c[k]);if(!raw.some(v=>v!==undefined&&v!==''&&num(v)>0))return {w:cur,custom:false};const s=raw.reduce((a,v)=>a+Math.max(0,num(v)),0);return {w:raw.map(v=>Math.max(0,num(v))/s),custom:true}};
  const A=W('wA'),B=W('wB');
  const phases=(pl.phases||[]).map(f=>({name:String(f.name||''),start:Math.round(num(f.start)),end:Math.round(num(f.end))||endYear,amount:num(f.amount),growth:f.growth===''||f.growth===undefined||f.growth===null?null:num(f.growth)/100})).filter(f=>f.start&&f.amount);
- eduPhases(pl.eduOn===undefined?eduModel().simOn:pl.eduOn).forEach(f=>phases.push(f));
+ eduPhases(pl.eduOn===undefined?eduModel().simOn:pl.eduOn,k0).forEach(f=>phases.push(f));
  const incomes=planIncList(pl,endYear);
  const life=phases.filter(f=>!f.edu),lastStart=life.length?Math.max(...life.map(f=>f.start)):0;
  const firstStart=phases.length?Math.min(...phases.map(f=>f.start)):0;
- return {cfg,y0,Y,endYear,C,cur,wA:A.w,wB:B.w,customA:A.custom,customB:B.custom,cash0:st.cash,cashFin:st.cashFin||{},phases,incomes,lastStart,firstStart,
+ return {cfg,y0,f0,Y,endYear,C,cur,wA:A.w,wB:B.w,customA:A.custom,customB:B.custom,cash0:st.cash,cashFin:st.cashFin||{},phases,incomes,lastStart,firstStart,
   infl:num(sp.inflation)/100,cashRate:num(sp.cashRate)/100,fxChg:num(sp.fxChange)/100,monthly:num(sp.monthly),contribEnd:Math.round(num(sp.contribEnd)),
   finExtra:num(pl.finExtra)/100,sellCost:Math.min(.05,Math.max(0,num(pl.sellCost??0.25)/100)),divCut:Math.min(.9,Math.max(0,num(pl.divCut)/100)),harvest:!!pl.harvest,cover:!!pl.cover};
 }
@@ -2651,16 +2654,17 @@ function planCash(S,strat,R,p,opt){
   for(let j=0;j<n;j++){const tgt=tot*w[j];if(V[j]>tgt+1){const s=V[j]-tgt,gain=s*(1-B[j]/V[j]);for(const o in C[j].ov)og[o]=(og[o]||0)+gain*C[j].ov[o];if(gain>0)for(const o in C[j].fund){switchTax+=gain*C[j].fund[o]*er}B[j]-=B[j]*s/V[j];V[j]=tgt;proceeds+=s}}
   for(const o in og)switchTax+=Math.max(0,og[o]-ded)*cg;const net=proceeds-switchTax,under=C.map((c,j)=>Math.max(0,tot*w[j]-V[j])),us=under.reduce((a,b)=>a+b,0);
   if(us>0)for(let j=0;j<n;j++){const a=net*under[j]/us;V[j]+=a;B[j]+=a}taxT+=switchTax}}
- for(let t=0;t<Y;t++){const y=S.y0+t,k=off+t;
-  const infl=R.inf[k];cpi*=1+infl;expCpi*=1+S.infl;const ratio=cpi/expCpi;
-  let E=0,eduE=0;for(const f of S.phases){if(y<f.start||y>f.end)continue;const m=!f.edu&&f.start===S.lastStart?scale:1,v=m*f.amount*(f.growth===null?cpi:Math.pow(1+f.growth,t+1)*ratio);E+=v;if(f.edu)eduE+=v}
-  let inc=0;for(const f of (S.incomes||[])){if(y<f.start||y>f.end)continue;inc+=f.amount*(f.growth===null?cpi:Math.pow(1+f.growth,t+1)*ratio)}incT+=inc/cpi;
-  const contribOn=S.contribEnd?y<=S.contribEnd:(S.firstStart?y<S.firstStart:true),contrib=contribOn?S.monthly*12:0;
+ const f0=S.f0??1;
+ for(let t=0;t<Y;t++){const y=S.y0+t,k=off+t,fr=t===0?f0:1,el=t+f0,pw=(x,e)=>e===1?x:Math.pow(x,e);
+  const infl=R.inf[k];cpi*=pw(1+infl,fr);expCpi*=pw(1+S.infl,fr);const ratio=cpi/expCpi;
+  let E=0,eduE=0;for(const f of S.phases){if(y<f.start||y>f.end)continue;const m=!f.edu&&f.start===S.lastStart?scale:1,v=m*f.amount*(f.edu?1:fr)*(f.growth===null?cpi:Math.pow(1+f.growth,el)*ratio);E+=v;if(f.edu)eduE+=v}
+  let inc=0;for(const f of (S.incomes||[])){if(y<f.start||y>f.end)continue;inc+=f.amount*fr*(f.growth===null?cpi:Math.pow(1+f.growth,el)*ratio)}incT+=inc/cpi;
+  const contribOn=S.contribEnd?y<=S.contribEnd:(S.firstStart?y<S.firstStart:true),contrib=contribOn?S.monthly*12*fr:0;
   const fin={},divOw={};let dGross=0,dNet=0;
-  for(let j=0;j<n;j++){const g=V[j]*yl[j];dGross+=g;dn[j]=g*(1-C[j].taxRate);dNet+=dn[j];for(const o in C[j].ownAll)divOw[o]=(divOw[o]||0)+dn[j]*C[j].ownAll[o];const fw=C[j].finw||C[j].owner;for(const o in fw)fin[o]=(fin[o]||0)+g*fw[o]}
+  for(let j=0;j<n;j++){const g=V[j]*yl[j]*fr;dGross+=g;dn[j]=g*(1-C[j].taxRate);dNet+=dn[j];for(const o in C[j].ownAll)divOw[o]=(divOw[o]||0)+dn[j]*C[j].ownAll[o];const fw=C[j].finw||C[j].owner;for(const o in fw)fin[o]=(fin[o]||0)+g*fw[o]}
   divT+=dNet;
-  for(let j=0;j<n;j++){const r=R.pr[k*n+j];V[j]*=r*(1+C[j].usd*(R.fx[k]-1));yl[j]*=R.dm[k*n+j]/r}
-  {const ci=cash*S.cashRate;cash+=ci;if(ci>0)for(const o in S.cashFin)fin[o]=(fin[o]||0)+ci*S.cashFin[o]}
+  for(let j=0;j<n;j++){const r=pw(R.pr[k*n+j],fr);V[j]*=r*(1+C[j].usd*(pw(R.fx[k],fr)-1));yl[j]*=pw(R.dm[k*n+j],fr)/r}
+  {const ci=cash*S.cashRate*fr;cash+=ci;if(ci>0)for(const o in S.cashFin)fin[o]=(fin[o]||0)+ci*S.cashFin[o]}
   let need,sold=0,cgt=0,fee=0,og={},short=0,cashOut=0;
   if(strat==='A')need=E+pend-dNet-contrib-inc;else{for(let j=0;j<n;j++){V[j]+=dn[j];B[j]+=dn[j]}need=E+pend-contrib-inc}
   const paidPend=pend;pend=0;
@@ -2701,7 +2705,7 @@ function planMonteCarlo(S,P,opt){
 }
 /* ---------- 화면 ---------- */
 let planMC=null,planMCTimer=null,planTblStrat=null;
-function planKey(S,pl){return JSON.stringify({c:S.C.map(c=>[c.name,+c.V0.toPrecision(3),+c.B0.toPrecision(3),c.g,c.yl,c.dg,c.vol,c.rho,c.taxRate.toFixed(3)]),w:[S.wA,S.wB],cf:S.cashFin,cash:+S.cash0.toPrecision(3),ph:S.phases,inc:S.incomes,e:S.endYear,o:[S.infl,S.cashRate,S.fxChg,S.monthly,S.contribEnd,S.finExtra,S.sellCost,S.divCut,S.harvest,S.cover,pl.paths,pl.target],t:S.cfg})}
+function planKey(S,pl){return JSON.stringify({c:S.C.map(c=>[c.name,+c.V0.toPrecision(3),+c.B0.toPrecision(3),c.g,c.yl,c.dg,c.vol,c.rho,c.taxRate.toFixed(3)]),w:[S.wA,S.wB],y:[S.y0,S.f0],cf:S.cashFin,cash:+S.cash0.toPrecision(3),ph:S.phases,inc:S.incomes,e:S.endYear,o:[S.infl,S.cashRate,S.fxChg,S.monthly,S.contribEnd,S.finExtra,S.sellCost,S.divCut,S.harvest,S.cover,pl.paths,pl.target],t:S.cfg})}
 function renderPlanInputs(st,pl){
  const f=document.getElementById('planForm');if(!f||f.contains(document.activeElement))return;
  ['endYear','finExtra','divCut','target','sellCost'].forEach(k=>f.elements[k].value=pl[k]??'');f.elements.paths.value=String(pl.paths);f.elements.cover.checked=!!pl.cover;f.elements.harvest.checked=!!pl.harvest;
@@ -2717,7 +2721,7 @@ function readPlanForm(){
  f.querySelectorAll('#planIncomes tr[data-i]').forEach(tr=>{const el=k=>tr.querySelector(`[data-f="${k}"]`),g=k=>String(el(k).value).trim();incomes.push({name:g('name')||'노동소득',start:Math.round(num(g('start'))),end:Math.round(num(g('end'))),cur:g('cur')||'KRW',per:g('per')==='year'?'year':'month',amount:g('amount')===''?'':Math.max(0,num(g('amount'))),growth:g('growth')===''?'':num(g('growth')),on:el('on').checked})});
  f.querySelectorAll('#planPhases tr[data-i]').forEach(tr=>{const g=k=>tr.querySelector(`[data-f="${k}"]`).value;const gr=g('growth').trim();phases.push({name:g('name').trim()||'지출',start:Math.round(num(g('start'))),end:Math.round(num(g('end'))),amount:num(g('amount')),growth:gr===''?'':num(gr)})});
  f.querySelectorAll('#planCats input[data-cat]').forEach(i=>{const c=cats[i.dataset.cat]||(cats[i.dataset.cat]={});if(i.value!=='')c[i.dataset.f]=num(i.value)});
- const y0=new Date().getFullYear()+1;
+ const y0=simStart().y0;
  return {endYear:Math.min(y0+70,Math.max(y0,Math.round(n('endYear'))||PLAN_DEFAULT.endYear)),finExtra:Math.max(0,n('finExtra')),sellCost:Math.min(5,Math.max(0,f.elements.sellCost.value===''?0.25:n('sellCost'))),divCut:Math.min(90,Math.max(0,n('divCut'))),paths:[1000,2000,5000].includes(n('paths'))?n('paths'):2000,target:Math.min(99,Math.max(50,n('target')||90)),cover:f.elements.cover.checked,harvest:f.elements.harvest.checked,table:planParams().table,cats,phases,incomes};
 }
 function planSave(){db.plan=readPlanForm();document.activeElement?.blur();planMC=null;planEduCmpRes=null;save();showToast('지출 계획을 저장했어요')}
@@ -2798,8 +2802,9 @@ function renderCushion(){
 <div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">교육비</th><th class="num">쿠션 남음</th></tr></thead><tbody>${c.rows.map(x=>`<tr${x.inWin?'':' style="color:#8a94a8"'}><td>${x.y}${x.part?` <small class="muted">${x.part}월~</small>`:''}</td><td class="num">${x.v?cw(x.v):'—'}</td><td class="num ${x.left<0?'negative':''}">${cw(x.left)}</td></tr>`).join('')}</tbody></table></div>
 <p class="muted" style="font-size:12px;margin:6px 0 0">교육 계획 ${esc(c.p.key)}${c.p.name?' '+esc(c.p.name):''} 기준 <button type="button" class="ghost btn-sm" onclick="goTab('edu')">교육 계획</button></p>`;
 }
-function eduPhases(key){const m=eduModel(),p=eduPreset(m,key);if(!p)return [];const r=eduCalc(m,p.pick);
- return Object.keys(r.cal).map(Number).sort((a,b)=>a-b).filter(y=>r.cal[y]>0).map(y=>({name:'교육비 '+(p.name||p.key),start:y,end:y,amount:r.cal[y],growth:0,edu:true}))}
+function eduPhases(key,k0){const m=eduModel(),p=eduPreset(m,key);if(!p)return [];const r=eduCalc(m,p.pick),yk=k0?Math.floor((k0-1)/12):null;
+ const amt=y=>{if(y!==yk)return r.cal[y];let v=0;for(let k=k0;k<=y*12+12;k++)v+=r.mon[k]||0;return v};
+ return Object.keys(r.cal).map(Number).sort((a,b)=>a-b).filter(y=>amt(y)>0).map(y=>({name:'교육비 '+(p.name||p.key),start:y,end:y,amount:amt(y),growth:0,edu:true}))}
 function eduShowAmt(it){return it.kind==='month'?Math.round(it.amt/12*100)/100:it.amt}
 const syLabel=Y=>`${Y}-${String(Y+1).slice(2)}`;
 function eduGrades(m,Y){return (m.kids||[]).map(k=>{const g=k.grade+(Y-k.year);const t=g>=1&&g<=12?'G'+g:g>12&&g<=16?'대학 '+(g-12)+'학년':'';return t?(k.name?k.name+' ':'')+t:''}).filter(Boolean)}
@@ -2973,7 +2978,7 @@ function renderPlan(){
 <div class="chart-legend" style="margin:-6px 0 14px"><span><i class="legend-dot" style="background:#9fb3ff"></i>진한 띠: 가운데 50% · 옅은 띠: 가운데 80%</span><span>실선: 중간값</span><span>회색 점선: 기본 가정 (변동 없음)</span></div>
 <p class="muted" id="planMcNote" style="font-size:12px;margin:0 0 14px">${mc?`${pl.paths.toLocaleString('ko-KR')}가지 미래로 계산했어요 (${Math.max(1,Math.round(planMC.ms)).toLocaleString('ko-KR')}ms). 두 방식은 같은 시장 흐름을 써서 차이가 방식 때문인지 바로 비교돼요.`:'확률 계산 중…'}</p>
 <div class="card section"><div class="row"><h2>연도별 현금흐름 (기본 가정)</h2><div class="row" style="gap:6px"><button type="button" class="${strat==='A'?'':'ghost'}" onclick="planSetTable('A')">배당 사용</button><button type="button" class="${strat==='B'?'':'ghost'}" onclick="planSetTable('B')">매도 사용</button></div></div>
-<div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">지출</th>${hasEdu?'<th class="num">그중 교육비</th>':''}${hasInc?'<th class="num">노동소득 (세후)</th>':''}<th class="num">배당 (세후)</th><th class="num">현금·현금성에서 꺼냄</th><th class="num">매도</th><th class="num">세금·수수료</th><th class="num">못 채운 지출</th><th class="num">연말 금융자산</th><th class="num">현재 가치</th><th class="num">본인 배당<small style="display:block;font-weight:400">세후 · 모든 계좌</small></th><th class="num">배우자 배당<small style="display:block;font-weight:400">세후 · 모든 계좌</small></th><th class="num">본인 과세 금융소득<small style="display:block;font-weight:400">일반 계좌 · 과세분</small></th><th class="num">배우자 과세 금융소득<small style="display:block;font-weight:400">일반 계좌 · 과세분</small></th></tr></thead><tbody>${rowsT.map(r=>`<tr><td>${r.y}${S.lastStart===r.y?'<small>마지막 구간</small>':''}</td><td class="num">${r.E?compactWon(r.E):'—'}</td>${hasEdu?`<td class="num">${r.eduE?compactWon(r.eduE):'—'}</td>`:''}${hasInc?`<td class="num positive">${r.inc+r.contrib?compactWon(r.inc+r.contrib):'—'}</td>`:''}<td class="num">${compactWon(r.divNet)}</td><td class="num">${r.cashOut>0.5?compactWon(r.cashOut):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt+r.extraTax+r.fee>0?'negative':''}">${r.cgt+r.extraTax+r.fee?compactWon(r.cgt+r.extraTax+r.fee):'—'}</td><td class="num ${r.short?'negative':''}">${r.short?compactWon(r.short):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td><td class="num">${compactWon(r.real)}</td>${['본인','배우자'].map(o=>{const v=num(r.divOw&&r.divOw[o]);return `<td class="num">${v>0.5?compactWon(v):'—'}</td>`}).join('')}${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')}</tbody></table></div>
+<div class="tablewrap"><table class="compact"><thead><tr><th>연도</th><th class="num">지출</th>${hasEdu?'<th class="num">그중 교육비</th>':''}${hasInc?'<th class="num">노동소득 (세후)</th>':''}<th class="num">배당 (세후)</th><th class="num">현금·현금성에서 꺼냄</th><th class="num">매도</th><th class="num">세금·수수료</th><th class="num">못 채운 지출</th><th class="num">연말 금융자산</th><th class="num">현재 가치</th><th class="num">본인 배당<small style="display:block;font-weight:400">세후 · 모든 계좌</small></th><th class="num">배우자 배당<small style="display:block;font-weight:400">세후 · 모든 계좌</small></th><th class="num">본인 과세 금융소득<small style="display:block;font-weight:400">일반 계좌 · 과세분</small></th><th class="num">배우자 과세 금융소득<small style="display:block;font-weight:400">일반 계좌 · 과세분</small></th></tr></thead><tbody>${rowsT.map(r=>`<tr><td>${r.y}${simFirstNote(r.y)}${S.lastStart===r.y?'<small>마지막 구간</small>':''}</td><td class="num">${r.E?compactWon(r.E):'—'}</td>${hasEdu?`<td class="num">${r.eduE?compactWon(r.eduE):'—'}</td>`:''}${hasInc?`<td class="num positive">${r.inc+r.contrib?compactWon(r.inc+r.contrib):'—'}</td>`:''}<td class="num">${compactWon(r.divNet)}</td><td class="num">${r.cashOut>0.5?compactWon(r.cashOut):'—'}</td><td class="num">${r.sold?compactWon(r.sold):'—'}</td><td class="num ${r.cgt+r.extraTax+r.fee>0?'negative':''}">${r.cgt+r.extraTax+r.fee?compactWon(r.cgt+r.extraTax+r.fee):'—'}</td><td class="num ${r.short?'negative':''}">${r.short?compactWon(r.short):'—'}</td><td class="num"><b>${compactWon(r.end)}</b></td><td class="num">${compactWon(r.real)}</td>${['본인','배우자'].map(o=>{const v=num(r.divOw&&r.divOw[o]);return `<td class="num">${v>0.5?compactWon(v):'—'}</td>`}).join('')}${finCell(r.fin['본인'])}${finCell(r.fin['배우자'])}</tr>`).join('')}</tbody></table></div>
 <p class="muted" style="font-size:12px">세금은 해외주식 양도세·국내상장 해외 ETF 매매차익 세금과, 금융소득이 종합과세 기준을 넘을 때 다음 해에 내는 추가 세금을 합친 값이에요. <b>본인·배우자 배당</b>은 모든 계좌에서 받는 세후 배당이라 둘을 더하면 '배당 (세후)'와 같아요. <b>과세 금융소득</b>은 세금 기준을 보는 값이에요. ISA·연금 계좌는 빼고, 국내 커버드콜처럼 비과세 부분이 있으면 과세분만 넣고, 현금 이자와 국내상장 해외 ETF 매매차익을 더해요. 노란색은 건보료 기준, 빨간색은 2,000만 원 종합과세 기준을 넘는 해입니다.</p></div>`;
  if(!mc)planRunMC(false);
 }
@@ -3329,7 +3334,7 @@ function bootOffline(){
  render();
  let t=null;const arm=()=>{clearTimeout(t);t=setTimeout(offLock,30*60*1000)};['click','keydown','touchstart','scroll'].forEach(ev=>addEventListener(ev,arm,{passive:true}));arm();
 }
-const APP_VERSION='2026-12-31c';
+const APP_VERSION='2026-12-31d';
 async function checkNewVersion(){if(OFFLINE)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)document.getElementById('newVerBanner')?.classList.remove('hidden')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkNewVersion()});setInterval(checkNewVersion,15*60*1000);setTimeout(checkNewVersion,5000);
 (function(){const f=document.querySelector('footer');if(f)f.append(' · 버전 '+APP_VERSION)})();
